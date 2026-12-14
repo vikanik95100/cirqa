@@ -28,6 +28,11 @@ CALLS = {
     "spo2": "get_spo2_data",
     "max_metrics": "get_max_metrics",
     "cycle": "get_menstrual_data_for_date",
+    "heart_rates": "get_heart_rates",
+    "steps_data": "get_steps_data",
+    "intensity": "get_intensity_minutes_data",
+    "fitnessage": "get_fitnessage_data",
+    "activities": "get_activities_by_date",
 }
 
 
@@ -45,7 +50,7 @@ def main() -> None:
         day = {"date": d}
         for key, method in CALLS.items():
             try:
-                day[key] = getattr(api, method)(d)
+                day[key] = getattr(api, method)(d, d) if key == "activities" else getattr(api, method)(d)
             except Exception as e:  # one missing metric should not stop the rest
                 day[key] = None
                 day.setdefault("_errors", {})[key] = type(e).__name__

@@ -39,7 +39,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 .bar{height:5px;border-radius:3px;background:var(--line)}.bar>i{display:block;height:5px;border-radius:3px}
 .list>div{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border-bottom:0}
 .val{display:flex;align-items:baseline;gap:8px}
-nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(302px,calc(100% - 88px));height:64px;border-radius:32px;padding:6px;display:flex;gap:4px;background:rgba(255,255,255,.82)}
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(360px,calc(100% - 36px));height:64px;border-radius:32px;padding:6px;display:flex;gap:4px;background:rgba(255,255,255,.82)}
 nav button{flex:1;border:0;border-radius:26px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--mut)}
 nav button[aria-current=page]{background:var(--ink);color:#fff;font-weight:600}
 .seg{display:flex;border-radius:999px;padding:4px}.seg button{border:0;border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600;background:transparent;color:rgba(29,33,48,.7)}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -64,6 +64,20 @@ textarea{width:100%;min-height:84px;border-radius:16px;border:1px solid rgba(29,
 dialog{border:0;border-radius:24px;padding:20px;max-width:320px;width:calc(100% - 48px);background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(30,20,60,.25)}dialog::backdrop{background:rgba(20,20,40,.35)}
 .btn2{border:0;border-radius:999px;min-height:46px;width:100%;font-weight:600;font-size:15px;background:rgba(29,33,48,.06);color:var(--ink)}
 [hidden]{display:none!important}
+.ib{border:0;background:transparent;color:var(--mut);width:32px;height:32px;margin:-6px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.seg.mini{padding:2px;background:rgba(29,33,48,.05)}.seg.mini button{min-height:30px;padding:0 10px;font-size:12px}
+.mix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:13px}.mix>div{display:flex;justify-content:space-between;color:rgba(29,33,48,.78)}.mix b{color:var(--ink);font-weight:600}
+.focus{margin:0;padding:0;list-style:none;counter-reset:f;display:flex;flex-direction:column;gap:12px}.focus li{counter-increment:f;display:grid;grid-template-columns:26px 1fr;gap:2px 10px;font-size:15px;line-height:1.45}.focus li:before{content:counter(f);grid-row:span 2;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}.focus b{font-weight:600}.focus span{color:rgba(29,33,48,.78)}
+.tile{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;border:1px solid rgba(255,255,255,.95);color:var(--ink)}
+.tl{font-size:13px;font-weight:600;color:rgba(29,33,48,.7)}
+.sub{border:0;border-radius:18px;background:rgba(29,33,48,.04);padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;justify-content:space-between;align-items:flex-start}.sub.row{align-items:center}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats>div{background:rgba(29,33,48,.04);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.stats span{font-size:12px;color:var(--mut)}.stats b{font-size:17px;font-weight:600}.stats small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+.zone{display:flex;align-items:center;gap:10px;font-size:13px;padding:4px 0}.zone>span{width:56px;color:var(--mut)}.zone>b{width:64px;text-align:right;font-weight:600}
+.acti{width:40px;height:40px;border-radius:14px;background:rgba(58,125,192,.1);color:var(--sky);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.list>.actrow{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;display:flex;align-items:center;gap:12px;padding:12px 0;justify-content:flex-start}.list>.actrow:last-child{border-bottom:0}
+.lk{font-size:14px;color:rgba(29,33,48,.75)}.list b{font-size:15px;font-weight:600}
+dialog.info{margin:auto auto 0;max-width:480px;width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 20px)}
+#infobody{display:flex;flex-direction:column;gap:18px}
 </style>
 </head>
 <body>
@@ -82,12 +96,17 @@ dialog{border:0;border-radius:24px;padding:20px;max-width:320px;width:calc(100% 
     <button class="btn2" type="button" id="bgcancel">Скасувати</button>
   </div>
 </dialog>
+<dialog id="info" class="info" aria-label="Розшифровка">
+  <div id="infobody"></div>
+  <button class="btn2" type="button" id="infoclose" style="margin-top:18px">Закрити</button>
+</dialog>
 <script src="scene.js"></script>
 
 <nav class="glass" id="nav" hidden aria-label="Розділи">
   <button data-tab="today" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>Сьогодні</button>
   <button data-tab="sleep"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Сон</button>
   <button data-tab="trends"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M6 15l4-5 3 3 5-7"/></svg>Тренди</button>
+  <button data-tab="move"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v4M9 12l2-4 4 1 2 3M11 8l-2 5"/></svg>Рух</button>
 </nav>
 
 <script>
@@ -246,7 +265,7 @@ function tempCard() {
   const dots = s.map((p, i) => (p.t == null ? "" : `<circle cx="${X(i)}" cy="${Y(p.t)}" r="${i === n - 1 ? 4.5 : 2.6}" fill="${p.t > 0 ? "#E0794F" : "#7DB8EE"}" ${i === n - 1 ? 'stroke="#fff" stroke-width="2"' : ""}/>`)).join("");
   const si = T.shift ? s.findIndex((p) => p.date === T.shift.from) : -1;
   return `<div class="glass card">
-    <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#C4572E">${ico("temp")}<h2 style="color:var(--ink)">Температура шкіри</h2></div><span class="mut" style="font-size:12px">${n} ${n === 1 ? "ніч" : n < 5 ? "ночі" : "ночей"}</span></div>
+    <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#C4572E">${ico("temp")}<h2 style="color:var(--ink)">Температура шкіри</h2>${infoBtn("temp")}</div><span class="mut" style="font-size:12px">${n} ${n === 1 ? "ніч" : n < 5 ? "ночі" : "ночей"}</span></div>
     <div class="val"><span class="num" style="font-size:52px;color:${(T.today || 0) > 0 ? "#C4572E" : "var(--sky)"}">${fmtT(T.today)}C</span><span class="mut" style="font-size:13px">від твоєї норми</span></div>
     <svg width="100%" height="104" viewBox="0 0 310 104" preserveAspectRatio="none" role="img" aria-label="Температура шкіри за ${n} ночей">
       ${si > 0 ? `<rect x="${X(si)}" y="0" width="${(310 - X(si)).toFixed(1)}" height="104" fill="rgba(224,121,79,.08)"/>` : ""}
@@ -267,12 +286,11 @@ function dayLabel(iso) {
 }
 
 function viewToday() {
-  const t = data.today, x = data.extra || {}, B = BAND[t.band] || BAND.none;
+  const t = data.today, x = data.extra || {}, m = data.more || {}, B = BAND[t.band] || BAND.none;
   document.getElementById("g1").style.background = `radial-gradient(closest-side, ${B.glow}, rgba(246,242,236,0))`;
   const items = scoreItems();
   if (!items.some((i) => i.k === gaugeMode)) gaugeMode = "rec";
   const G = gaugeModel(gaugeMode);
-  const chips = (t.tip.chips || []).map((c) => `<span class="chip ${c.tone === "warn" ? "warn" : c.tone === "sleep" ? "sleep" : "good"}">${esc(c.t)}</span>`).join("");
   const stepsPct = Math.min(100, Math.round((100 * (t.steps || 0)) / (t.step_goal || 8000)));
   const delta = (v, base, lowerIsGood) => {
     if (v == null || base == null) return "";
@@ -299,7 +317,7 @@ function viewToday() {
         <div class="row" style="margin:-22px 2px 0;font-size:12px;opacity:.85"><span>${esc(G.ends[0])}</span><span>${esc(G.ends[1])}</span></div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px;text-shadow:0 1px 12px rgba(0,0,0,.3)">
           ${ico(gaugeMode, 20)}
-          <span style="font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase">${esc(G.label)}</span>
+          <button type="button" data-info="${GAUGE_INFO[gaugeMode] || gaugeMode}" style="border:0;background:transparent;color:#fff;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;min-height:32px">${esc(G.label)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
           <span style="font-size:58px;font-weight:300;letter-spacing:-.03em;line-height:1">${esc(G.big)}</span>
           <span class="num" style="font-size:32px">${esc(G.cap)}</span>
           ${G.sub ? `<span style="font-size:13px;opacity:.9;max-width:300px;line-height:1.45">${esc(G.sub)}</span>` : ""}
@@ -308,14 +326,11 @@ function viewToday() {
     </div>
   </section>
   <section class="sheet">
-    <div class="glass card">
-      <div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4FA884,#9C8CFF)"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span><h2 style="font-size:13px">Порада на ранок</h2></div>
-      <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(29,33,48,.88)">${esc(t.tip.lead)} <span style="color:var(--sage-d)">${esc(t.tip.advice)}</span></p>
-      ${chips ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${chips}</div>` : ""}
-    </div>
+    ${aiCard()}
+    ${dayCard()}
     ${tempCard()}
     ${c && c.day ? `<div class="glass card">
-      <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#C2508A">${ico("cycle")}<h2 style="color:var(--ink)">Менструальний цикл</h2></div><span class="mut" style="font-size:12px">${c.length ? "цикл ~" + c.length + " дн." : ""}</span></div>
+      <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#C2508A">${ico("cycle")}<h2 style="color:var(--ink)">Менструальний цикл</h2>${infoBtn("cycle")}</div><span class="mut" style="font-size:12px">${c.length ? "цикл ~" + c.length + " дн." : ""}</span></div>
       <div class="val"><span class="num" style="font-size:52px;color:#B04A7E">День ${c.day}</span></div>
       <div class="bar" style="height:8px"><i style="height:8px;width:${c.length ? Math.min(100, (100 * c.day) / c.length) : 0}%;background:linear-gradient(90deg,#F2A5C6,#C2508A)"></i></div>
       <span style="font-size:15px">${esc(c.phase || "")}${c.to_next != null ? ` · <span class="mut">${c.to_next} дн. до наступної фази</span>` : ""}</span>
@@ -323,14 +338,16 @@ function viewToday() {
     <div class="grid2">
       <button type="button" data-go="sleep" class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;border:1px solid rgba(255,255,255,.95)">
         <span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Сон</span><span class="num" style="font-size:44px;color:var(--lav)">${n0(t.sleep_score)}</span><span class="mut" style="font-size:12px">${esc(t.sleep_total)}</span></button>
-      <div class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Енергія</span><span class="num" style="font-size:44px;color:var(--sky)">${n0(t.energy)}</span><div class="bar"><i style="width:${t.energy || 0}%;background:linear-gradient(90deg,#4FA8FF,#BFE3FF)"></i></div><span class="mut" style="font-size:12px">Body Battery</span></div>
-      <div class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Навантаження</span><span class="num" style="font-size:44px;color:var(--apr)">${n0(t.strain)}</span><span class="mut" style="font-size:12px">вчора${t.strain_word ? ", " + esc(t.strain_word) : ""}</span></div>
-      <div class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Макс. VO₂</span><span class="num" style="font-size:44px;color:#3C8A6B">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:12px">мл/кг/хв</span></div>
+      <button type="button" data-info="energy" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Енергія</span><span class="num" style="font-size:44px;color:var(--sky)">${n0(t.energy)}</span><div class="bar"><i style="width:${t.energy || 0}%;background:linear-gradient(90deg,#4FA8FF,#BFE3FF)"></i></div><span class="mut" style="font-size:12px">Body Battery</span></button>
+      <button type="button" data-info="strain" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Навантаження</span><span class="num" style="font-size:44px;color:var(--apr)">${n0(t.strain)}</span><span class="mut" style="font-size:12px">вчора${t.strain_word ? ", " + esc(t.strain_word) : ""}</span></button>
+      <button type="button" data-info="vo2" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Макс. VO₂</span><span class="num" style="font-size:44px;color:#3C8A6B">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:12px">мл/кг/хв</span></button>
+      <button type="button" data-info="stress" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Стрес</span><span class="num" style="font-size:44px;color:#C4572E">${n0(t.stress)}</span><span class="mut" style="font-size:12px">сьогодні, з 100</span></button>
+      ${m.g_ready != null ? `<button type="button" data-info="readiness" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Готовність</span><span class="num" style="font-size:44px;color:#3C8A6B">${n0(m.g_ready)}</span><span class="mut" style="font-size:12px">Garmin${m.g_ready_level ? ", " + esc(m.g_ready_level.toLowerCase()) : ""}</span></button>` : `<button type="button" data-go="move" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Тренування</span><span class="num" style="font-size:44px;color:var(--sky)">${(m.week || {}).n || 0}</span><span class="mut" style="font-size:12px">за 7 днів</span></button>`}
     </div>
     <h2 style="font-size:17px;padding:6px 4px 0">Сьогодні вночі</h2>
     <div class="glass list" style="border-radius:28px;padding:6px 18px">
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">HRV</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:12px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Пульс у спокої</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:12px">уд/хв</span>${delta(t.rhr, t.rhr_base, true)}</span></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:12px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:12px">уд/хв</span>${delta(t.rhr, t.rhr_base, true)}</span></div>
       ${x.spo2 ? `<div><span style="font-size:14px;color:rgba(29,33,48,.75)">Кисень у крові</span><span class="val"><span class="num" style="font-size:28px">${n0(x.spo2)}</span><span class="mut" style="font-size:12px">%</span></span></div>` : ""}
       <div style="flex-direction:column;align-items:stretch;gap:8px"><div class="row"><span style="font-size:14px;color:rgba(29,33,48,.75)">Кроки сьогодні</span><span class="val"><span class="num" style="font-size:28px">${n0(t.steps)}</span><span class="mut" style="font-size:12px">/ ${n0(t.step_goal)}</span></span></div><div class="bar"><i style="width:${stepsPct}%;background:linear-gradient(90deg,#4FA8FF,#BFE3FF)"></i></div></div>
     </div>
@@ -363,17 +380,18 @@ function viewSleep() {
   return `${header(data.night_label, "Сон", false)}
   <div class="glass" style="border-radius:32px;padding:22px;display:flex;justify-content:space-between;gap:16px">
     <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)">Оцінка</span><span class="num" style="font-size:96px;color:var(--lav)">${n0(s.score)}</span><span class="pill" style="background:var(--lav-l);color:var(--ink)">${esc(s.label)}</span></div>
-    <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:10px;text-align:right"><div><div class="mut" style="font-size:12px">Тривалість</div><div style="font-size:22px;font-weight:600;letter-spacing:-.02em">${esc(s.total)}</div></div><div><div class="mut" style="font-size:12px">У ліжку</div><div style="font-size:14px;font-weight:500">${esc(s.window || "—")}</div></div></div>
+    <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:10px;text-align:right"><div><div class="mut" style="font-size:12px">Тривалість</div><div style="font-size:22px;font-weight:600;letter-spacing:-.02em">${esc(s.total)}</div></div><div><div class="mut" style="font-size:12px">У ліжку</div><div style="font-size:14px;font-weight:500">${esc(s.window || "—")}</div></div>${s.need ? `<div><div class="mut" style="font-size:12px">Твоя потреба</div><div style="font-size:14px;font-weight:500">${esc(s.need)}</div></div>` : ""}</div>
   </div>
   ${total ? `<div class="glass card"><h2>Фази сну</h2>
     <div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;justify-content:space-between;height:108px;width:56px;flex-shrink:0;padding:4px 0;font-size:10px;font-weight:500;color:var(--mut)"><span>Неспання</span><span>REM</span><span>Легкий</span><span>Глибокий</span></div><div class="hyp" style="height:108px">${segs}</div></div>
     <div class="row mut" style="font-size:11px;padding-left:66px"><span>${esc(st)}</span><span>${esc(en)}</span></div></div>` : ""}
   ${rows ? `<div class="grid2">${rows}</div>` : ""}
   <div class="glass" style="border-radius:28px;padding:16px 6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut" style="font-size:12px">HRV</span><span class="num" style="font-size:32px">${n0(s.hrv)}</span><span class="mut" style="font-size:11px">мс, середній</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px" data-info="hrv" role="button" tabindex="0"><span class="mut" style="font-size:12px">HRV ⓘ</span><span class="num" style="font-size:32px">${n0(s.hrv)}</span><span class="mut" style="font-size:11px">мс, середній</span></div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid var(--line);border-right:1px solid var(--line)"><span class="mut" style="font-size:12px">Мін. пульс</span><span class="num" style="font-size:32px">${n0(s.min_hr)}</span><span class="mut" style="font-size:11px">уд/хв</span></div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut" style="font-size:12px">Дихання</span><span class="num" style="font-size:32px">${s.resp == null ? "—" : s.resp.toFixed(1).replace(".", ",")}</span><span class="mut" style="font-size:11px">вдихів/хв</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut" style="font-size:12px" data-info="resp" role="button" tabindex="0">Дихання ⓘ</span><span class="num" style="font-size:32px">${s.resp == null ? "—" : s.resp.toFixed(1).replace(".", ",")}</span><span class="mut" style="font-size:11px">вдихів/хв</span></div>
   </div>
+  ${sleepMore()}
   <div class="glass card"><div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#B3A2F5,#7DB8EE)"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span><h2 style="font-size:13px">Що вплинуло</h2></div>
     <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(29,33,48,.88)">${esc(s.insight)}</p></div>`;
 }
@@ -430,13 +448,252 @@ function viewTrends() {
       <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.7)">Сон, у середньому</span><span style="font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--lav)">${esc(w.sleep_avg)}</span></div>
       <div class="bars" style="position:relative;height:90px;gap:${gap}px"><div style="position:absolute;left:0;right:0;bottom:75px;border-top:1px dashed rgba(29,33,48,.22)"></div>${sl}</div>
       <span style="font-size:14px;line-height:1.45;color:rgba(29,33,48,.78)">${esc(w.sleep_note)} Пунктир — 7 г 30 хв.</span>
+    </div>
+    ${trendsMore(w, gap, r)}`;
+}
+
+/* ---------- plain-language explanations ---------- */
+const INFO = {
+  recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV, пульсу у спокої та сну, порівнюючи з твоєю нормою за останні тижні.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Алкоголь і пізня важка їжа найсильніше знижують відновлення наступного ранку."] },
+  sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — до 14:00, екран — за годину до сну.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
+  hrv: { t: "HRV, варіабельність пульсу", what: "Наскільки змінюються проміжки між ударами серця. HRV вищий за твою норму зазвичай означає, що нервова система відпочила. Нижчий — втома, стрес, хвороба чи алкоголь. Порівнюй лише із собою, не з іншими людьми.", tips: ["Регулярний сон — найсильніший спосіб підняти HRV.", "Повільне дихання (вдих 4 секунди, видих 6) по 5 хвилин на день.", "Спокійне кардіо 3–4 рази на тиждень з часом підвищує HRV."] },
+  rhr: { t: "Пульс у спокої", what: "Найнижчий пульс за добу, зазвичай уві сні. Нижчий — ознака доброї форми й відпочинку. Якщо він на 5 і більше ударів вищий за твою норму, тіло може бути втомленим, у стресі або на початку хвороби. У лютеїновій фазі циклу він трохи вищий, і це нормально.", tips: ["Пий достатньо води, особливо в дні тренувань.", "Пізня їжа й алкоголь піднімають нічний пульс.", "Кардіо в спокійному темпі (коли можеш розмовляти) поступово знижує пульс у спокої."] },
+  stress: { t: "Стрес", what: "Garmin оцінює стрес від 0 до 100 за HRV протягом дня. 0–25 — відпочинок, 26–50 — низький, 51–75 — середній, 76–100 — високий. Під час тренування стрес не рахується.", tips: ["Кілька коротких пауз на день: 2 хвилини повільного дихання.", "Прогулянка надворі після обіду знижує стрес на решту дня.", "Кава натщесерце та недосип підсилюють стрес."] },
+  energy: { t: "Енергія (Body Battery)", what: "Запас сил від 0 до 100. Він заряджається уві сні й під час відпочинку та витрачається на стрес і рух. Зранку добре мати 70 і більше.", tips: ["Сон — головна «зарядка»: короткий сон заряджає мало.", "Спокійні паузи вдень сповільнюють розряд.", "Якщо зранку менше 50, обери легший день."] },
+  steps: { t: "Кроки", what: "Кількість кроків за день. Ціль Garmin змінюється сама: вона залежить від того, скільки ти ходила останніми днями.", tips: ["Ходи під час дзвінків.", "10 хвилин прогулянки після їжі вирівнюють рівень цукру в крові.", "Розбий ціль на 3–4 короткі прогулянки."] },
+  activity: { t: "Активність", what: "Оцінка руху від 0 до 100: кроки й хвилини активності порівняно з твоєю ціллю.", tips: ["Цілься у 150 хвилин помірної активності на тиждень.", "Два силові тренування на тиждень бережуть м’язи й кістки.", "Рух щодня важливіший за одне велике тренування."] },
+  intensity: { t: "Хвилини інтенсивності", what: "Хвилини, коли ти рухалася хоча б у помірному темпі (швидка ходьба й інтенсивніше). Інтенсивні хвилини рахуються вдвічі. ВООЗ радить 150 хвилин на тиждень. Тиждень у Garmin починається з понеділка.", tips: ["30 хвилин швидкої ходьби 5 разів на тиждень закривають ціль.", "Сходи й швидкий темп теж рахуються."] },
+  vo2: { t: "Макс. VO₂", what: "Скільки кисню тіло може використати на максимальному навантаженні. Це головний показник витривалості серця й легень: чим вищий, тим краще. Garmin оцінює його з прогулянок і бігу надворі.", tips: ["Раз на тиждень інтервали: 4 рази по 3–4 хвилини швидко, між ними 3 хвилини спокійно.", "Швидка ходьба вгору чи біг підтримують VO₂ max.", "Записуй прогулянки надворі з браслетом, щоб оцінка оновлювалася частіше."] },
+  fit_age: { t: "Фітнес-вік", what: "Вік, якому відповідає твоя форма за VO₂ max, пульсом у спокої та активністю. Якщо він менший за справжній вік — це добре.", tips: ["Найбільше фітнес-вік знижують хвилини інтенсивності й вищий VO₂ max.", "Пульс у спокої теж впливає: сон і кардіо допомагають."] },
+  temp: { t: "Температура шкіри", what: "Наскільки нічна температура шкіри відрізняється від твоєї норми. Після овуляції вона зазвичай піднімається на 0,2–0,5 °C і тримається до менструації. Різкий підйом поза циклом буває на початку хвороби.", tips: ["Носи браслет щоночі, щоб норма була точнішою.", "Алкоголь, тепла кімната чи ковдра теж піднімають температуру шкіри.", "Щоб помічати овуляцію, потрібно 1–2 повні цикли даних."] },
+  cycle: { t: "Менструальний цикл", what: "Фаза циклу впливає на інші показники. У лютеїновій фазі (після овуляції) пульс у спокої трохи вищий, HRV нижчий, а сон може бути гіршим. Це нормально.", tips: ["У фолікулярній фазі легше даються інтенсивні тренування.", "У лютеїновій фазі більше уваги сну й відновленню.", "Відмічай симптоми в Garmin Connect, щоб прогноз був точнішим."] },
+  resp: { t: "Дихання", what: "Скільки вдихів на хвилину ти робиш. Норма для дорослих — 12–20. Важливіше, щоб частота була стабільною: помітне зростання буває при хворобі.", tips: ["Провітрюй спальню перед сном.", "Повільне дихання ввечері допомагає швидше заснути."] },
+  readiness: { t: "Готовність до тренувань (Garmin)", what: "Оцінка Garmin від 0 до 100: чи готова ти до важкого тренування. Вона враховує сон, відновлення після тренувань, HRV, навантаження і стрес.", tips: ["Нижче 50 — краще легке тренування або відпочинок.", "Висока готовність — добрий день для інтервалів чи силового."] },
+  strain: { t: "Навантаження", what: "Оцінка того, наскільки активним був учорашній день: кроки, хвилини інтенсивності й тренування.", tips: ["Чергуй важчі та легші дні.", "Після великого навантаження дай тілу ніч доброго сну."] },
+  kcal: { t: "Калорії", what: "Усього = калорії у спокої (робота органів) + активні (рух і тренування). Калорії у спокої майже не змінюються, активні залежать від руху. Це орієнтовна оцінка: браслети помиляються на 10–20%.", tips: ["Найпростіше збільшити активні калорії — більше ходити протягом дня."] }
+};
+const GAUGE_INFO = { rec: "recovery", act: "activity", heart: "rhr" };
+const STATUS = { good: ["Добре", "good"], ok: ["Нормально", "sleep"], attention: ["Варто уваги", "warn"], unknown: ["Мало даних", ""] };
+const aiFor = (k) => (data.ai && data.ai.metrics ? data.ai.metrics.find((m) => m.key === k) : null);
+const hmJ = (m) => (m == null ? "—" : (m >= 60 ? Math.floor(m / 60) + " г " : "") + Math.round(m % 60) + " хв");
+const dec = (v, d = 1) => (v == null ? "—" : Number(v).toFixed(d).replace(".", ","));
+const SPARK = '<span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4FA884,#9C8CFF);flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>';
+const infoBtn = (k) => `<button type="button" class="ib" data-info="${k}" aria-label="Що це означає"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
+
+function openInfo(k) {
+  const I = INFO[k]; if (!I) return;
+  const A = aiFor(k), st = A && STATUS[A.status];
+  const tips = A && A.tips && A.tips.length ? A.tips : I.tips;
+  document.getElementById("infobody").innerHTML = `
+    <div class="row"><h2 style="font-size:20px">${esc(I.t)}</h2>${st && st[1] ? `<span class="chip ${st[1]}">${st[0]}</span>` : ""}</div>
+    ${A && A.now ? `<div style="display:flex;gap:10px;align-items:flex-start">${SPARK}<p style="margin:0;font-size:16px;line-height:1.5">${esc(A.now)}</p></div>` : ""}
+    <div><div class="cap" style="margin-bottom:6px">Що це</div><p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(I.what)}</p></div>
+    <div><div class="cap" style="margin-bottom:6px">${A ? "Що тобі допоможе" : "Що допомагає"}</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">${A ? "Розбір від Claude на основі твоїх даних. Це не медична порада." : "Загальні поради. Особистий розбір від Claude з’явиться тут, коли його підключено."}</p>`;
+  document.getElementById("info").showModal();
+}
+
+function aiCard() {
+  const A = data.ai, t = data.today;
+  if (!A) {
+    const chips = (t.tip.chips || []).map((c) => `<span class="chip ${c.tone === "warn" ? "warn" : c.tone === "sleep" ? "sleep" : "good"}">${esc(c.t)}</span>`).join("");
+    return `<div class="glass card">
+      <div style="display:flex;align-items:center;gap:8px">${SPARK}<h2 style="font-size:13px">Порада на ранок</h2></div>
+      <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(29,33,48,.88)">${esc(t.tip.lead)} <span style="color:var(--sage-d)">${esc(t.tip.advice)}</span></p>
+      ${chips ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${chips}</div>` : ""}
     </div>`;
+  }
+  return `<div class="glass card" style="gap:14px">
+    <div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">${A.date && A.date !== data.date ? "Учорашній розбір від Claude" : "Розбір дня від Claude"}</span></div>
+    <h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(A.headline)}</h2>
+    <p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(A.summary)}</p>
+    ${(A.focus || []).length ? `<div class="cap" style="margin-top:2px">Сьогодні варто</div>
+    <ol class="focus">${A.focus.map((f) => `<li><b>${esc(f.title)}</b><span>${esc(f.text)}</span></li>`).join("")}</ol>` : ""}
+    <p class="mut" style="margin:0;font-size:12px">Натисни на будь-який показник, щоб побачити розшифровку й поради.</p>
+  </div>`;
+}
+
+/* ---------- day timeline ---------- */
+let tlMetric = "bb", tlDay = "today";
+const TL = { bb: ["Енергія", "energy"], st: ["Стрес", "stress"], hr: ["Пульс", "rhr"], sp: ["Кроки", "steps"] };
+const stColor = (v) => (v <= 25 ? "#7DB8EE" : v <= 50 ? "#F4B79A" : v <= 75 ? "#E8925E" : "#C4572E");
+
+function dayCard() {
+  const m = data.more || {}, tl = tlDay === "today" ? m.tl_today : m.tl_yday;
+  if (!m.tl_today && !m.tl_yday) return "";
+  const arr = (tl && tl[tlMetric]) || [], vals = arr.filter((v) => v != null);
+  const W = 310, H = 110, n = 96, bw = W / n;
+  const X = (i) => (i * bw).toFixed(1);
+  let chart = "", foot = "";
+  if (vals.length) {
+    if (tlMetric === "bb" || tlMetric === "hr") {
+      const lo = tlMetric === "bb" ? 0 : Math.min(...vals) - 5, hi = tlMetric === "bb" ? 100 : Math.max(...vals) + 5;
+      const Y = (v) => (H - 4 - ((v - lo) / (hi - lo)) * (H - 10)).toFixed(1);
+      let path = "", open = false;
+      arr.forEach((v, i) => { if (v == null) { open = false; return; } path += (open ? "L" : "M") + (i * bw + bw / 2).toFixed(1) + " " + Y(v); open = true; });
+      const col = tlMetric === "bb" ? "#4A8FD6" : "#D0586E";
+      chart = `<path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      foot = tlMetric === "bb" ? `Найвище ${n0(Math.max(...vals))} · найнижче ${n0(Math.min(...vals))}` : `Від ${n0(Math.min(...vals))} до ${n0(Math.max(...vals))} уд/хв`;
+    } else {
+      const hi = tlMetric === "st" ? 100 : Math.max(...vals, 1);
+      chart = arr.map((v, i) => (v == null || v <= 0 ? "" : `<rect x="${X(i)}" y="${(H - (v / hi) * (H - 6)).toFixed(1)}" width="${(bw * 0.78).toFixed(2)}" height="${((v / hi) * (H - 6)).toFixed(1)}" rx="1" fill="${tlMetric === "st" ? stColor(v) : "#7DB8EE"}"/>`)).join("");
+      if (tlMetric === "sp") foot = `Усього ${n0(vals.reduce((a, b) => a + b, 0))} кроків`;
+    }
+  }
+  let mix = "";
+  if (tlMetric === "st") {
+    const sm = tlDay === "today" ? m.smin_today : m.smin_yday, pc = tlDay === "today" ? m.mix_today : m.mix_yday;
+    const parts = [["rest", "Відпочинок", "#7DB8EE"], ["low", "Низький", "#F4B79A"], ["medium", "Середній", "#E8925E"], ["high", "Високий", "#C4572E"]];
+    if (sm || pc) mix = `<div class="mix">${parts.map(([k, l, c]) => `<div><span style="display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${c}"></i>${l}</span><b>${sm ? hmJ(sm[k]) : Math.round(pc[k] || 0) + "%"}</b></div>`).join("")}</div>`;
+  }
+  return `<div class="glass card">
+    <div class="row"><div style="display:flex;align-items:center;gap:6px"><h2>Твій день</h2>${infoBtn(TL[tlMetric][1])}</div>
+      <div class="seg mini">${m.tl_yday ? `<button type="button" data-tlday="yday" aria-pressed="${tlDay === "yday"}">Вчора</button>` : ""}<button type="button" data-tlday="today" aria-pressed="${tlDay === "today"}">Сьогодні</button></div></div>
+    <div class="seg" style="background:rgba(29,33,48,.05)" role="group" aria-label="Показник">${Object.entries(TL).map(([k, v]) => `<button type="button" style="flex:1;padding:0 6px" data-tl="${k}" aria-pressed="${k === tlMetric}">${v[0]}</button>`).join("")}</div>
+    ${vals.length ? `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${TL[tlMetric][0]} протягом дня">
+      ${[0.25, 0.5, 0.75].map((f) => `<line x1="${W * f}" x2="${W * f}" y1="0" y2="${H}" stroke="rgba(29,33,48,.08)" vector-effect="non-scaling-stroke"/>`).join("")}${chart}</svg>
+    <div class="row mut" style="font-size:11px"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>` : `<p class="mut" style="margin:0;font-size:14px">Даних за цей день ще немає.</p>`}
+    ${foot ? `<span style="font-size:14px;color:rgba(29,33,48,.8)">${foot}</span>` : ""}${mix}
+  </div>`;
+}
+
+/* ---------- movement tab ---------- */
+const ACT_SVG = {
+  walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v4M9 12l2-4 4 1 2 3M11 8l-2 5"/>',
+  run: '<circle cx="14" cy="4" r="2"/><path d="M6 20l4-5 3 2 2-5 4 2M9 11l3-3 3 1"/>',
+  bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l3 8"/>',
+  lift: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
+  yoga: '<circle cx="12" cy="5" r="2"/><path d="M12 8v6M5 11l7 2 7-2M8 21l4-7 4 7"/>',
+  act: ICON.act
+};
+const actIco = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ACT_SVG[k] || ACT_SVG.act}</svg>`;
+const actName = (a) => (/Секундомір|Активність/.test(a.type) && a.name ? a.name : a.type);
+const pace = (p) => (p == null ? "—" : Math.floor(p) + ":" + String(Math.round((p % 1) * 60)).padStart(2, "0"));
+const teWord = (v) => (v == null ? "" : v < 1 ? "Без ефекту" : v < 2 ? "Незначний" : v < 3 ? "Підтримує форму" : v < 4 ? "Покращує форму" : v < 5 ? "Значно покращує" : "Надмірний");
+
+function openAct(i) {
+  const a = (data.more.acts || [])[i]; if (!a) return;
+  const cells = [["Тривалість", hmJ(a.min)], ["Калорії", n0(a.kcal)], ["Сер. пульс", a.hr ? a.hr + " уд/хв" : null], ["Макс. пульс", a.hr_max ? a.hr_max + " уд/хв" : null],
+    ["Дистанція", a.km ? dec(a.km, 2) + " км" : null], ["Темп", a.pace ? pace(a.pace) + " /км" : null], ["Швидкість", a.speed ? dec(a.speed) + " км/год" : null],
+    ["Набір висоти", a.elev ? a.elev + " м" : null], ["Каденс", a.cadence ? a.cadence + " кр/хв" : null], ["Підходи", a.sets ? a.sets + (a.reps ? " · " + a.reps + " повт." : "") : null],
+    ["Хв інтенсивності", a.int_min || null], ["Body Battery", a.bb != null ? (a.bb > 0 ? "+" : a.bb < 0 ? "−" : "") + Math.abs(a.bb) : null], ["Втрата рідини", a.water ? a.water + " мл" : null]].filter((c) => c[1] != null);
+  const Z = a.zones, zt = Z ? Math.max(1, ...Z) : 1, ZC = ["#B8BAC2", "#7DB8EE", "#4FA884", "#E8925E", "#D0586E"];
+  document.getElementById("infobody").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px"><span class="acti">${actIco(a.icon, 22)}</span><div><h2 style="font-size:19px">${esc(actName(a))}</h2><span class="mut" style="font-size:13px">${esc(a.day)}, ${esc(a.time)}${a.name && a.name !== a.type ? " · " + esc(a.name) : ""}</span></div></div>
+    <div class="stats">${cells.map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div>
+    ${a.te != null ? `<div><div class="cap" style="margin-bottom:8px">Тренувальний ефект</div>
+      <div class="stats"><div><span>Аеробний</span><b>${dec(a.te)} <small>${teWord(a.te)}</small></b></div><div><span>Анаеробний</span><b>${dec(a.te_ana)} <small>${teWord(a.te_ana)}</small></b></div></div>
+      ${a.te_label ? `<p style="margin:8px 0 0;font-size:14px">Основна користь: <b>${esc(a.te_label)}</b></p>` : ""}
+      <p class="mut" style="margin:6px 0 0;font-size:13px;line-height:1.45">Шкала від 0 до 5. Від 2 до 4 — тренування підтримує або покращує форму.</p></div>` : ""}
+    ${Z && Z.some((z) => z > 0) ? `<div><div class="cap" style="margin-bottom:8px">Час у пульсових зонах</div>
+      ${Z.map((z, k) => `<div class="zone"><span>Зона ${k + 1}</span><div class="bar" style="flex:1;height:8px"><i style="height:8px;width:${(100 * z / zt).toFixed(0)}%;background:${ZC[k]}"></i></div><b>${hmJ(z)}</b></div>`).join("")}
+      <p class="mut" style="margin:6px 0 0;font-size:13px;line-height:1.45">Зони 1–2 — легко, будують витривалість. 3 — помірно. 4–5 — важко, підвищують VO₂ max.</p></div>` : ""}`;
+  document.getElementById("info").showModal();
+}
+
+function barChart(vals, colors, opts = {}) {
+  const max = Math.max(opts.goal || 0, ...vals.map((v) => v || 0), 1) * 1.08, gap = opts.gap || 10, h = opts.h || 110;
+  return `<div class="bars" style="position:relative;height:${h}px;gap:${gap}px">${opts.goal ? `<div style="position:absolute;left:0;right:0;bottom:${((opts.goal / max) * h).toFixed(0)}px;border-top:1px dashed rgba(29,33,48,.3)"></div>` : ""}${vals.map((v) => `<i style="height:${v ? Math.max(3, Math.round((v / max) * h)) : 3}px;border-radius:${opts.r || 8}px;background:${v ? `linear-gradient(180deg,${colors[0]},${colors[1]})` : "var(--line)"}"></i>`).join("")}</div>`;
+}
+
+function viewMove() {
+  const m = data.more || {}, t = data.today, w = data.trends["7"], x = data.extra || {};
+  document.getElementById("g1").style.background = "radial-gradient(closest-side, rgba(190,222,255,.75), rgba(246,242,236,0))";
+  const labels = `<div style="display:flex;font-size:11px" class="mut">${w.labels.map((l) => `<span style="flex:1;text-align:center">${esc(l)}</span>`).join("")}</div>`;
+  const steps = w.steps || [], total = steps.reduce((a, b) => a + (b || 0), 0);
+  const ip = m.int_goal ? Math.min(100, Math.round((100 * (m.int_week || 0)) / m.int_goal)) : 0;
+  const rest = m.kcal_total != null && m.kcal_active != null ? m.kcal_total - m.kcal_active : null;
+  const tile = (k, l, v, u, col, extra = "") => `<button type="button" class="glass tile" data-info="${k}"><span class="tl">${l}</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px;color:${col}">${v}</span><span class="mut" style="font-size:12px">${u}</span></span>${extra}</button>`;
+  const acts = m.acts || [], wk = m.week || {};
+  return `${header("Сьогодні та 7 днів", "Рух", false)}
+  <button type="button" class="glass card" data-info="steps" style="text-align:left;border:1px solid rgba(255,255,255,.95)">
+    <div class="row" style="width:100%;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="tl">Кроки сьогодні</span><span class="val" style="gap:6px"><span class="num" style="font-size:52px;color:var(--sky)">${n0(t.steps)}</span><span class="mut" style="font-size:13px">/ ${n0(t.step_goal)}</span></span></div>
+      <span class="mut" style="font-size:12px;text-align:right">за 7 днів ${n0(total)}<br>в середньому ${n0(w.steps_avg)}</span></div>
+    <div style="width:100%">${barChart(steps, ["#BFE3FF", "#4A8FD6"], { goal: t.step_goal })}</div><div style="width:100%">${labels}</div>
+    <span class="mut" style="font-size:12px">Пунктир — сьогоднішня ціль</span>
+  </button>
+  <div class="grid2">
+    ${tile("steps", "Дистанція", m.dist_km != null ? dec(m.dist_km, 1) : "—", "км", "var(--sky)")}
+    ${tile("activity", "Активний час", n0(m.active_min), "хв", "var(--apr)")}
+    ${tile("kcal", "Калорії", n0(m.kcal_total), "ккал", "#C4572E", rest != null ? `<span class="mut" style="font-size:12px">${n0(m.kcal_active)} активні · ${n0(rest)} у спокої</span>` : "")}
+    ${tile("intensity", "Інтенсивність", n0(m.int_week), "/ " + n0(m.int_goal) + " хв", "#3C8A6B", `<div class="bar" style="width:100%"><i style="width:${ip}%;background:linear-gradient(90deg,#9FDCC0,#4FA884)"></i></div><span class="mut" style="font-size:12px">за цей тиждень</span>`)}
+  </div>
+  <div class="glass card">
+    <div class="row"><h2>Форма</h2>${infoBtn("vo2")}</div>
+    <div class="grid2" style="gap:10px">
+      <button type="button" class="sub" data-info="vo2"><span class="tl">Макс. VO₂</span><span class="num" style="font-size:40px;color:#3C8A6B">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:12px">мл/кг/хв</span></button>
+      <button type="button" class="sub" data-info="fit_age"><span class="tl">Фітнес-вік</span><span class="num" style="font-size:40px;color:var(--lav)">${m.fit_age ? dec(m.fit_age) : "—"}</span><span class="mut" style="font-size:12px">${m.age ? "тобі " + Math.round(m.age) : ""}${m.fit_age_goal ? ", можна " + dec(m.fit_age_goal) : ""}</span></button>
+    </div>
+    ${m.g_ready != null ? `<button type="button" class="sub row" data-info="readiness" style="flex-direction:row"><span class="tl">Готовність до тренувань (Garmin)</span><span><b style="font-size:18px">${n0(m.g_ready)}</b> <span class="mut" style="font-size:13px">${esc(m.g_ready_level || "")}</span></span></button>` : ""}
+  </div>
+  <h2 style="font-size:17px;padding:6px 4px 0">Тренування</h2>
+  ${acts.length ? `<div class="glass list" style="border-radius:28px;padding:4px 14px">${acts.map((a, i) => `<button type="button" class="actrow" data-act="${i}">
+      <span class="acti">${actIco(a.icon)}</span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b style="font-size:15px;font-weight:600">${esc(actName(a))}</b><span class="mut" style="font-size:12px">${esc(a.day)}, ${esc(a.time)}</span></span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:15px;font-weight:600">${a.km ? dec(a.km, 2) + " км" : hmJ(a.min)}</b><span class="mut" style="font-size:12px">${[a.km ? hmJ(a.min) : null, a.hr ? "♥ " + a.hr : null, a.kcal ? a.kcal + " ккал" : null].filter(Boolean).join(" · ")}</span></span>
+    </button>`).join("")}</div>` : `<div class="glass card"><p class="mut" style="margin:0">За останні два тижні тренувань не записано.</p></div>`}
+  <h2 style="font-size:17px;padding:6px 4px 0">Останні 7 днів</h2>
+  <div class="glass list" style="border-radius:28px;padding:6px 18px">
+    <div><span class="lk">Тренування</span><b>${wk.n || 0} · ${hmJ(wk.min || 0)}</b></div>
+    ${wk.km ? `<div><span class="lk">Пройдено на тренуваннях</span><b>${dec(wk.km)} км</b></div>` : ""}
+    <div><span class="lk">Сон у середньому</span><b>${esc(w.sleep_avg)}</b></div>
+    <div><span class="lk">Кроки в середньому</span><b>${n0(w.steps_avg)}</b></div>
+    <div><span class="lk">Пульс у спокої</span><b>${n0(w.rhr_avg)} уд/хв</b></div>
+    <div><span class="lk">Стрес у середньому</span><b>${n0(w.stress_avg)}</b></div>
+    ${wk.kcal ? `<div><span class="lk">Калорії в середньому</span><b>${n0(wk.kcal)} ккал</b></div>` : ""}
+  </div>
+  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Вагу, воду, тиск, симптоми й нові тренування записуй у Garmin Connect: Cirqa їх лише показує.</p>`;
+}
+
+/* ---------- sleep details ---------- */
+function curveSvg(pts, col, label) {
+  const v = (pts || []).filter((p) => p != null);
+  if (v.length < 3) return "";
+  const lo = Math.min(...v) - 2, hi = Math.max(...v) + 2, n = pts.length;
+  let d = "", open = false;
+  pts.forEach((p, i) => { if (p == null) { open = false; return; } d += (open ? "L" : "M") + ((i / (n - 1)) * 310).toFixed(1) + " " + (66 - ((p - lo) / (hi - lo)) * 60).toFixed(1); open = true; });
+  return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span class="tl">${label}</span><span class="mut" style="font-size:12px">${n0(Math.min(...v))}–${n0(Math.max(...v))}</span></div>
+    <svg width="100%" height="70" viewBox="0 0 310 70" preserveAspectRatio="none" role="img" aria-label="${label} протягом ночі"><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>`;
+}
+
+function sleepMore() {
+  const X = data.sleep.x;
+  if (!X) return "";
+  const tone = { good: "good", warn: "warn", bad: "warn" };
+  return `<div class="glass card">
+      <div class="row"><h2>Із чого складається оцінка</h2>${infoBtn("sleep")}</div>
+      <div class="list">${(X.parts || []).map((p) => `<div style="padding:11px 0"><span class="lk">${esc(p.name)}</span><span class="chip ${tone[p.tone] || ""}">${esc(p.q)}</span></div>`).join("")}</div>
+    </div>
+    <div class="grid2">
+      <div class="glass tile"><span class="tl">Неспокійні моменти</span><span class="num" style="font-size:38px">${n0(X.restless)}</span></div>
+      <button type="button" class="glass tile" data-info="stress"><span class="tl">Стрес уві сні</span><span class="num" style="font-size:38px;color:#7DB8EE">${n0(X.stress)}</span></button>
+      <button type="button" class="glass tile" data-info="energy"><span class="tl">Заряд за ніч</span><span class="num" style="font-size:38px;color:var(--sky)">${X.bb_gain != null ? "+" + n0(X.bb_gain) : "—"}</span><span class="mut" style="font-size:12px">Body Battery</span></button>
+      <button type="button" class="glass tile" data-info="rhr"><span class="tl">Сер. пульс уві сні</span><span class="num" style="font-size:38px;color:#D0586E">${n0(X.avg_hr)}</span><span class="mut" style="font-size:12px">уд/хв</span></button>
+    </div>
+    ${(X.hr_curve && X.hr_curve.length) || (X.hrv_curve && X.hrv_curve.length) ? `<div class="glass card">${curveSvg(X.hr_curve, "#D0586E", "Пульс уночі, уд/хв")}${curveSvg(X.hrv_curve, "#4A8FD6", "HRV уночі, мс")}</div>` : ""}`;
+}
+
+/* ---------- extra trends ---------- */
+function trendsMore(w, gap, r) {
+  const card = (k, title, val, unit, col, body, note) => `<button type="button" class="glass card" data-info="${k}" style="text-align:left;border:1px solid rgba(255,255,255,.95);gap:14px">
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="tl">${title}</span><span class="val" style="gap:6px"><span class="num" style="font-size:44px;color:${col}">${val}</span><span class="mut" style="font-size:13px">${unit}</span></span></div>
+      <div style="width:100%">${body}</div>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ""}</button>`;
+  const rh = (w.rhr || []).map((v, i) => [i, v]).filter((p) => p[1] != null), n = (w.rhr || []).length;
+  let rhr = "";
+  if (rh.length > 1) {
+    const lo = Math.min(...rh.map((p) => p[1])) - 3, hi = Math.max(...rh.map((p) => p[1])) + 3;
+    const pts = rh.map(([i, v]) => `${((i / Math.max(1, n - 1)) * 310).toFixed(1)},${(86 - ((v - lo) / (hi - lo)) * 76).toFixed(1)}`).join(" ");
+    rhr = `<svg width="100%" height="90" viewBox="0 0 310 90" preserveAspectRatio="none" role="img" aria-label="Пульс у спокої"><polyline points="${pts}" fill="none" stroke="#D0586E" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  return card("steps", "Кроки, в середньому", n0(w.steps_avg), "на день", "var(--sky)", barChart(w.steps || [], ["#BFE3FF", "#4A8FD6"], { gap, r, h: 90 }))
+    + card("stress", "Стрес, середній", n0(w.stress_avg), "з 100", "#C4572E", barChart(w.stress || [], ["#F8D3BE", "#E8925E"], { gap, r, h: 90 }), "0–25 відпочинок, 26–50 низький, 51–75 середній")
+    + (rhr ? card("rhr", "Пульс у спокої, середній", n0(w.rhr_avg), "уд/хв", "#D0586E", rhr, "Нижче — краще") : "");
 }
 
 function render() {
   if (!data) return;
   $app.className = "";
-  $app.innerHTML = tab === "sleep" ? viewSleep() : tab === "trends" ? viewTrends() : viewToday();
+  $app.innerHTML = tab === "sleep" ? viewSleep() : tab === "trends" ? viewTrends() : tab === "move" ? viewMove() : viewToday();
   $nav.querySelectorAll("button").forEach((b) => (b.getAttribute("data-tab") === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   const bgb = document.getElementById("bgbtn");
   if (bgb) bgb.onclick = () => document.getElementById("bgdlg").showModal();
@@ -446,10 +703,17 @@ function render() {
 
 $nav.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
 $app.addEventListener("click", (e) => {
+  const inf = e.target.closest("[data-info]"); if (inf) { openInfo(inf.dataset.info); return; }
+  const ac = e.target.closest("[data-act]"); if (ac) { openAct(+ac.dataset.act); return; }
+  const tm = e.target.closest("[data-tl]"); if (tm) { tlMetric = tm.dataset.tl; render(); return; }
+  const td = e.target.closest("[data-tlday]"); if (td) { tlDay = td.dataset.tlday; render(); return; }
   const go = e.target.closest("[data-go]"); if (go) { tab = go.dataset.go; render(); scrollTo(0, 0); return; }
   const rb = e.target.closest("[data-range]"); if (rb) { range = rb.dataset.range; render(); return; }
   const gm = e.target.closest("[data-gauge]"); if (gm) { gaugeMode = gm.dataset.gauge; render(); }
 });
+const $info = document.getElementById("info");
+document.getElementById("infoclose").onclick = () => $info.close();
+$info.addEventListener("click", (e) => { if (e.target === $info) $info.close(); });
 const $dlg = document.getElementById("bgdlg"), $file = document.getElementById("bgfile");
 document.getElementById("bgcancel").onclick = () => $dlg.close();
 document.getElementById("bgreset").onclick = () => { localStorage.removeItem("cirqa-bg"); $dlg.close(); render(); };

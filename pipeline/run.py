@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import crypto
-from .model import build_app, normalize_day
+from .model import SCHEMA, build_app, normalize_day
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
@@ -32,6 +32,10 @@ CALLS = {
     "readiness": "get_training_readiness",
     "respiration": "get_respiration_data",
     "spo2": "get_spo2_data",
+    "stress": "get_stress_data",
+    "heart_rates": "get_heart_rates",
+    "steps_data": "get_steps_data",
+    "intensity": "get_intensity_minutes_data",
 }
 
 
@@ -68,6 +72,7 @@ def save_tokens(api) -> None:
 TODAY_ONLY = {
     "max_metrics": "get_max_metrics",
     "cycle": "get_menstrual_data_for_date",
+    "fitnessage": "get_fitnessage_data",
 }
 
 
@@ -81,6 +86,11 @@ def fetch_raw(api, d: str, recent: bool = False) -> dict:
             day[key] = None
             print(f"  {d} {key}: {type(e).__name__}")
         time.sleep(0.25)
+    try:
+        day["activities"] = api.get_activities_by_date(d, d)
+    except Exception as e:
+        day["activities"] = None
+        print(f"  {d} activities: {type(e).__name__}")
     return day
 
 
@@ -99,7 +109,8 @@ def main() -> None:
         api = garmin_login()
         today = api.today()
         wanted = [(today - timedelta(days=i)).isoformat() for i in range(BACKFILL)]
-        todo = [d for d in wanted if d not in hist or d >= (today - timedelta(days=2)).isoformat()]
+        # refetch days saved by an older version of this script, so new fields fill in once
+        todo = [d for d in wanted if d not in hist or hist[d].get("schema") != SCHEMA or d >= (today - timedelta(days=2)).isoformat()]
         print(f"Fetching {len(todo)} day(s)")
         recent = (today - timedelta(days=1)).isoformat()
         for d in sorted(todo):
@@ -109,6 +120,8 @@ def main() -> None:
     save_history(hist)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
     app = build_app(list(hist.values())[-BACKFILL:] if len(hist) > BACKFILL else list(hist.values()), now)
+    from .ai import analysis
+    app["ai"] = analysis(app, sorted(hist.values(), key=lambda d: d["date"]), STATE)
     SITE.mkdir(exist_ok=True)
     payload = json.dumps(app, ensure_ascii=False).encode()
     (SITE / "data.enc").write_text(crypto.seal(crypto.data_key(), payload))

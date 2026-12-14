@@ -126,6 +126,154 @@ def cycle_info(raw):
             "length": int(fnum(length)) if fnum(length) else None, "start": str(start)[:10] if start else None}
 
 
+
+# ---------------------------------------------------------------- day timelines & extras
+
+SCHEMA = 3
+SLOT_MS = 15 * 60 * 1000  # the app draws the day in 15-minute slots
+
+
+def _day_start_ms(raw):
+    for sec, key in (("stress", "startTimestampGMT"), ("heart_rates", "startTimestampGMT"), ("summary", "wellnessStartTimeGmt")):
+        t = parse_gmt(g(raw, sec, key))
+        if t:
+            return int(t.timestamp() * 1000)
+    return None
+
+
+def _slots(points, start, how="last"):
+    """[(ts_ms, value)] -> 96 values (None where nothing was measured)."""
+    out = [None] * 96
+    acc = [[] for _ in range(96)]
+    for ts, v in points:
+        if ts is None or v is None:
+            continue
+        i = int((ts - start) // SLOT_MS)
+        if 0 <= i < 96:
+            acc[i].append(v)
+    for i, vs in enumerate(acc):
+        if vs:
+            out[i] = round(max(vs) if how == "max" else sum(vs) if how == "sum" else sum(vs) / len(vs))
+    return out
+
+
+def timeline(raw):
+    start = _day_start_ms(raw)
+    if not start:
+        return None
+    st = raw.get("stress") or {}
+    stress = [(p[0], p[1]) for p in st.get("stressValuesArray") or [] if len(p) > 1 and isinstance(p[1], (int, float)) and p[1] >= 0]
+    bb = [(p[0], p[2]) for p in st.get("bodyBatteryValuesArray") or [] if len(p) > 2 and isinstance(p[2], (int, float))]
+    hr = [(p[0], p[1]) for p in g(raw, "heart_rates", "heartRateValues") or [] if len(p) > 1 and isinstance(p[1], (int, float))]
+    steps = []
+    for b in raw.get("steps_data") or []:
+        t = parse_gmt(b.get("startGMT"))
+        if t:
+            steps.append((int(t.timestamp() * 1000), b.get("steps") or 0))
+    tl = {"bb": _slots(bb, start), "st": _slots(stress, start), "hr": _slots(hr, start), "sp": _slots(steps, start, "sum")}
+    return tl if any(any(v is not None for v in arr) for arr in tl.values()) else None
+
+
+def _curve(points, n=48):
+    """Downsample an overnight series to about n points."""
+    vals = [v for v in points if v is not None]
+    if not vals:
+        return []
+    step = max(1, len(vals) // n)
+    return [round(sum(vals[i:i + step]) / len(vals[i:i + step])) for i in range(0, len(vals), step)]
+
+
+QUAL = {"EXCELLENT": "Відмінно", "GOOD": "Добре", "FAIR": "Задовільно", "POOR": "Погано"}
+SCORE_PARTS = (("totalDuration", "Тривалість"), ("deepPercentage", "Глибокий сон"), ("remPercentage", "REM"),
+               ("lightPercentage", "Легкий сон"), ("awakeCount", "Пробудження"), ("restlessness", "Неспокій"),
+               ("stress", "Стрес уві сні"))
+
+ACT_TYPES = {
+    "walking": "Ходьба", "running": "Біг", "hiking": "Похід", "cycling": "Велосипед", "strength_training": "Силове тренування",
+    "yoga": "Йога", "pilates": "Пілатес", "breathwork": "Дихальна вправа", "stop_watch": "Секундомір", "cardio": "Кардіо",
+    "indoor_cycling": "Велотренажер", "treadmill_running": "Бігова доріжка", "lap_swimming": "Плавання", "open_water_swimming": "Плавання",
+    "elliptical": "Еліпсоїд", "hiit": "HIIT", "indoor_cardio": "Кардіо", "dance": "Танці", "other": "Активність",
+}
+ACT_ICON = {"walking": "walk", "hiking": "walk", "running": "run", "treadmill_running": "run", "cycling": "bike", "indoor_cycling": "bike",
+            "strength_training": "lift", "yoga": "yoga", "pilates": "yoga", "breathwork": "yoga"}
+
+
+def activities(raw):
+    out = []
+    for a in raw.get("activities") or []:
+        key = g(a, "activityType", "typeKey") or "other"
+        t = str(a.get("startTimeLocal") or "")
+        out.append({
+            "date": t[:10], "time": t[11:16], "type": ACT_TYPES.get(key, key.replace("_", " ").capitalize()),
+            "icon": ACT_ICON.get(key, "act"), "name": a.get("activityName"),
+            "min": round((a.get("duration") or 0) / 60), "km": round(a["distance"] / 1000, 2) if a.get("distance") else None,
+            "hr": round(a["averageHR"]) if a.get("averageHR") else None, "hr_max": round(a["maxHR"]) if a.get("maxHR") else None,
+            "kcal": round(a["calories"]) if a.get("calories") else None,
+            "te": round(a["aerobicTrainingEffect"], 1) if a.get("aerobicTrainingEffect") is not None else None,
+            "te_ana": round(a["anaerobicTrainingEffect"], 1) if a.get("anaerobicTrainingEffect") is not None else None,
+            "te_label": TE_LABEL.get(a.get("trainingEffectLabel") or "", None),
+            "int_min": (a.get("moderateIntensityMinutes") or 0) + 2 * (a.get("vigorousIntensityMinutes") or 0),
+            "bb": a.get("differenceBodyBattery"),
+            "water": round(a["waterEstimated"]) if a.get("waterEstimated") else None,
+            "zones": [round((a.get(f"hrTimeInZone_{z}") or 0) / 60) for z in range(1, 6)] if a.get("hrTimeInZone_1") is not None else None,
+            "pace": round(1000 / a["averageSpeed"] / 60, 2) if a.get("distance") and a.get("averageSpeed") else None,
+            "speed": round(a["averageSpeed"] * 3.6, 1) if a.get("distance") and a.get("averageSpeed") else None,
+            "elev": round(a["elevationGain"]) if a.get("elevationGain") else None,
+            "cadence": round(a["averageRunningCadenceInStepsPerMinute"]) if a.get("averageRunningCadenceInStepsPerMinute") else None,
+            "sets": a.get("activeSets") or None, "reps": a.get("totalReps") or None,
+        })
+    return out
+
+
+TE_LABEL = {"RECOVERY": "Відновлення", "AEROBIC_BASE": "Аеробна база", "TEMPO": "Темп",
+            "LACTATE_THRESHOLD": "Лактатний поріг", "VO2MAX": "VO₂ max", "ANAEROBIC_CAPACITY": "Анаеробна витривалість",
+            "SPEED": "Швидкість"}
+
+
+def day_extras(raw):
+    sl = raw.get("sleep") or {}
+    dto = sl.get("dailySleepDTO") or {}
+    summ = raw.get("summary") or {}
+    scores = dto.get("sleepScores") or {}
+    parts = []
+    for key, name in SCORE_PARTS:
+        q = g(scores, key, "qualifierKey")
+        if q:
+            parts.append({"name": name, "q": QUAL.get(q, q.capitalize()), "tone": {"EXCELLENT": "good", "GOOD": "good", "FAIR": "warn", "POOR": "bad"}.get(q, "")})
+    fa = raw.get("fitnessage") or {}
+    rd = raw.get("readiness")
+    rd = rd[0] if isinstance(rd, list) and rd else rd if isinstance(rd, dict) else {}
+    hrv_pts = [num(p.get("hrvValue")) for p in g(raw, "hrv", "hrvReadings") or []] or [num(p.get("value")) for p in sl.get("hrvData") or []]
+    mix = {k: fnum(summ.get(f"{k}StressPercentage")) for k in ("rest", "low", "medium", "high")}
+    return {
+        "schema": SCHEMA,
+        "tl": timeline(raw),
+        "dist_km": round(summ["totalDistanceMeters"] / 1000, 2) if summ.get("totalDistanceMeters") else None,
+        "active_min": round(((summ.get("activeSeconds") or 0) + (summ.get("highlyActiveSeconds") or 0)) / 60),
+        "floors": num(summ.get("floorsAscended")),
+        "int_week": num(g(raw, "intensity", "weeklyTotal")) or num(g(raw, "intensity", "weeklyModerate")),
+        "int_goal": num(g(raw, "intensity", "weekGoal")) or num(summ.get("intensityMinutesGoal")) or 150,
+        "stress_mix": mix if any(v is not None for v in mix.values()) else None,
+        "stress_min": {k: round(summ[f"{k}StressDuration"] / 60) for k in ("rest", "low", "medium", "high")}
+        if all(summ.get(f"{k}StressDuration") is not None for k in ("rest", "low", "medium", "high")) else None,
+        "stress_max": num(summ.get("maxStressLevel")),
+        "resp_wake": num(summ.get("avgWakingRespirationValue")),
+        "fit_age": round(fnum(fa.get("fitnessAge")), 1) if fnum(fa.get("fitnessAge")) else None,
+        "age": num(fa.get("chronologicalAge")),
+        "fit_age_goal": round(fnum(fa.get("achievableFitnessAge")), 1) if fnum(fa.get("achievableFitnessAge")) else None,
+        "g_ready": num(rd.get("score")), "g_ready_level": rd.get("level"),
+        "acts": activities(raw),
+        "sleep_x": {
+            "need": num(g(dto, "sleepNeed", "actual")), "parts": parts,
+            "restless": num(sl.get("restlessMomentsCount")), "stress": fnum(dto.get("avgSleepStress")),
+            "bb_gain": fnum(sl.get("bodyBatteryChange")), "avg_hr": num(dto.get("avgHeartRate")),
+            "awake_n": num(dto.get("awakeCount")), "nap": mins(dto.get("napTimeSeconds")),
+            "hr_curve": _curve([num(p.get("value")) for p in sl.get("sleepHeartRate") or []]),
+            "hrv_curve": _curve(hrv_pts),
+            "hrv_high": num(g(raw, "hrv", "hrvSummary", "lastNight5MinHigh")),
+        },
+    }
+
 # ---------------------------------------------------------------- per day
 
 def normalize_day(raw: dict) -> dict:
@@ -198,6 +346,7 @@ def normalize_day(raw: dict) -> dict:
         "cycle": cycle_info(raw),
         "synced": summ.get("lastSyncTimestampGMT"),
     }
+    day.update(day_extras(raw))
     if day["sleep"]["min_hr"] and min_hr[1]:
         t = parse_gmt(min_hr[1])
         day["sleep"]["min_hr_gmt"] = t.isoformat() if t else None
@@ -381,6 +530,30 @@ def temp_block(days):
 
 # ---------------------------------------------------------------- app JSON
 
+
+def more_block(days, today, yesterday):
+    acts = [a for d in reversed(days[-14:]) for a in sorted(d.get("acts") or [], key=lambda a: a["time"], reverse=True)][:10]
+    for a in acts:
+        dd = date.fromisoformat(a["date"])
+        a["day"] = "Сьогодні" if a["date"] == today["date"] else "Вчора" if yesterday and a["date"] == yesterday["date"] else f"{dd.day} {MONTHS_SHORT[dd.month - 1]}"
+    latest = lambda k: next((d[k] for d in reversed(days) if d.get(k) is not None), None)
+    wk = [a for d in days[-7:] for a in d.get("acts") or []]
+    return {
+        "week": {"n": len(wk), "min": sum(a["min"] for a in wk), "km": round(sum(a["km"] or 0 for a in wk), 1),
+                 "kcal": avg([d.get("kcal_total") for d in days[-7:]])},
+        "tl_today": today.get("tl"), "tl_yday": yesterday.get("tl") if yesterday else None,
+        "mix_today": today.get("stress_mix"), "mix_yday": yesterday.get("stress_mix") if yesterday else None,
+        "smin_today": today.get("stress_min"), "smin_yday": yesterday.get("stress_min") if yesterday else None,
+        "stress_max": today.get("stress_max"),
+        "dist_km": today.get("dist_km"), "active_min": today.get("active_min"), "kcal_active": today.get("kcal"),
+        "kcal_total": today.get("kcal_total"), "floors": today.get("floors"),
+        "int_week": today.get("int_week"), "int_goal": today.get("int_goal") or 150,
+        "acts": acts,
+        "fit_age": latest("fit_age"), "age": latest("age"), "fit_age_goal": latest("fit_age_goal"),
+        "g_ready": today.get("g_ready"), "g_ready_level": {"HIGH": "Висока", "MODERATE": "Помірна", "LOW": "Низька", "POOR": "Дуже низька", "PRIME": "Найвища"}.get(str(today.get("g_ready_level") or "").upper()),
+        "resp_wake": today.get("resp_wake") or (yesterday or {}).get("resp_wake"),
+    }
+
 def build_app(days: list[dict], now_iso: str) -> dict:
     days = sorted(days, key=lambda d: d["date"])
     for i, d in enumerate(days):
@@ -442,6 +615,13 @@ def build_app(days: list[dict], now_iso: str) -> dict:
             "rec": [d["recovery"] for d in w],
             "hrv": [d["hrv"] for d in w],
             "sleep": [d["sleep"].get("total") for d in w],
+            "steps": [d.get("steps") for d in w],
+            "stress": [d.get("stress") for d in w],
+            "rhr": [d.get("rhr") for d in w],
+            "bb_wake": [d.get("bb_wake") for d in w],
+            "steps_avg": round(avg([d.get("steps") for d in w]) or 0),
+            "stress_avg": round(avg([d.get("stress") for d in w]) or 0),
+            "rhr_avg": round(avg([d.get("rhr") for d in w]) or 0),
             "labels": [WEEKDAYS[date.fromisoformat(d["date"]).weekday()] for d in w] if n == 7
             else [f"{date.fromisoformat(w[0]['date']).day} {MONTHS_SHORT[date.fromisoformat(w[0]['date']).month - 1]}"] + [""] * 5
             + [f"{td.day} {MONTHS_SHORT[td.month - 1]}"],
@@ -451,7 +631,7 @@ def build_app(days: list[dict], now_iso: str) -> dict:
         }
 
     return {
-        "v": 1,
+        "v": 2,
         "updated": now_iso,
         "synced": today.get("synced"),
         "date": today["date"],
@@ -488,7 +668,10 @@ def build_app(days: list[dict], now_iso: str) -> dict:
                 "stress": yesterday.get("stress"),
             },
         },
+        "more": more_block(days, today, yesterday),
         "sleep": {
+            "x": today.get("sleep_x"),
+            "need": hm(g(today, "sleep_x", "need")) if g(today, "sleep_x", "need") else None,
             "score": s.get("score"), "label": sleep_label(s.get("score")),
             "total": hm(s.get("total")), "window": f"{s['start']} – {s['end']}" if s.get("start") else "",
             "stages": s["stages"], "rows": stage_rows,
