@@ -1,0 +1,54 @@
+name: Update Cirqa data
+
+on:
+  schedule:
+    # Every hour 05:15–11:15 and at 20:15 Kyiv time (UTC+2 in winter),
+    # so the morning numbers appear soon after the band syncs.
+    - cron: "15 3-9,18 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**", "pipeline/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: cirqa-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fetch Garmin data and encrypt
+        env:
+          CIRQA_KEY: ${{ secrets.CIRQA_KEY }}
+        run: python -m pipeline.run
+      - name: Save refreshed tokens and history (encrypted)
+        run: |
+          git config user.name "cirqa-bot"
+          git config user.email "cirqa-bot@users.noreply.github.com"
+          git add state/garmin.enc state/history.enc
+          git diff --cached --quiet || (git commit -m "Update encrypted state" && git push)
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

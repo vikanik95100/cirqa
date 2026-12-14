@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+data/
+local/
+*.key
+.DS_Store
+# data.enc is built by the cloud job and published to Pages, never committed
+site/data.enc

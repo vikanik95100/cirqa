@@ -1,0 +1,123 @@
+"""The job GitHub runs every hour in the morning (and you can run it locally).
+
+    python -m pipeline.run                 # cloud / normal run
+    python -m pipeline.run --from-raw DIR  # rebuild from saved raw days, no Garmin calls
+
+Reads the encrypted Garmin tokens and day history from state/, downloads the
+days that are new or missing, and writes:
+    state/garmin.enc   refreshed tokens (Garmin rotates them)
+    state/history.enc  compact day records, last 60 days
+    site/data.enc      what the iPhone app shows, encrypted with the data key
+"""
+import argparse
+import json
+import time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from . import crypto
+from .model import build_app, normalize_day
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = ROOT / "state"
+SITE = ROOT / "site"
+LOCAL = ROOT / "local"  # git-ignored, plaintext previews only
+KEEP_DAYS = 60
+BACKFILL = 30
+
+CALLS = {
+    "summary": "get_user_summary",
+    "sleep": "get_sleep_data",
+    "hrv": "get_hrv_data",
+    "readiness": "get_training_readiness",
+    "respiration": "get_respiration_data",
+    "spo2": "get_spo2_data",
+}
+
+
+def load_history() -> dict:
+    f = STATE / "history.enc"
+    if not f.exists():
+        return {}
+    return json.loads(crypto.open_(crypto.state_key(), f.read_text()))
+
+
+def save_history(hist: dict) -> None:
+    keep = sorted(hist)[-KEEP_DAYS:]
+    hist = {k: hist[k] for k in keep}
+    STATE.mkdir(exist_ok=True)
+    (STATE / "history.enc").write_text(crypto.seal(crypto.state_key(), json.dumps(hist).encode()))
+
+
+def garmin_login():
+    from garminconnect import Garmin
+
+    f = STATE / "garmin.enc"
+    if not f.exists():
+        raise SystemExit("state/garmin.enc is missing: run pipeline.seal_tokens on the Mac first.")
+    tokens = crypto.open_(crypto.state_key(), f.read_text()).decode()
+    api = Garmin()
+    api.login(tokenstore=tokens)
+    return api
+
+
+def save_tokens(api) -> None:
+    (STATE / "garmin.enc").write_text(crypto.seal(crypto.state_key(), api.client.dumps().encode()))
+
+
+TODAY_ONLY = {
+    "max_metrics": "get_max_metrics",
+    "cycle": "get_menstrual_data_for_date",
+}
+
+
+def fetch_raw(api, d: str, recent: bool = False) -> dict:
+    day = {"date": d}
+    calls = {**CALLS, **TODAY_ONLY} if recent else CALLS
+    for key, method in calls.items():
+        try:
+            day[key] = getattr(api, method)(d)
+        except Exception as e:  # a metric the band doesn't record must not stop the run
+            day[key] = None
+            print(f"  {d} {key}: {type(e).__name__}")
+        time.sleep(0.25)
+    return day
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--from-raw", type=Path)
+    ap.add_argument("--preview", action="store_true", help="also write local/data.json (plaintext, git-ignored)")
+    args = ap.parse_args()
+
+    hist = load_history()
+    if args.from_raw:
+        for f in sorted(args.from_raw.glob("*.json")):
+            raw = json.loads(f.read_text())
+            hist[raw["date"]] = normalize_day(raw)
+    else:
+        api = garmin_login()
+        today = api.today()
+        wanted = [(today - timedelta(days=i)).isoformat() for i in range(BACKFILL)]
+        todo = [d for d in wanted if d not in hist or d >= (today - timedelta(days=2)).isoformat()]
+        print(f"Fetching {len(todo)} day(s)")
+        recent = (today - timedelta(days=1)).isoformat()
+        for d in sorted(todo):
+            hist[d] = normalize_day(fetch_raw(api, d, recent=d >= recent))
+        save_tokens(api)
+
+    save_history(hist)
+    now = datetime.now(timezone.utc).isoformat(timespec="minutes")
+    app = build_app(list(hist.values())[-BACKFILL:] if len(hist) > BACKFILL else list(hist.values()), now)
+    SITE.mkdir(exist_ok=True)
+    payload = json.dumps(app, ensure_ascii=False).encode()
+    (SITE / "data.enc").write_text(crypto.seal(crypto.data_key(), payload))
+    if args.preview:
+        LOCAL.mkdir(exist_ok=True)
+        (LOCAL / "data.json").write_text(json.dumps(app, ensure_ascii=False, indent=1))
+    t = app["today"]
+    print(f"OK {app['date']}: recovery={t['recovery']} sleep={t['sleep_score']} hrv={t['hrv']} days={len(hist)}")
+
+
+if __name__ == "__main__":
+    main()

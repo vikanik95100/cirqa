@@ -1,0 +1,499 @@
+"""Turn raw Garmin answers into the numbers the app shows.
+
+normalize_day(raw)  -> one compact day record (what we keep in history)
+build_app(days)     -> the JSON the iPhone app reads (today, sleep, trends)
+
+Garmin dates a night by the morning you wake up, so the record for D holds
+the sleep that ended on D, HRV for that night, and D's activity so far.
+Every field is optional: the band or Garmin may not report some of them.
+"""
+from __future__ import annotations
+
+import math
+from datetime import date, datetime, timedelta, timezone
+from statistics import mean
+
+STAGE = {0: "D", 1: "L", 2: "R", 3: "W"}  # Garmin activityLevel -> deep/light/REM/awake
+WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
+MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня",
+          "серпня", "вересня", "жовтня", "листопада", "грудня"]
+MONTHS_SHORT = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"]
+
+
+def g(d, *path, default=None):
+    for p in path:
+        if isinstance(d, dict):
+            d = d.get(p)
+        elif isinstance(d, list) and isinstance(p, int) and -len(d) <= p < len(d):
+            d = d[p]
+        else:
+            return default
+        if d is None:
+            return default
+    return d
+
+
+def num(v):
+    try:
+        f = float(v)
+        return f if math.isfinite(f) and f > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def mins(sec):
+    s = num(sec)
+    return round(s / 60) if s is not None else None
+
+
+def hhmm_local(ms):
+    s = num(ms)
+    if s is None:
+        return None
+    # *TimestampLocal values are local wall-clock time encoded as epoch ms
+    return datetime.fromtimestamp(s / 1000, tz=timezone.utc).strftime("%H:%M")
+
+
+def parse_gmt(s):
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "")[:19])
+    except ValueError:
+        return None
+
+
+def find_key(d, pred, depth=0):
+    """First value (depth-first) whose key matches pred; Garmin nests the same field differently per device."""
+    if depth > 6:
+        return None
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if pred(k) and not isinstance(v, (dict, list)) and v is not None:
+                return v
+        for v in d.values():
+            r = find_key(v, pred, depth + 1)
+            if r is not None:
+                return r
+    elif isinstance(d, list):
+        for v in d:
+            r = find_key(v, pred, depth + 1)
+            if r is not None:
+                return r
+    return None
+
+
+def fnum(v):
+    """Like num() but keeps zero and negatives (temperature deviations)."""
+    try:
+        f = float(v)
+        return f if math.isfinite(f) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def skin_temp(raw):
+    """Overnight skin temperature as deviation from the personal baseline, in °C."""
+    src = raw.get("sleep") or {}
+    v = find_key(src, lambda k: "skintemp" in k.lower() and "deviation" in k.lower() and k.lower().endswith("c"))
+    if v is None:
+        f = find_key(src, lambda k: "skintemp" in k.lower() and "deviation" in k.lower() and k.lower().endswith("f"))
+        v = fnum(f) * 5 / 9 if fnum(f) is not None else None
+    return round(fnum(v), 2) if fnum(v) is not None else None
+
+
+PHASES = {"MENSTRUAL": "Менструація", "FOLLICULAR": "Фолікулярна фаза", "OVULATION": "Овуляція",
+          "FERTILE": "Фертильне вікно", "LUTEAL": "Лютеїнова фаза", "PMS": "Передменструальна фаза"}
+
+
+PHASE_NUM = {"1": "Менструація", "2": "Фолікулярна фаза", "3": "Фертильне вікно", "4": "Лютеїнова фаза"}
+
+
+def cycle_info(raw):
+    c = raw.get("cycle")
+    if not c:
+        return None
+    day = find_key(c, lambda k: k.lower() in ("dayincycle", "cycleday", "currentcycleday", "dayofcycle"))
+    phase = find_key(c, lambda k: k.lower() in ("currentphase", "phase", "currentphasetype", "phasetype"))
+    to_next = find_key(c, lambda k: "daysuntilnextphase" in k.lower() or "daysleftinphase" in k.lower() or "remainingdaysinphase" in k.lower())
+    length = find_key(c, lambda k: k.lower() in ("predictedcyclelength", "cyclelength", "averagecyclelength"))
+    start = find_key(c, lambda k: k.lower() in ("startdate", "cyclestartdate", "periodstartdate"))
+    if day is None and phase is None:
+        return None
+    ph = str(phase or "").upper()
+    # Garmin sends the phase as a number: 1 period, 2 follicular, 3 fertile window, 4 luteal
+    label = PHASE_NUM.get(ph) or next((v for k, v in PHASES.items() if k in ph), None)
+    return {"day": int(fnum(day)) if fnum(day) else None, "phase": label or (str(phase).capitalize() if phase else None),
+            "to_next": int(fnum(to_next)) if fnum(to_next) is not None else None,
+            "length": int(fnum(length)) if fnum(length) else None, "start": str(start)[:10] if start else None}
+
+
+# ---------------------------------------------------------------- per day
+
+def normalize_day(raw: dict) -> dict:
+    sl = raw.get("sleep") or {}
+    dto = sl.get("dailySleepDTO") or {}
+    summ = raw.get("summary") or {}
+    hrv = g(raw, "hrv", "hrvSummary") or {}
+    readiness = raw.get("readiness")
+    if isinstance(readiness, list):
+        readiness = readiness[0] if readiness else None
+
+    stages = []
+    for lv in sl.get("sleepLevels") or []:
+        a, b = parse_gmt(lv.get("startGMT")), parse_gmt(lv.get("endGMT"))
+        k = STAGE.get(int(lv.get("activityLevel", -1))) if lv.get("activityLevel") is not None else None
+        if a and b and k and b > a:
+            m = (b - a).total_seconds() / 60
+            if stages and stages[-1][0] == k:
+                stages[-1][1] += m
+            else:
+                stages.append([k, m])
+    stages = [[k, round(m, 1)] for k, m in stages if m >= 1]
+
+    min_hr = None
+    for p in sl.get("sleepHeartRate") or []:
+        v = num(p.get("value"))
+        if v and (min_hr is None or v < min_hr[0]):
+            min_hr = (v, p.get("startGMT"))
+
+    start_ms = num(dto.get("sleepStartTimestampLocal"))
+    day = {
+        "date": raw["date"],
+        "sleep": {
+            "score": num(g(dto, "sleepScores", "overall", "value")),
+            "total": mins(dto.get("sleepTimeSeconds")),
+            "deep": mins(dto.get("deepSleepSeconds")),
+            "light": mins(dto.get("lightSleepSeconds")),
+            "rem": mins(dto.get("remSleepSeconds")),
+            "awake": mins(dto.get("awakeSleepSeconds")) or 0,
+            "start": hhmm_local(start_ms),
+            "end": hhmm_local(dto.get("sleepEndTimestampLocal")),
+            "bed_min": (lambda t: t.hour * 60 + t.minute)(datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc)) if start_ms else None,
+            "resp": num(dto.get("averageRespirationValue")) or num(g(raw, "respiration", "avgSleepRespirationValue")),
+            "min_hr": min_hr[0] if min_hr else None,
+            "stages": stages,
+        },
+        "hrv": num(hrv.get("lastNightAvg")) or num(sl.get("avgOvernightHrv")),
+        "hrv_week": num(hrv.get("weeklyAvg")),
+        "hrv_low": num(g(hrv, "baseline", "balancedLow")),
+        "hrv_high": num(g(hrv, "baseline", "balancedUpper")),
+        "rhr": num(summ.get("restingHeartRate")) or num(sl.get("restingHeartRate")),
+        "stress": num(summ.get("averageStressLevel")),
+        "steps": num(summ.get("totalSteps")) or 0,
+        "step_goal": num(summ.get("dailyStepGoal")),
+        "bb_now": num(summ.get("bodyBatteryMostRecentValue")),
+        "bb_high": num(summ.get("bodyBatteryHighestValue")),
+        "bb_wake": num(summ.get("bodyBatteryAtWakeTime")),
+        "kcal": num(summ.get("activeKilocalories")) or 0,
+        "int_mod": num(summ.get("moderateIntensityMinutes")) or 0,
+        "int_vig": num(summ.get("vigorousIntensityMinutes")) or 0,
+        "readiness": num(g(readiness, "score")),
+        "kcal_total": num(summ.get("totalKilocalories")),
+        "hr_max": num(summ.get("maxAvgHeartRate")) or num(summ.get("maxHeartRate")),
+        "bb_charged": num(summ.get("bodyBatteryChargedValue")),
+        "bb_drained": num(summ.get("bodyBatteryDrainedValue")),
+        "hrv_status": hrv.get("status"),
+        "skin_temp": skin_temp(raw),
+        "spo2": num(g(raw, "spo2", "averageSpO2")) or num(dto.get("averageSpO2Value")),
+        "vo2": num(find_key(raw.get("max_metrics"), lambda k: k in ("vo2MaxPreciseValue", "vo2MaxValue"))),
+        "cycle": cycle_info(raw),
+        "synced": summ.get("lastSyncTimestampGMT"),
+    }
+    if day["sleep"]["min_hr"] and min_hr[1]:
+        t = parse_gmt(min_hr[1])
+        day["sleep"]["min_hr_gmt"] = t.isoformat() if t else None
+    return day
+
+
+# ---------------------------------------------------------------- scores
+
+def clamp(v, lo=0, hi=100):
+    return max(lo, min(hi, v))
+
+
+def avg(xs):
+    xs = [x for x in xs if x is not None]
+    return mean(xs) if xs else None
+
+
+def recovery(day, prior):
+    """Own Oura/Whoop-style score from HRV, resting HR, sleep and Body Battery."""
+    parts = []
+    base_hrv = avg([d["hrv"] for d in prior[-28:]]) or day.get("hrv_week")
+    if day.get("hrv") and base_hrv:
+        parts.append((0.35, clamp(60 + 40 * (day["hrv"] - base_hrv) / (0.2 * base_hrv))))
+    base_rhr = avg([d["rhr"] for d in prior[-28:]])
+    if day.get("rhr") and base_rhr:
+        parts.append((0.2, clamp(60 + 40 * (base_rhr - day["rhr"]) / (0.08 * base_rhr))))
+    if day["sleep"].get("score"):
+        parts.append((0.3, day["sleep"]["score"]))
+    bb = day.get("bb_wake") or day.get("bb_high")
+    if bb:
+        parts.append((0.15, bb))
+    if not parts:
+        return day.get("readiness")
+    w = sum(p[0] for p in parts)
+    return round(sum(p[0] * p[1] for p in parts) / w)
+
+
+def strain(day):
+    if not day:
+        return None
+    load = (day.get("int_mod") or 0) + 2 * (day.get("int_vig") or 0) + (day.get("kcal") or 0) / 25
+    return round(100 * (1 - math.exp(-load / 60)))
+
+
+def strain_word(s):
+    if s is None:
+        return ""
+    return "легке" if s < 34 else "помірне" if s < 67 else "високе"
+
+
+def band(r):
+    if r is None:
+        return "none"
+    return "green" if r >= 67 else "yellow" if r >= 34 else "red"
+
+
+def hm(m):
+    if m is None:
+        return "—"
+    m = round(m)
+    return f"{m // 60} г {m % 60:02d} хв" if m >= 60 else f"{m} хв"
+
+
+def colon(m):
+    m = round(m or 0)
+    return f"{m // 60}:{m % 60:02d}"
+
+
+def plural(n, one, few, many):
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return few
+    return many
+
+
+def pct_word(p, more, less):
+    return more if p > 0 else less
+
+
+# ---------------------------------------------------------------- texts
+
+def morning_tip(day, prior, rec):
+    bits, chips = [], []
+    base = avg([d["hrv"] for d in prior[-28:]])
+    if day.get("hrv") and base:
+        p = round(100 * (day["hrv"] - base) / base)
+        if abs(p) >= 5:
+            bits.append(f"HRV на {abs(p)}% {pct_word(p, 'вищий', 'нижчий')} за твою норму")
+            chips.append({"t": f"HRV {'+' if p > 0 else '−'}{abs(p)}%", "tone": "good" if p > 0 else "warn"})
+        else:
+            bits.append("HRV у межах твоєї норми")
+    deep_avg = avg([d["sleep"].get("deep") for d in prior[-14:]])
+    deep = day["sleep"].get("deep")
+    if deep is not None and deep_avg:
+        dd = round(deep - deep_avg)
+        if abs(dd) >= 10:
+            bits.append(f"глибокого сну на {abs(dd)} хв {'більше' if dd > 0 else 'менше'}, ніж зазвичай")
+            chips.append({"t": f"Глибокий сон {'+' if dd > 0 else '−'}{abs(dd)} хв", "tone": "sleep" if dd > 0 else "warn"})
+    tot = day["sleep"].get("total")
+    if tot and tot < 360:
+        bits.append(f"сон був коротким, {hm(tot)}")
+    first = ", а ".join(bits[:2]) if bits else "Дані за ніч ще не надійшли з браслета"
+    first = first[0].upper() + first[1:] + "."
+    advice = {
+        "green": "Сьогодні добрий день для інтенсивного тренування.",
+        "yellow": "Краще помірне тренування й ранній відбій.",
+        "red": "Сьогодні краще відпочинок: прогулянка, розтяжка, більше сну.",
+        "none": "Синхронізуй Garmin Connect на телефоні, щоб дані оновилися.",
+    }[band(rec)]
+    return {"lead": first, "advice": advice, "chips": chips[:2]}
+
+
+def sleep_insight(day, prior):
+    out = []
+    beds = [d["sleep"].get("bed_min") for d in prior[-7:]]
+    beds = [(b + 1440 if b < 720 else b) for b in beds if b is not None]
+    bed = day["sleep"].get("bed_min")
+    if bed is not None and beds:
+        bed = bed + 1440 if bed < 720 else bed
+        diff = round(bed - mean(beds))
+        if diff <= -30:
+            out.append(f"Ти лягла на {-diff} хв раніше, ніж зазвичай.")
+        elif diff >= 30:
+            out.append(f"Ти лягла на {diff} хв пізніше, ніж зазвичай, а це часто зменшує глибокий сон.")
+    deep_avg = avg([d["sleep"].get("deep") for d in prior[-14:]])
+    deep = day["sleep"].get("deep")
+    if deep is not None and deep_avg:
+        dd = round(deep - deep_avg)
+        if abs(dd) >= 10:
+            out.insert(0, f"Глибокого сну на {abs(dd)} хв {'більше' if dd > 0 else 'менше'}, ніж зазвичай.")
+    return " ".join(out) or "Ніч була схожою на твої звичайні: без помітних відхилень."
+
+
+def sleep_label(score):
+    if score is None:
+        return "Немає даних"
+    return "Чудовий сон" if score >= 90 else "Хороший сон" if score >= 80 else "Непоганий сон" if score >= 60 else "Слабкий сон"
+
+
+def activity_score(day):
+    if not day:
+        return None
+    steps = min(1.0, (day.get("steps") or 0) / (day.get("step_goal") or 8000))
+    mins_ = min(1.0, ((day.get("int_mod") or 0) + 2 * (day.get("int_vig") or 0)) / 22)
+    return round(100 * (0.65 * steps + 0.35 * mins_))
+
+
+HRV_STATUS = {"BALANCED": "Збалансований", "UNBALANCED": "Незбалансований", "LOW": "Низький", "POOR": "Дуже низький"}
+
+
+def temp_block(days):
+    """Skin temperature series + a retrospective ovulation estimate (3-over-6 rule)."""
+    series = [{"date": d["date"], "t": d.get("skin_temp"), "cd": (d.get("cycle") or {}).get("day")} for d in days[-35:]]
+    vals = [x["t"] for x in series]
+    shift = None
+    cd = series[-1]["cd"] if series else None
+    cycle_start = (date.fromisoformat(series[-1]["date"]) - timedelta(days=cd - 1)).isoformat() if cd else None
+    # first night whose 3-night run sits above the highest of the 6 nights before it (+0.05 °C)
+    for i in range(6, len(vals) - 2):
+        prev = [v for v in vals[i - 6:i] if v is not None]
+        run = vals[i:i + 3]
+        if len(prev) >= 4 and all(v is not None for v in run):
+            cover = max(prev) + 0.05
+            if cycle_start and series[i]["date"] <= cycle_start:
+                continue  # only the current cycle
+            if all(v > cover for v in run) and mean(run) - mean(prev) >= 0.2:
+                shift = {"from": series[i]["date"], "ovulation": series[i - 1]["date"], "cover": round(cover, 2)}
+    today = vals[-1] if vals else None
+    if shift:
+        f = date.fromisoformat(shift["from"]); o = date.fromisoformat(shift["ovulation"])
+        note = (f"Температура піднялася з {f.day} {MONTHS[f.month - 1]} і тримається вище. "
+                f"Ймовірна овуляція — близько {o.day} {MONTHS[o.month - 1]}.")
+    elif sum(v is not None for v in vals) < 4:
+        note = "Браслету потрібно кілька ночей, щоб визначити твою норму температури."
+    else:
+        note = "Стійкого підйому температури поки не видно. Після овуляції вона зазвичай зростає на 0,2–0,5 °C."
+    return {"today": today, "series": series, "shift": shift, "note": note}
+
+
+# ---------------------------------------------------------------- app JSON
+
+def build_app(days: list[dict], now_iso: str) -> dict:
+    days = sorted(days, key=lambda d: d["date"])
+    for i, d in enumerate(days):
+        d["recovery"] = recovery(d, days[:i])
+    today = days[-1]
+    prior = days[:-1]
+    yesterday = prior[-1] if prior else None
+    td = date.fromisoformat(today["date"])
+    s = today["sleep"]
+    rec = today["recovery"]
+    base_hrv = avg([d["hrv"] for d in prior[-28:]])
+    base_rhr = avg([d["rhr"] for d in prior[-28:]])
+    st = strain(yesterday)
+
+    total_bed = sum(m for _, m in s["stages"]) if s["stages"] else None
+    stage_rows = []
+    for key, name, k in (("deep", "Глибокий", "D"), ("light", "Легкий", "L"), ("rem", "REM", "R"), ("awake", "Неспання", "W")):
+        m = s.get(key)
+        if m is not None:
+            stage_rows.append({"k": k, "name": name, "time": colon(m), "pct": round(100 * m / total_bed) if total_bed else 0})
+
+    def window(n):
+        w = days[-n:]
+        prev = days[-2 * n:-n]
+        recs = [d["recovery"] for d in w if d["recovery"] is not None]
+        prev_recs = [d["recovery"] for d in prev if d["recovery"] is not None]
+        sl = [d["sleep"]["total"] for d in w if d["sleep"].get("total")]
+        r_avg = round(mean(recs)) if recs else None
+        delta = None
+        if n == 7 and recs and prev_recs:
+            dlt = round(mean(recs) - mean(prev_recs))
+            delta = f"{'+' if dlt >= 0 else '−'}{abs(dlt)} за тиждень"
+        greens = sum(1 for r in recs if r >= 67)
+        if n == 30:
+            delta = f"{greens} {plural(greens, 'зелений день', 'зелені дні', 'зелених днів')}"
+        best = max((d for d in w if d["recovery"] is not None), key=lambda d: d["recovery"], default=None)
+        if n == 7:
+            if best:
+                wd = ["понеділок", "вівторок", "середу", "четвер", "пʼятницю", "суботу", "неділю"][date.fromisoformat(best["date"]).weekday()]
+                note = f"Найвище відновлення було {'у' if wd.startswith('в') else 'в'} {wd}: {best['recovery']}."
+            else:
+                note = "Поки замало даних."
+        else:
+            short = [d for d in w if d["sleep"].get("total") and d["sleep"]["total"] < 360 and d["recovery"] is not None]
+            rest = [d["recovery"] for d in w if d["sleep"].get("total") and d["sleep"]["total"] >= 360 and d["recovery"] is not None]
+            if len(short) >= 2 and rest:
+                note = (f"Після ночей, коротших за 6 годин, відновлення в середньому {round(mean(d['recovery'] for d in short))}, "
+                        f"а після довших — {round(mean(rest))}.")
+            else:
+                note = f"Зелених днів: {greens} із {len(recs)}."
+        sleep_avg = mean(sl) if sl else None
+        goal_hits = sum(1 for m in sl if m >= 450)
+        snote = (f"Ціль 7 г 30 хв ти досягла {goal_hits} {plural(goal_hits, 'раз', 'рази', 'разів')} із {len(sl)}." if sl else "Поки немає даних про сон.")
+        first = date.fromisoformat(w[0]["date"])
+        label = (f"{first.day} – {td.day} {MONTHS[td.month - 1]}" if first.month == td.month
+                 else f"{first.day} {MONTHS_SHORT[first.month - 1]} – {td.day} {MONTHS_SHORT[td.month - 1]}")
+        return {
+            "label": label,
+            "rec": [d["recovery"] for d in w],
+            "hrv": [d["hrv"] for d in w],
+            "sleep": [d["sleep"].get("total") for d in w],
+            "labels": [WEEKDAYS[date.fromisoformat(d["date"]).weekday()] for d in w] if n == 7
+            else [f"{date.fromisoformat(w[0]['date']).day} {MONTHS_SHORT[date.fromisoformat(w[0]['date']).month - 1]}"] + [""] * 5
+            + [f"{td.day} {MONTHS_SHORT[td.month - 1]}"],
+            "rec_avg": r_avg, "rec_delta": delta, "rec_note": note,
+            "hrv_avg": round(avg([d["hrv"] for d in w])) if avg([d["hrv"] for d in w]) else None,
+            "sleep_avg": hm(sleep_avg) if sleep_avg else "—", "sleep_note": snote,
+        }
+
+    return {
+        "v": 1,
+        "updated": now_iso,
+        "synced": today.get("synced"),
+        "date": today["date"],
+        "date_label": f"{WEEKDAYS[td.weekday()]} · {td.day} {MONTHS[td.month - 1]}",
+        "night_label": f"Ніч на {td.day} {MONTHS[td.month - 1]}",
+        "today": {
+            "recovery": rec, "band": band(rec),
+            "sleep_score": s.get("score"), "sleep_total": hm(s.get("total")),
+            "sleep_window": f"{s['start']} – {s['end']}" if s.get("start") and s.get("end") else "",
+            "strain": st, "strain_word": strain_word(st),
+            "energy": today.get("bb_now"),
+            "hrv": today.get("hrv"), "hrv_base": round(base_hrv) if base_hrv else None,
+            "rhr": today.get("rhr"), "rhr_base": round(base_rhr) if base_rhr else None,
+            "stress": today.get("stress"),
+            "steps": today.get("steps"), "step_goal": today.get("step_goal") or 8000,
+            "tip": morning_tip(today, prior, rec),
+            "hyp": [k for k, _ in s["stages"]][:24],
+        },
+        "extra": {
+            "activity": activity_score(today),
+            "cycle": next((d["cycle"] for d in reversed(days[-3:]) if d.get("cycle")), None),
+            "vo2": next((d["vo2"] for d in reversed(days) if d.get("vo2")), None),
+            "hrv_week": today.get("hrv_week"),
+            "hrv_status": HRV_STATUS.get(str(today.get("hrv_status") or "").upper(), "Без статусу"),
+            "spo2": today.get("spo2"),
+            "temp": temp_block(days),
+            "yesterday": None if not yesterday else {
+                "sleep": f"{round(yesterday['sleep']['score']) if yesterday['sleep'].get('score') else '—'} / {hm(yesterday['sleep'].get('total'))}",
+                "bb": f"+{round(yesterday.get('bb_charged') or 0)} / −{round(yesterday.get('bb_drained') or 0)}",
+                "steps": yesterday.get("steps"),
+                "hr": f"{round(yesterday['rhr']) if yesterday.get('rhr') else '—'} спокій / {round(yesterday['hr_max']) if yesterday.get('hr_max') else '—'} макс",
+                "kcal": yesterday.get("kcal_total"),
+                "hrv": yesterday.get("hrv"),
+                "stress": yesterday.get("stress"),
+            },
+        },
+        "sleep": {
+            "score": s.get("score"), "label": sleep_label(s.get("score")),
+            "total": hm(s.get("total")), "window": f"{s['start']} – {s['end']}" if s.get("start") else "",
+            "stages": s["stages"], "rows": stage_rows,
+            "hrv": today.get("hrv"), "min_hr": s.get("min_hr"), "resp": s.get("resp"),
+            "insight": sleep_insight(today, prior),
+        },
+        "trends": {"7": window(7), "30": window(30)},
+    }
