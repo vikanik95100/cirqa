@@ -39,7 +39,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 .bar{height:5px;border-radius:3px;background:var(--line)}.bar>i{display:block;height:5px;border-radius:3px}
 .list>div{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border-bottom:0}
 .val{display:flex;align-items:baseline;gap:8px}
-nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(360px,calc(100% - 36px));height:64px;border-radius:32px;padding:6px;display:flex;gap:4px;background:rgba(255,255,255,.82)}
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(400px,calc(100% - 24px));height:64px;border-radius:32px;padding:6px;display:flex;gap:4px;background:rgba(255,255,255,.82)}
 nav button{flex:1;border:0;border-radius:26px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--mut)}
 nav button[aria-current=page]{background:var(--ink);color:#fff;font-weight:600}
 .seg{display:flex;border-radius:999px;padding:4px}.seg button{border:0;border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600;background:transparent;color:rgba(29,33,48,.7)}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -77,6 +77,15 @@ dialog{border:0;border-radius:24px;padding:20px;max-width:320px;width:calc(100% 
 .list>.actrow{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;display:flex;align-items:center;gap:12px;padding:12px 0;justify-content:flex-start}.list>.actrow:last-child{border-bottom:0}
 .lk{font-size:14px;color:rgba(29,33,48,.75)}.list b{font-size:15px;font-weight:600}
 dialog.info{margin:auto auto 0;max-width:480px;width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 20px)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;justify-items:center}
+.cd{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;border:1.5px solid transparent}
+.cd.p{background:#C24B63;color:#fff;font-weight:600}.cd.pf{border:1.5px dashed #C24B63;color:#A23A50}.cd.f{background:rgba(130,108,220,.16);color:#5B45B0}.cd.now{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink);font-weight:700}
+.lg{display:inline-flex;align-items:center;gap:6px}.lg .cd{width:14px;height:14px}
+.hab{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,26px);gap:10px 4px;align-items:center;justify-items:center}.hab .lk{justify-self:start}
+.hb{width:20px;height:20px;border-radius:50%;border:1.5px dashed rgba(29,33,48,.22);display:inline-flex;align-items:center;justify-content:center}.hb.y{background:#3C8A6B;border:0}.hb.n{background:rgba(29,33,48,.16);border:0}.lg .hb{width:16px;height:16px}
+.rng{position:relative;height:14px;border-radius:7px;background:var(--line)}.rng>i{position:absolute;top:0;bottom:0;border-radius:7px;background:rgba(79,168,132,.35)}.rng>b{position:absolute;top:-3px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:var(--ink)}
+.rng.thin{height:10px}.rng.thin>u{position:absolute;left:0;top:3px;height:4px;border-radius:2px;background:var(--ink)}
+.ib:disabled{opacity:.25}
 #infobody{display:flex;flex-direction:column;gap:18px}
 </style>
 </head>
@@ -107,6 +116,7 @@ dialog.info{margin:auto auto 0;max-width:480px;width:100%;max-height:88dvh;overf
   <button data-tab="sleep"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Сон</button>
   <button data-tab="trends"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M6 15l4-5 3 3 5-7"/></svg>Тренди</button>
   <button data-tab="move"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v4M9 12l2-4 4 1 2 3M11 8l-2 5"/></svg>Рух</button>
+  <button data-tab="body"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>Тіло</button>
 </nav>
 
 <script>
@@ -454,6 +464,12 @@ function viewTrends() {
 
 /* ---------- plain-language explanations ---------- */
 const INFO = {
+  health: { t: "Стан здоров’я", what: "Нічні показники порівняно з твоїм звичним діапазоном. Один показник поза межами — ще не привід хвилюватися: так буває після поганого сну, алкоголю або перед менструацією. Кілька одразу можуть означати втому чи початок хвороби.", tips: ["Носи браслет щоночі: норма визначається саме за ночами.", "Якщо кілька показників вийшли за межі, обери легший день і ляж раніше.", "Якщо це тримається кілька днів або ти погано почуваєшся, звернися до лікаря."] },
+  load: { t: "Тренувальне навантаження", what: "Скільки навантаження тіло отримало за останні дні. Зелена зона — обсяг, до якого ти звикла: у ній форма зростає без перевантаження. Баланс за 4 тижні показує, яких тренувань вистачає, а яких бракує.", tips: ["Збільшуй навантаження поступово, приблизно на 10% на тиждень.", "Якщо число вище за зелену зону, додай день відпочинку.", "Легке кардіо — коли можеш говорити реченнями, інтенсивне — лише кількома словами."] },
+  water: { t: "Вода", what: "Ціль рахує Garmin: базова норма плюс рідина, яку ти втратила з потом на тренуваннях. Випите рахується, лише якщо ти записуєш його в Garmin Connect.", tips: ["Почни ранок зі склянки води.", "Тримай пляшку на видноті.", "Після тренування випий стільки, скільки втратила з потом."] },
+  weight: { t: "Вага", what: "Остання вага, записана в Garmin. ІМТ — це співвідношення ваги й зросту: 18,5–24,9 вважається звичайним діапазоном. Він не показує, скільки в тілі м’язів і жиру.", tips: ["Якщо стежиш за вагою, зважуйся в один і той самий час, краще зранку.", "Дивись на зміни за тижні, а не за дні: перед менструацією вага часто тимчасово росте.", "Актуальна вага робить точнішими калорії та ціль води."] },
+  habits: { t: "Звички", what: "Те, що ти відмічаєш у Garmin Connect у розділі «Спосіб життя». Коли відміток більше, легше побачити, що впливає на твій сон і відновлення.", tips: ["Відмічай щовечора, це займає 10 секунд.", "Ставити «ні» теж корисно: тоді дні можна порівняти між собою."] },
+  spo2: { t: "Кисень у крові", what: "Скільки кисню переносить кров. Зазвичай це 95–100%. Браслет вимірює орієнтовно, це не медичний прилад.", tips: ["Носи браслет щільно, але не туго.", "Якщо значення часто нижчі за 90% або важко дихати, звернися до лікаря."] },
   recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV, пульсу у спокої та сну, порівнюючи з твоєю нормою за останні тижні.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Алкоголь і пізня важка їжа найсильніше знижують відновлення наступного ранку."] },
   sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — до 14:00, екран — за годину до сну.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
   hrv: { t: "HRV, варіабельність пульсу", what: "Наскільки змінюються проміжки між ударами серця. HRV вищий за твою норму зазвичай означає, що нервова система відпочила. Нижчий — втома, стрес, хвороба чи алкоголь. Порівнюй лише із собою, не з іншими людьми.", tips: ["Регулярний сон — найсильніший спосіб підняти HRV.", "Повільне дихання (вдих 4 секунди, видих 6) по 5 хвилин на день.", "Спокійне кардіо 3–4 рази на тиждень з часом підвищує HRV."] },
@@ -488,9 +504,10 @@ function openInfo(k) {
   document.getElementById("infobody").innerHTML = `
     <div class="row"><h2 style="font-size:20px">${esc(I.t)}</h2>${st && st[1] ? `<span class="chip ${st[1]}">${st[0]}</span>` : ""}</div>
     ${A && A.now ? `<div style="display:flex;gap:10px;align-items:flex-start">${SPARK}<p style="margin:0;font-size:16px;line-height:1.5">${esc(A.now)}</p></div>` : ""}
+    ${infoExtra(k)}
     <div><div class="cap" style="margin-bottom:6px">Що це</div><p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(I.what)}</p></div>
     <div><div class="cap" style="margin-bottom:6px">${A ? "Що тобі допоможе" : "Що допомагає"}</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">${A ? `Розбір від ${aiBy()} на основі твоїх даних. Це не медична порада.` : "Загальні поради. Особистий розбір від ШІ з’явиться тут, коли його підключено."}</p>`;
+    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">${A ? `Розбір від ${aiBy()} на основі твоїх даних. Це не медична порада.` : "Загальні поради. Це не медична порада."}</p>`;
   document.getElementById("info").showModal();
 }
 
@@ -627,6 +644,7 @@ function viewMove() {
     </div>
     ${m.g_ready != null ? `<button type="button" class="sub row" data-info="readiness" style="flex-direction:row"><span class="tl">Готовність до тренувань (Garmin)</span><span><b style="font-size:18px">${n0(m.g_ready)}</b> <span class="mut" style="font-size:13px">${esc(m.g_ready_level || "")}</span></span></button>` : ""}
   </div>
+  ${loadCard((data.body || {}).load)}
   <h2 style="font-size:17px;padding:6px 4px 0">Тренування</h2>
   ${acts.length ? `<div class="glass list" style="border-radius:28px;padding:4px 14px">${acts.map((a, i) => `<button type="button" class="actrow" data-act="${i}">
       <span class="acti">${actIco(a.icon)}</span>
@@ -643,7 +661,128 @@ function viewMove() {
     <div><span class="lk">Стрес у середньому</span><b>${n0(w.stress_avg)}</b></div>
     ${wk.kcal ? `<div><span class="lk">Калорії в середньому</span><b>${n0(wk.kcal)} ккал</b></div>` : ""}
   </div>
-  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Вагу, воду, тиск, симптоми й нові тренування записуй у Garmin Connect: Cirqa їх лише показує.</p>`;
+  ${recordsCard((data.body || {}).records)}${badgesCard((data.body || {}).badges)}
+  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Нові тренування записуй у Garmin Connect: Cirqa їх лише показує.</p>`;
+}
+
+/* ---------- body tab: health status, cycle calendar, habits, water, weight ---------- */
+const MON = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+const MON_G = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+const DAY = 864e5, dUtc = (iso) => Date.parse(iso + "T00:00:00Z"), dIso = (ms) => new Date(ms).toISOString().slice(0, 10);
+const dText = (ms) => new Date(ms).getUTCDate() + " " + MON_G[new Date(ms).getUTCMonth()];
+const plur = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+const signed = (v, d = 1) => (v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + dec(Math.abs(v), d));
+let calOff = 0;
+
+function sparkSvg(vals, col, range) {
+  const pts = (vals || []).map((v, i) => [i, v]).filter((p) => p[1] != null);
+  if (pts.length < 2) return "";
+  const all = pts.map((p) => p[1]).concat(range || []), lo = Math.min(...all), hi = Math.max(...all), k = hi - lo || 1, n = vals.length - 1;
+  const X = (i) => 4 + (i / n) * 82, Y = (v) => 26 - ((v - lo) / k) * 20, last = pts[pts.length - 1];
+  return `<svg width="90" height="32" viewBox="0 0 90 32" aria-hidden="true">${range ? `<rect x="0" width="90" y="${Y(range[1])}" height="${Math.max(2, Y(range[0]) - Y(range[1]))}" rx="3" fill="rgba(79,168,132,.16)"/>` : ""}<polyline points="${pts.map((p) => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(last[0])}" cy="${Y(last[1])}" r="3.2" fill="${col}"/></svg>`;
+}
+
+function healthCard(h) {
+  if (!h || !h.rows || !h.rows.length) return "";
+  const COL = { hrv: "#4A8FD6", rhr: "#D0586E", resp: "#3C8A6B", temp: "#C46F30", spo2: "#6F58C9" };
+  const f = (r, v) => (r.key === "temp" ? signed(v) : r.key === "resp" ? dec(v) : n0(v));
+  const rows = h.rows.map((r) => {
+    const out = r.range && r.value != null && (r.value < r.range[0] || r.value > r.range[1]);
+    const st = r.value == null ? "немає даних" : !r.range ? "норма ще визначається" : out ? (r.value > r.range[1] ? "вище норми" : "нижче норми") + ` ${f(r, r.range[0])}…${f(r, r.range[1])}` : `у нормі ${f(r, r.range[0])}…${f(r, r.range[1])}`;
+    return `<button type="button" class="actrow" data-info="${r.key}"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b>${esc(r.name)}</b><span style="font-size:12px;color:${out ? "#8A5A12" : "var(--mut)"}">${esc(st)}</span></span>${sparkSvg(r.series, COL[r.key], r.range)}<span style="min-width:62px;text-align:right"><b style="font-size:17px">${f(r, r.value)}</b><br><span class="mut" style="font-size:11px">${esc(r.unit)}</span></span></button>`;
+  }).join("");
+  const n = h.outliers || 0;
+  const msg = h.learning ? "Garmin ще вивчає твою норму, для цього потрібно близько трьох тижнів ночей із браслетом. Потім тут буде видно, що вийшло за межі." : n ? `Поза твоєю нормою: ${n} ${plur(n, "показник", "показники", "показників")}. Якщо так кілька днів і ти погано почуваєшся, дай собі відпочинок або звернися до лікаря.` : "Усі нічні показники в межах твоєї норми.";
+  return `<div class="glass card"><div class="row"><h2>Стан здоров’я</h2>${infoBtn("health")}</div><div class="list">${rows}</div><p class="mut" style="margin:0;font-size:13px;line-height:1.45">${msg}</p></div>`;
+}
+
+function cycleDay(ms, cs) {
+  const i = cs.findIndex((c, j) => ms >= dUtc(c.start) && (j === cs.length - 1 || ms < dUtc(cs[j + 1].start)));
+  if (i < 0) return null;
+  const c = cs[i], n = Math.round((ms - dUtc(c.start)) / DAY) + 1;
+  if (i === cs.length - 1 && n > 35) return null;
+  return { n, kind: n <= c.period ? "p" : c.f_len && n >= c.f_start && n < c.f_start + c.f_len ? "f" : "", fc: c.predicted || ms > dUtc(data.date) };
+}
+
+function cycleCard(cs) {
+  if (!cs || !cs.length) return "";
+  const now = dUtc(data.date), t = new Date(now), first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + calOff, 1));
+  const y = first.getUTCFullYear(), m = first.getUTCMonth(), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pad = (first.getUTCDay() + 6) % 7;
+  const cells = Array.from({ length: pad }, () => "<span></span>");
+  for (let d = 1; d <= len; d++) {
+    const ms = Date.UTC(y, m, d), c = cycleDay(ms, cs), cls = c && c.kind ? (c.kind === "p" ? (c.fc ? "pf" : "p") : "f") : "";
+    const say = cls === "p" ? ", менструація" : cls === "pf" ? ", прогноз менструації" : cls === "f" ? ", фертильне вікно, прогноз" : "";
+    cells.push(`<span class="cd ${cls}${ms === now ? " now" : ""}" role="img" aria-label="${dText(ms)}${c ? ", день циклу " + c.n : ""}${say}${ms === now ? ", сьогодні" : ""}">${d}</span>`);
+  }
+  const next = cs.find((c) => dUtc(c.start) > now), cur = cycleDay(now, cs), facts = [];
+  if (cur) facts.push(["Сьогодні", "день " + cur.n + (cur.kind === "p" ? ", менструація" : cur.kind === "f" ? ", фертильне вікно" : "")]);
+  const fw = cs.map((c) => c.f_len ? [dUtc(c.start) + (c.f_start - 1) * DAY, dUtc(c.start) + (c.f_start + c.f_len - 2) * DAY] : null).find((w) => w && w[1] >= now);
+  if (fw) facts.push(["Фертильне вікно", dText(fw[0]) + " – " + dText(fw[1])]);
+  if (next) { const k = Math.round((dUtc(next.start) - now) / DAY); facts.push(["Наступна менструація", `≈ ${dText(dUtc(next.start))}, через ${k} ${plur(k, "день", "дні", "днів")}`]); }
+  const nav = (o, l, p, dis) => `<button type="button" class="ib" style="width:44px;height:44px;margin:-8px" data-cal="${o}" aria-label="${l}"${dis ? " disabled" : ""}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
+  return `<div class="glass card" id="cycle"><div class="row"><h2>Календар циклу</h2>${infoBtn("cycle")}</div>
+    <div class="row">${nav(-1, "Попередній місяць", "M15 5l-7 7 7 7", calOff <= -1)}<b style="font-size:15px;font-weight:600">${MON[m]} ${y}</b>${nav(1, "Наступний місяць", "M9 5l7 7-7 7", calOff >= 2)}</div>
+    <div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((d) => `<span class="mut" style="font-size:11px;text-align:center">${d}</span>`).join("")}${cells.join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px" class="mut"><span class="lg"><i class="cd p"></i>Менструація</span><span class="lg"><i class="cd pf"></i>Прогноз менструації</span><span class="lg"><i class="cd f"></i>Фертильне вікно (прогноз)</span></div>
+    <div class="list">${facts.map(([a, b]) => `<div style="padding:11px 0;gap:12px"><span class="lk">${a}</span><b style="text-align:right">${b}</b></div>`).join("")}</div>
+    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">Це прогноз Garmin за попередніми циклами, а не метод контрацепції.</p></div>`;
+}
+
+function habitsCard(h) {
+  if (!h || !h.rows || !h.rows.length) return "";
+  const wd = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], cell = (v) => (v === true ? '<i class="hb y" role="img" aria-label="так"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>' : v === false ? '<i class="hb n" role="img" aria-label="ні"></i>' : '<i class="hb" role="img" aria-label="не відмічено"></i>');
+  return `<div class="glass card"><div class="row"><h2>Звички за 7 днів</h2>${infoBtn("habits")}</div>
+    <div class="hab"><span></span>${h.days.map((d) => `<span class="mut" style="font-size:11px;text-align:center">${wd[new Date(dUtc(d)).getUTCDay()]}</span>`).join("")}${h.rows.map((r) => `<span class="lk" style="font-size:13px">${esc(r.name)}</span>${r.v.map(cell).join("")}`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px" class="mut"><span class="lg">${cell(true)}так</span><span class="lg">${cell(false)}ні</span><span class="lg">${cell(null)}не відмічено</span></div></div>`;
+}
+
+function viewBody() {
+  const b = data.body || {}, w = b.water, ws = b.weight || [], kg = ws[ws.length - 1];
+  document.getElementById("g1").style.background = "radial-gradient(closest-side, rgba(255,205,212,.75), rgba(246,242,236,0))";
+  const p = w ? Math.min(100, Math.round((100 * w.ml) / w.goal)) : 0;
+  const water = w ? `<button type="button" class="glass tile" data-info="water"><span class="tl">Вода сьогодні</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px;color:var(--sky)">${dec(w.ml / 1000)}</span><span class="mut" style="font-size:12px">/ ${dec(w.goal / 1000)} л</span></span><div class="bar" style="width:100%"><i style="width:${p}%;background:#4A8FD6"></i></div><span class="mut" style="font-size:12px">${w.sweat ? "втрата з потом " + n0(w.sweat) + " мл" : "ціль на день"}</span></button>` : "";
+  const weight = kg ? `<button type="button" class="glass tile" data-info="weight"><span class="tl">Вага</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px">${dec(kg.kg)}</span><span class="mut" style="font-size:12px">кг</span></span>${ws.length > 1 ? sparkSvg(ws.map((x) => x.kg), "#6F58C9") : ""}<span class="mut" style="font-size:12px">${kg.bmi ? "ІМТ " + dec(kg.bmi) + " · " : ""}${dText(dUtc(kg.date))}</span></button>` : "";
+  const body = healthCard(b.health) + cycleCard(b.cycle) + habitsCard(b.habits) + (water || weight ? `<div class="grid2">${water}${weight}</div>` : "");
+  return `${header("Здоров’я і цикл", "Тіло", false)}${body || `<div class="glass card"><p class="mut" style="margin:0">Ці дані з’являться після наступного оновлення.</p></div>`}
+  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Звички, воду, вагу й симптоми відмічай у Garmin Connect. Cirqa покаже їх після наступного оновлення.</p>`;
+}
+
+/* ---------- training load, records, badges ---------- */
+function loadCard(l) {
+  if (!l) return "";
+  let range = "";
+  if (l.acute != null && l.lo && l.hi) {
+    const max = Math.max(l.hi * 1.35, l.acute * 1.1), X = (v) => ((100 * v) / max).toFixed(1) + "%";
+    range = `<div class="rng" role="img" aria-label="Навантаження ${n0(l.acute)}, оптимально ${n0(l.lo)}–${n0(l.hi)}"><i style="left:${X(l.lo)};width:${X(l.hi - l.lo)}"></i><b style="left:${X(l.acute)}"></b></div><span class="mut" style="font-size:12px">Зелена зона — оптимально для тебе: ${n0(l.lo)}–${n0(l.hi)}</span>`;
+  }
+  const top = Math.max(1, ...(l.bars || []).map((b) => Math.max(b.v, b.hi))) * 1.05, P = (v) => ((100 * v) / top).toFixed(1) + "%";
+  const bars = (l.bars || []).map((b) => { const s = b.v < b.lo ? "замало" : b.v > b.hi ? "більше цілі" : "у цілі"; return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:13px"><span class="lk" style="font-size:13px">${b.name}</span><span><b style="font-weight:600">${n0(b.v)}</b> <span class="mut">ціль ${n0(b.lo)}–${n0(b.hi)}, ${s}</span></span></div><div class="rng thin"><i style="left:${P(b.lo)};width:${P(b.hi - b.lo)}"></i><u style="width:${P(b.v)}"></u></div></div>`; }).join("");
+  return `<div class="glass card" style="gap:14px"><div class="row"><h2>Тренувальне навантаження</h2>${infoBtn("load")}</div>
+    ${l.acute != null ? `<div class="row"><span class="val" style="gap:6px"><span class="num" style="font-size:44px;color:#3C8A6B">${n0(l.acute)}</span><span class="mut" style="font-size:13px">за останні дні</span></span>${l.word ? `<span class="chip ${l.word[1]}">${l.word[0]}</span>` : ""}</div>${range}` : ""}
+    ${bars ? `<span class="tl" style="padding-top:4px">Баланс за 4 тижні</span>${bars}` : ""}${l.note ? `<p style="margin:0;font-size:14px;line-height:1.45;color:rgba(29,33,48,.8)">${esc(l.note)}</p>` : ""}</div>`;
+}
+
+function recordsCard(rs) {
+  if (!rs || !rs.length) return "";
+  const f = (r) => (r.kind === "days" ? n0(r.v) + " " + plur(r.v, "день", "дні", "днів") : r.kind === "time" ? Math.floor(r.v / 60) + ":" + String(Math.round(r.v % 60)).padStart(2, "0") : r.kind === "dist" ? dec(r.v / 1000) + " км" : n0(r.v));
+  return `<h2 style="font-size:17px;padding:6px 4px 0">Рекорди</h2><div class="glass list" style="border-radius:28px;padding:6px 18px">${rs.map((r) => `<div style="gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><span class="lk">${esc(r.name)}</span>${r.day ? `<span class="mut" style="font-size:12px">${esc(r.day)}</span>` : ""}</span><b style="white-space:nowrap">${f(r)}</b></div>`).join("")}</div>`;
+}
+
+function badgesCard(b) {
+  if (!b) return "";
+  return `<div class="glass card"><div class="row"><h2>Нагороди</h2><span class="mut" style="font-size:13px">${b.n} ${plur(b.n, "отримана", "отримані", "отримано")}</span></div>
+    ${b.next && b.next.length ? `<span class="tl">Найближчі</span>${b.next.map((x) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px;gap:12px"><span>${esc(x.name)}</span><span class="mut" style="white-space:nowrap">${x.v} з ${x.of}</span></div><div class="bar"><i style="width:${Math.min(100, (100 * x.v) / x.of)}%;background:#E0A23A"></i></div></div>`).join("")}` : ""}
+    ${b.earned && b.earned.length ? `<span class="tl" style="padding-top:4px">Останні отримані</span><div style="display:flex;flex-wrap:wrap;gap:6px">${b.earned.slice(0, 6).map((x) => `<span class="chip warn">${esc(x.name)}</span>`).join("")}</div>` : ""}</div>`;
+}
+
+/* extra rows inside the explanation sheet */
+function infoExtra(k) {
+  const m = data.more || {}, b = data.body || {}, sec = (t, h) => `<div><div class="cap" style="margin-bottom:10px">${t}</div>${h}</div>`;
+  if (k === "readiness" && (m.g_ready_parts || []).length) return sec("З чого складається зараз", m.g_ready_parts.map((p) => `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><div class="row" style="font-size:14px"><span>${esc(p.name)}</span><b style="font-weight:600">${p.pct}</b></div><div class="bar"><i style="width:${p.pct}%;background:${p.pct >= 70 ? "#4FA884" : p.pct >= 45 ? "#E0A23A" : "#E06A62"}"></i></div></div>`).join(""));
+  if (k === "fit_age" && (m.fit_parts || []).length) return sec("Що впливає на твій фітнес-вік", `<div class="list">${m.fit_parts.map((p) => `<div style="padding:11px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><span class="lk">${esc(p.name)}</span>${p.goal && p.age && p.age < m.fit_age ? `<span class="mut" style="font-size:12px">з ціллю ${dec(p.goal, 0)} фітнес-вік буде ≈ ${dec(p.age)}</span>` : ""}</span><b style="white-space:nowrap">${dec(p.v, p.v % 1 ? 1 : 0)} ${esc(p.unit)}</b></div>`).join("")}</div>`);
+  if (k === "intensity" && b.zones) { const z = b.zones.floors, N = ["Розминка", "Легка", "Аеробна", "Порогова", "Максимальна"]; return sec("Твої пульсові зони", `<div class="list">${z.map((f, i) => `<div style="padding:11px 0"><span class="lk">${i + 1}. ${N[i]}</span><b>${f}–${i < 4 ? z[i + 1] - 1 : b.zones.max} уд/хв</b></div>`).join("")}</div>`); }
+  if (k === "cycle" && b.cycle) return `<button class="btn2" type="button" data-goto="cycle">Відкрити календар циклу</button>`;
+  return "";
 }
 
 /* ---------- sleep details ---------- */
@@ -694,7 +833,7 @@ function trendsMore(w, gap, r) {
 function render() {
   if (!data) return;
   $app.className = "";
-  $app.innerHTML = tab === "sleep" ? viewSleep() : tab === "trends" ? viewTrends() : tab === "move" ? viewMove() : viewToday();
+  $app.innerHTML = tab === "sleep" ? viewSleep() : tab === "trends" ? viewTrends() : tab === "move" ? viewMove() : tab === "body" ? viewBody() : viewToday();
   $nav.querySelectorAll("button").forEach((b) => (b.getAttribute("data-tab") === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   const bgb = document.getElementById("bgbtn");
   if (bgb) bgb.onclick = () => document.getElementById("bgdlg").showModal();
@@ -705,6 +844,7 @@ function render() {
 $nav.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
 $app.addEventListener("click", (e) => {
   const inf = e.target.closest("[data-info]"); if (inf) { openInfo(inf.dataset.info); return; }
+  const cal = e.target.closest("[data-cal]"); if (cal) { calOff = Math.max(-1, Math.min(2, calOff + +cal.dataset.cal)); render(); return; }
   const ac = e.target.closest("[data-act]"); if (ac) { openAct(+ac.dataset.act); return; }
   const tm = e.target.closest("[data-tl]"); if (tm) { tlMetric = tm.dataset.tl; render(); return; }
   const td = e.target.closest("[data-tlday]"); if (td) { tlDay = td.dataset.tlday; render(); return; }
@@ -714,7 +854,10 @@ $app.addEventListener("click", (e) => {
 });
 const $info = document.getElementById("info");
 document.getElementById("infoclose").onclick = () => $info.close();
-$info.addEventListener("click", (e) => { if (e.target === $info) $info.close(); });
+$info.addEventListener("click", (e) => {
+  if (e.target === $info) return $info.close();
+  if (e.target.closest("[data-goto]")) { $info.close(); tab = "body"; calOff = 0; render(); const c = document.getElementById("cycle"); if (c) c.scrollIntoView(); }
+});
 const $dlg = document.getElementById("bgdlg"), $file = document.getElementById("bgfile");
 document.getElementById("bgcancel").onclick = () => $dlg.close();
 document.getElementById("bgreset").onclick = () => { localStorage.removeItem("cirqa-bg"); $dlg.close(); render(); };

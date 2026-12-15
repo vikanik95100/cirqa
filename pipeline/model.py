@@ -130,6 +130,10 @@ def cycle_info(raw):
 # ---------------------------------------------------------------- day timelines & extras
 
 SCHEMA = 3
+READY_PARTS = (("sleepScore", "Сон минулої ночі"), ("sleepHistory", "Сон за останні дні"), ("recoveryTime", "Відновлення після тренувань"),
+               ("hrv", "HRV"), ("acwr", "Навантаження"), ("stressHistory", "Стрес за останні дні"))
+FIT_PARTS = (("vigorousMinutesAvg", "Інтенсивні хвилини на тиждень", "хв"), ("vigorousDaysAvg", "Інтенсивні дні на тиждень", "дн."),
+             ("rhr", "Пульс у спокої", "уд/хв"), ("bmi", "ІМТ", ""))
 SLOT_MS = 15 * 60 * 1000  # the app draws the day in 15-minute slots
 
 
@@ -262,6 +266,11 @@ def day_extras(raw):
         "age": num(fa.get("chronologicalAge")),
         "fit_age_goal": round(fnum(fa.get("achievableFitnessAge")), 1) if fnum(fa.get("achievableFitnessAge")) else None,
         "g_ready": num(rd.get("score")), "g_ready_level": rd.get("level"),
+        "g_ready_parts": [{"name": n, "pct": round(num(rd.get(k + "FactorPercent")))} for k, n in READY_PARTS
+                          if num(rd.get(k + "FactorPercent")) and rd.get(k + "FactorFeedback") != "NONE"],
+        "fit_parts": [{"name": n, "v": fnum(c.get("value")), "goal": fnum(c.get("targetValue")), "unit": u,
+                       "age": round(fnum(c.get("potentialAge")), 1) if fnum(c.get("potentialAge")) else None}
+                      for k, n, u in FIT_PARTS for c in [g(fa, "components", k) or {}] if c.get("value") is not None],
         "acts": activities(raw),
         "sleep_x": {
             "need": num(g(dto, "sleepNeed", "actual")), "parts": parts,
@@ -550,6 +559,7 @@ def more_block(days, today, yesterday):
         "int_week": today.get("int_week"), "int_goal": today.get("int_goal") or 150,
         "acts": acts,
         "fit_age": latest("fit_age"), "age": latest("age"), "fit_age_goal": latest("fit_age_goal"),
+        "g_ready_parts": today.get("g_ready_parts") or [], "fit_parts": latest("fit_parts") or [],
         "g_ready": today.get("g_ready"), "g_ready_level": {"HIGH": "Висока", "MODERATE": "Помірна", "LOW": "Низька", "POOR": "Дуже низька", "PRIME": "Найвища"}.get(str(today.get("g_ready_level") or "").upper()),
         "resp_wake": today.get("resp_wake") or (yesterday or {}).get("resp_wake"),
     }

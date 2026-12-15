@@ -82,6 +82,11 @@ def _hash(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
+def _load(body):
+    l = body.get("load") or {}
+    return {"now": l.get("acute"), "optimal": [round(l["lo"]), round(l["hi"])] if l.get("lo") and l.get("hi") else None, "balance": l.get("note")} if l else None
+
+
 def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
     """The numbers the model sees: the last n days plus today's details."""
     recent = []
@@ -98,6 +103,7 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
         })
     t, x, m = app["today"], app.get("extra") or {}, app.get("more") or {}
     sx = (app.get("sleep") or {}).get("x") or {}
+    h = (app.get("body") or {}).get("habits")
     return {
         "today": app["date"],
         "days": recent,
@@ -111,7 +117,8 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
             "garmin_readiness": m.get("g_ready"), "vo2max": x.get("vo2"),
             "fitness_age": m.get("fit_age"), "age": m.get("age"), "achievable_fitness_age": m.get("fit_age_goal"),
             "hrv_status": x.get("hrv_status"), "cycle": x.get("cycle"),
-            "temp_note": (x.get("temp") or {}).get("note"), "resp_sleep": (app.get("sleep") or {}).get("resp"),
+            "temp_note": (x.get("temp") or {}).get("note"), "training_load": _load(app.get("body") or {}),
+            "habits_7d": {r["name"]: [d[5:] for d, v in zip(h["days"], r["v"]) if v] for r in h["rows"] if any(r["v"])} if h else None, "resp_sleep": (app.get("sleep") or {}).get("resp"),
         },
     }
 

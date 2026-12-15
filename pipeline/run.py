@@ -6,6 +6,7 @@
 Reads the encrypted Garmin tokens and day history from state/, downloads the
 days that are new or missing, and writes:
     state/garmin.enc   refreshed tokens (Garmin rotates them)
+    state/extras.enc   cycle calendar, load, habits, records (last good copy)
     state/history.enc  compact day records, last 60 days
     site/data.enc      what the iPhone app shows, encrypted with the data key
 """
@@ -16,6 +17,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import crypto
+from .extras import fetch_extras, load_extras
 from .model import SCHEMA, build_app, normalize_day
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,6 +107,7 @@ def main() -> None:
         for f in sorted(args.from_raw.glob("*.json")):
             raw = json.loads(f.read_text())
             hist[raw["date"]] = normalize_day(raw)
+        body = load_extras(STATE)
     else:
         api = garmin_login()
         today = api.today()
@@ -115,11 +118,14 @@ def main() -> None:
         recent = (today - timedelta(days=1)).isoformat()
         for d in sorted(todo):
             hist[d] = normalize_day(fetch_raw(api, d, recent=d >= recent))
+        body = fetch_extras(api, STATE)
         save_tokens(api)
 
     save_history(hist)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
     app = build_app(list(hist.values())[-BACKFILL:] if len(hist) > BACKFILL else list(hist.values()), now)
+    app["body"] = body
+    app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days
     from .ai import analysis
     app["ai"] = analysis(app, sorted(hist.values(), key=lambda d: d["date"]), STATE)
     SITE.mkdir(exist_ok=True)
