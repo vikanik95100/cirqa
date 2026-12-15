@@ -2,9 +2,10 @@ name: Update Cirqa data
 
 on:
   schedule:
-    # Every hour 05:15–11:15 and at 20:15 Kyiv time (UTC+2 in winter),
-    # so the morning numbers appear soon after the band syncs.
-    - cron: "15 3-9,18 * * *"
+    # Every hour 05:23-23:23 Kyiv time (UTC+2 in winter), plus extra morning
+    # slots: GitHub may delay or drop scheduled runs, so there are spares.
+    - cron: "23 3-21 * * *"
+    - cron: "53 4-8 * * *"
   workflow_dispatch:
   push:
     branches: [main]
