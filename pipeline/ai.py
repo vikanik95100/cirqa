@@ -130,8 +130,8 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
         return cached.get("result")
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    if not has_sleep and datetime.now(ZoneInfo("Europe/Kyiv")).hour < 12:
-        return cached.get("result")  # wait for the night's data before writing today's analysis
+    if not has_sleep and cached.get("result") and datetime.now(ZoneInfo("Europe/Kyiv")).hour < 12:
+        return cached.get("result")  # wait for the night's data before rewriting (unless there is nothing to show yet)
     if os.environ.get("ANTHROPIC_API_KEY"):
         result, note = _call_claude(data)
     elif os.environ.get("GROQ_API_KEY"):
