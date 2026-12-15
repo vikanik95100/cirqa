@@ -1,6 +1,7 @@
-"""Daily plain-language analysis written by Claude.
+"""Daily plain-language analysis written by an AI model.
 
-Runs only when the GitHub secret ANTHROPIC_API_KEY is set, at most once per
+Uses Groq (free tier) when the GitHub secret GROQ_API_KEY is set, or Claude
+when ANTHROPIC_API_KEY is set (Claude wins if both are). Runs at most once per
 day: the result is kept (encrypted) in state/ai.enc and reused by the hourly
 runs. Only numbers go to the API: no name, email or location.
 """
@@ -10,6 +11,8 @@ import os
 from . import crypto
 
 MODEL = "claude-opus-5-5"
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 METRIC_KEYS = ["recovery", "sleep", "hrv", "rhr", "stress", "energy", "steps", "activity",
                "vo2", "fit_age", "temp", "cycle", "resp"]
@@ -48,7 +51,7 @@ SCHEMA = {
 }
 
 SYSTEM = """Ти пишеш щоденний розбір показників здоров'я для однієї жінки, яка носить браслет Garmin Cirqa. \
-Вона не лікар і не спортсменка: пиши українською, просто й тепло, як розумна подруга, без жаргону. \
+Вона не лікар і не спортсменка: пиши тільки українською (жодних російських слів), просто й тепло, як розумна подруга, без жаргону. \
 Коли без терміна не обійтися (HRV, VO₂ max, Body Battery), поясни його в кількох словах.
 
 Що потрібно:
@@ -77,10 +80,10 @@ def _hash(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-def build_input(app: dict, days: list[dict]) -> dict:
-    """The numbers Claude sees: last 14 days plus today's details."""
+def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
+    """The numbers the model sees: the last n days plus today's details."""
     recent = []
-    for d in days[-14:]:
+    for d in days[-n:]:
         s = d.get("sleep") or {}
         recent.append({
             "date": d["date"], "recovery": d.get("recovery"), "garmin_readiness": d.get("readiness"), "sleep_score": s.get("score"),
@@ -112,7 +115,7 @@ def build_input(app: dict, days: list[dict]) -> dict:
 
 
 def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
-    """Return today's analysis, calling Claude only when there is none for today yet."""
+    """Return today's analysis, calling the model only when there is none for today yet."""
     f = state_dir / "ai.enc"
     cached = {}
     if f.exists():
@@ -129,9 +132,49 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
     from zoneinfo import ZoneInfo
     if not has_sleep and datetime.now(ZoneInfo("Europe/Kyiv")).hour < 12:
         return cached.get("result")  # wait for the night's data before writing today's analysis
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        result, note = _call_claude(data)
+    elif os.environ.get("GROQ_API_KEY"):
+        data = build_input(app, days, n=10)  # smaller input fits the free tier's per-minute token limit
+        result, note = _call_groq(data)
+    else:
         return cached.get("result")
+    print(f"AI: {note}")
+    result = _clean(result) if result else None
+    if not result:
+        return cached.get("result")
+    result["date"] = today
+    state_dir.mkdir(exist_ok=True)
+    f.write_text(crypto.seal(crypto.state_key(), json.dumps(
+        {"date": today, "had_sleep": has_sleep, "input": _hash(data), "result": result}, ensure_ascii=False).encode()))
+    return result
 
+
+def _user_msg(data: dict) -> str:
+    return "Мої дані (JSON):\n" + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def _clean(r: dict) -> dict | None:
+    """Keep only well-formed parts, so a sloppy answer cannot break the page."""
+    if not isinstance(r, dict) or not isinstance(r.get("summary"), str) or not r["summary"].strip():
+        return None
+    out = {"headline": str(r.get("headline") or "").strip(), "summary": r["summary"].strip(), "by": r.get("by", "")}
+    out["focus"] = [{"title": str(x.get("title", "")).strip(), "text": str(x.get("text", "")).strip()}
+                    for x in r.get("focus") or [] if isinstance(x, dict) and x.get("text")][:3]
+    seen, mets = set(), []
+    for m in r.get("metrics") or []:
+        if not isinstance(m, dict) or m.get("key") not in METRIC_KEYS or m["key"] in seen:
+            continue
+        seen.add(m["key"])
+        mets.append({"key": m["key"],
+                     "status": m.get("status") if m.get("status") in ("good", "ok", "attention", "unknown") else "unknown",
+                     "now": str(m.get("now") or "").strip(),
+                     "tips": [str(t).strip() for t in m.get("tips") or [] if str(t).strip()][:4]})
+    out["metrics"] = mets
+    return out
+
+
+def _call_claude(data: dict):
     import anthropic
 
     client = anthropic.Anthropic()
@@ -143,31 +186,66 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
             fallbacks="default",
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
             system=SYSTEM,
-            messages=[{"role": "user", "content": "Мої дані (JSON):\n" + json.dumps(data, ensure_ascii=False)}],
+            messages=[{"role": "user", "content": _user_msg(data)}],
         )
     except anthropic.AuthenticationError:
-        print("AI: the ANTHROPIC_API_KEY secret is not valid")
-        return cached.get("result")
+        return None, "the ANTHROPIC_API_KEY secret is not valid"
     except anthropic.RateLimitError:
-        print("AI: rate limited, keeping the previous analysis")
-        return cached.get("result")
+        return None, "Claude rate limited, keeping the previous analysis"
     except anthropic.APIStatusError as e:
-        print(f"AI: API error {e.status_code}")
-        return cached.get("result")
+        return None, f"Claude API error {e.status_code}"
     except anthropic.APIConnectionError:
-        print("AI: network error")
-        return cached.get("result")
-
+        return None, "Claude network error"
     if response.stop_reason in ("refusal", "max_tokens"):
-        print(f"AI: stopped ({response.stop_reason})")
-        return cached.get("result")
+        return None, f"Claude stopped ({response.stop_reason})"
     text = next((b.text for b in response.content if b.type == "text"), None)
     if not text:
-        return cached.get("result")
+        return None, "Claude returned no text"
     result = json.loads(text)
-    result["date"] = today
-    state_dir.mkdir(exist_ok=True)
-    f.write_text(crypto.seal(crypto.state_key(), json.dumps(
-        {"date": today, "had_sleep": has_sleep, "input": _hash(data), "result": result}, ensure_ascii=False).encode()))
-    print(f"AI: new analysis for {today} ({response.usage.input_tokens} in / {response.usage.output_tokens} out)")
-    return result
+    result["by"] = "Claude"
+    return result, f"new Claude analysis ({response.usage.input_tokens} in / {response.usage.output_tokens} out)"
+
+
+def _call_groq(data: dict, _retry: bool = True):
+    """Groq's OpenAI-compatible endpoint, strict JSON-schema output (constrained decoding)."""
+    import time
+    import urllib.error
+    import urllib.request
+
+    body = {
+        "model": GROQ_MODEL,
+        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": _user_msg(data)}],
+        "response_format": {"type": "json_schema",
+                            "json_schema": {"name": "cirqa_day", "strict": True, "schema": SCHEMA}},
+        "reasoning_effort": "low",
+        "max_completion_tokens": 4000,
+    }
+    req = urllib.request.Request(GROQ_URL, data=json.dumps(body).encode(), method="POST", headers={
+        "Authorization": "Bearer " + os.environ["GROQ_API_KEY"],
+        "Content-Type": "application/json",
+        "User-Agent": "cirqa/1.0",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            res = json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 429 and _retry:
+            wait = min(float(e.headers.get("retry-after") or 30), 65)
+            time.sleep(wait)
+            return _call_groq(data, _retry=False)
+        if e.code == 401:
+            return None, "the GROQ_API_KEY secret is not valid"
+        detail = e.read().decode(errors="replace")[:300]
+        return None, f"Groq API error {e.code}: {detail}"
+    except (urllib.error.URLError, TimeoutError) as e:
+        return None, f"Groq network error: {e}"
+    choice = (res.get("choices") or [{}])[0]
+    if choice.get("finish_reason") != "stop":
+        return None, f"Groq stopped ({choice.get('finish_reason')})"
+    try:
+        result = json.loads(choice["message"]["content"])
+    except (KeyError, TypeError, ValueError):
+        return None, "Groq returned malformed JSON"
+    result["by"] = "Groq"
+    u = res.get("usage") or {}
+    return result, f"new Groq analysis ({u.get('prompt_tokens')} in / {u.get('completion_tokens')} out)"

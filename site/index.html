@@ -474,6 +474,7 @@ const INFO = {
 };
 const GAUGE_INFO = { rec: "recovery", act: "activity", heart: "rhr" };
 const STATUS = { good: ["Добре", "good"], ok: ["Нормально", "sleep"], attention: ["Варто уваги", "warn"], unknown: ["Мало даних", ""] };
+const aiBy = () => (data.ai && data.ai.by) || "ШІ";
 const aiFor = (k) => (data.ai && data.ai.metrics ? data.ai.metrics.find((m) => m.key === k) : null);
 const hmJ = (m) => (m == null ? "—" : (m >= 60 ? Math.floor(m / 60) + " г " : "") + Math.round(m % 60) + " хв");
 const dec = (v, d = 1) => (v == null ? "—" : Number(v).toFixed(d).replace(".", ","));
@@ -489,7 +490,7 @@ function openInfo(k) {
     ${A && A.now ? `<div style="display:flex;gap:10px;align-items:flex-start">${SPARK}<p style="margin:0;font-size:16px;line-height:1.5">${esc(A.now)}</p></div>` : ""}
     <div><div class="cap" style="margin-bottom:6px">Що це</div><p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(I.what)}</p></div>
     <div><div class="cap" style="margin-bottom:6px">${A ? "Що тобі допоможе" : "Що допомагає"}</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">${A ? "Розбір від Claude на основі твоїх даних. Це не медична порада." : "Загальні поради. Особистий розбір від Claude з’явиться тут, коли його підключено."}</p>`;
+    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">${A ? `Розбір від ${aiBy()} на основі твоїх даних. Це не медична порада.` : "Загальні поради. Особистий розбір від ШІ з’явиться тут, коли його підключено."}</p>`;
   document.getElementById("info").showModal();
 }
 
@@ -504,7 +505,7 @@ function aiCard() {
     </div>`;
   }
   return `<div class="glass card" style="gap:14px">
-    <div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">${A.date && A.date !== data.date ? "Учорашній розбір від Claude" : "Розбір дня від Claude"}</span></div>
+    <div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">${A.date && A.date !== data.date ? `Учорашній розбір від ${aiBy()}` : `Розбір дня від ${aiBy()}`}</span></div>
     <h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(A.headline)}</h2>
     <p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(A.summary)}</p>
     ${(A.focus || []).length ? `<div class="cap" style="margin-top:2px">Сьогодні варто</div>

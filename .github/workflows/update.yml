@@ -33,6 +33,7 @@ jobs:
         env:
           CIRQA_KEY: ${{ secrets.CIRQA_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: python -m pipeline.run
       - name: Save refreshed tokens and history (encrypted)
         run: |
