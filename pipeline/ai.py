@@ -14,7 +14,7 @@ MODEL = "claude-opus-5-5"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-PROMPT_V = 3  # bump when the prompt or input changes, so today's text is rewritten once
+PROMPT_V = 4  # bump when the prompt or input changes, so today's text is rewritten once
 
 METRIC_KEYS = ["recovery", "sleep", "hrv", "rhr", "stress", "energy", "steps", "activity",
                "vo2", "fit_age", "temp", "cycle", "resp"]
@@ -86,6 +86,8 @@ SYSTEM = """Ти пишеш щоденний розбір показників �
 понад 80% цілі, не кажи, що їх бракує, і не радь додавати інтенсивні тренування. Якщо відновлення сьогодні нижче 67, радь лише легкий рух.
 - У metrics обов'язково дай також energy (за bb_wake, це енергія на момент пробудження), steps і activity (за вчора й тиждень).
 - Числа пиши з комою (37,4), тривалість сну — годинами й хвилинами (8 г 00 хв), а не хвилинами.
+- У полі facts уже пораховані середні й порівняння: бери їх дослівно, сама нічого не усереднюй і не порівнюй навпаки. \
+Якщо показник вищий за ціль, так і кажи. Стрес, енергія, сон і відновлення вимірюються в балах, не у відсотках.
 - Не вигадуй причин: якщо зв'язок між показниками з даних не видно, не стверджуй його."""
 
 
@@ -117,11 +119,34 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
         for k in ("steps", "stress", "intensity_min"):
             recent[-1].pop(k, None)
     t, x, m = app["today"], app.get("extra") or {}, app.get("more") or {}
+    full = [d for d in days if d["date"] < app["date"]][-7:]  # finished days only
+
+    def mean7(get):
+        v = [get(d) for d in full]
+        v = [i for i in v if i is not None]
+        return round(sum(v) / len(v)) if v else None
+
+    def hours(mins):
+        return f"{int(mins) // 60} г {int(mins) % 60:02d} хв" if mins else None
+
+    y, goal, avg_steps = (full[-1] if full else {}), t.get("step_goal"), mean7(lambda d: d.get("steps"))
+    facts = {
+        "сон сьогодні": t.get("sleep_total"),
+        "сон, середнє за 7 попередніх днів": hours(mean7(lambda d: (d.get("sleep") or {}).get("total"))),
+        "відновлення, середнє за 7 попередніх днів": mean7(lambda d: d.get("recovery")),
+        "кроки вчора": y.get("steps"), "кроки, середнє за 7 попередніх днів": avg_steps, "ціль кроків на день": goal,
+        "середні кроки проти цілі": None if not (avg_steps and goal) else "вище цілі" if avg_steps >= goal else "нижче цілі",
+        "стрес учора (0–100, не відсотки)": y.get("stress"),
+        "стрес, середнє за 7 попередніх днів": mean7(lambda d: d.get("stress")),
+        "дихання уві сні, вдихів за хвилину": (app.get("sleep") or {}).get("resp"),
+        "тренувань за 7 попередніх днів": sum(len(d.get("acts") or []) for d in full),
+    }
     sx = (app.get("sleep") or {}).get("x") or {}
     h = (app.get("body") or {}).get("habits")
     return {
         "today": app["date"],
         "days": recent,
+        "facts": {k: v for k, v in facts.items() if v is not None},
         "baseline": {"hrv": t.get("hrv_base"), "rhr": t.get("rhr_base")},
         "today_detail": {
             "recovery": t.get("recovery"), "sleep_need_min": sx.get("need"),
@@ -133,7 +158,7 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
             "fitness_age": m.get("fit_age"), "age": m.get("age"), "achievable_fitness_age": m.get("fit_age_goal"),
             "hrv_status": x.get("hrv_status"), "cycle": x.get("cycle"),
             "temp_note": (x.get("temp") or {}).get("note"), "training_load": _load(app.get("body") or {}),
-            "habits_7d": {r["name"]: [d[5:] for d, v in zip(h["days"], r["v"]) if v] for r in h["rows"] if any(r["v"])} if h else None, "resp_sleep": (app.get("sleep") or {}).get("resp"),
+            "habits_7d": {r["name"]: [d[5:] for d, v in zip(h["days"], r["v"]) if v] for r in h["rows"] if any(r["v"])} if h else None,
         },
     }
 
