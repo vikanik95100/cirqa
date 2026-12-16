@@ -9,7 +9,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/**", "pipeline/**", ".github/workflows/**"]
+    # trigger/** is touched every hour by the Mac job (mac/refresh.sh)
+    paths: ["site/**", "pipeline/**", "trigger/**", ".github/workflows/**"]
 
 permissions:
   contents: write
@@ -25,6 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A queued run must start from the newest saved tokens, not from the
+          # commit that triggered it.
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -41,7 +46,7 @@ jobs:
           git config user.name "cirqa-bot"
           git config user.email "cirqa-bot@users.noreply.github.com"
           git add state/*.enc
-          git diff --cached --quiet || (git commit -m "Update encrypted state" && git push)
+          git diff --cached --quiet || (git commit -m "Update encrypted state" && git pull --rebase -X theirs && git push)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
