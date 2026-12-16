@@ -99,6 +99,18 @@ def p_load(status, balance):
             "word": word, "bars": bars, "note": BALANCE_NOTE.get(b.get("trainingBalanceFeedbackPhrase"))}
 
 
+def habit_log(old, raws):
+    """Every habit marked in Garmin Connect, by date, so the app can compare weeks of them."""
+    log = dict(old or {})
+    for d, raw in raws.items():
+        marks = {HABITS.get(r.get("name"), r.get("name")): r["logStatus"] == "YES" for r in (raw or {}).get("dailyLogsReport") or []
+                 if r.get("name") and r.get("logStatus") in ("YES", "NO")}
+        log.pop(d, None)
+        if marks:
+            log[d] = marks
+    return {d: log[d] for d in sorted(log)[-90:]}
+
+
 def p_habits(raws):
     """Last 7 days as a grid. True = yes, False = no, None = not logged in Garmin Connect."""
     days = sorted(raws)
@@ -177,12 +189,18 @@ def fetch_extras(api, state_dir, today=None) -> dict:
             memo["s"] = call("get_training_status", t)
         return memo["s"]
 
+    def lifestyle():
+        if "l" not in memo:
+            memo["l"] = {iso(-n): call("get_lifestyle_logging_data", iso(-n)) for n in range(7 if out.get("habit_log") else 14)}
+        return memo["l"]
+
     sections = {
         "health": lambda: p_health(call("get_health_status_range", iso(-13), t)),
         "cycle": lambda: p_cycle(call("get_menstrual_calendar_data", iso(-31), iso(60))),
         "load": lambda: p_load(g(status(), "mostRecentTrainingStatus"), g(status(), "mostRecentTrainingLoadBalance")),
         "vo2": lambda: num(g(status(), "mostRecentVO2Max", "generic", "vo2MaxPreciseValue")),
-        "habits": lambda: p_habits({iso(-n): call("get_lifestyle_logging_data", iso(-n)) for n in range(7)}),
+        "habits": lambda: p_habits({d: r for d, r in lifestyle().items() if d > iso(-7)}),
+        "habit_log": lambda: habit_log(out.get("habit_log"), lifestyle()),
         "water": lambda: p_water(call("get_hydration_data", t)),
         "weight": lambda: p_weight(call("get_weigh_ins", iso(-180), t)),
         "records": lambda: p_records(call("get_personal_record")),

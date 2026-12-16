@@ -697,4 +697,6 @@ def build_app(days: list[dict], now_iso: str) -> dict:
             "insight": sleep_insight(today, prior),
         },
         "trends": {"7": window(7), "30": window(30)},
+        # what each night was like, so the phone can compare it with the habits marked the day before
+        "nights": [{"d": d["date"], "s": d["sleep"].get("score"), "h": d.get("hrv"), "r": d["recovery"]} for d in days if d["sleep"].get("total")],
     }

@@ -93,6 +93,9 @@ button.cd{padding:0;background:rgba(29,33,48,.05);color:var(--ink)}button.cd.gre
 [data-openday]{cursor:pointer}
 .eve{background:linear-gradient(160deg,#2B2850,#4B3F86 70%,#6A5AA8);color:#fff;border-color:rgba(255,255,255,.18)}.eve .cap{color:rgba(255,255,255,.8)}.eve .focus li:before{background:rgba(255,255,255,.2);color:#fff}.eve .focus span{color:rgba(255,255,255,.86)}
 details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;cursor:pointer}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary>svg{transition:transform .2s;flex-shrink:0;color:var(--mut)}details.fold[open]>summary>svg{transform:rotate(180deg)}
+.hc{border:1px solid rgba(29,33,48,.13);background:rgba(255,255,255,.7);border-radius:999px;min-height:44px;padding:0 15px;font-size:14px;font-weight:500;color:var(--ink)}.hc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.hc.add{border-style:dashed;background:transparent;color:var(--mut)}
+.tin{flex:1;min-width:0;height:48px;border-radius:16px;border:1px solid rgba(29,33,48,.15);padding:0 14px;font:16px Onest,system-ui,sans-serif;color:var(--ink);background:#fff}
+button.sub:disabled{cursor:default;color:inherit}
 #infobody{display:flex;flex-direction:column;gap:18px}
 </style>
 </head>
@@ -103,6 +106,7 @@ details.fold>summary{list-style:none;display:flex;align-items:center;justify-con
 
 <main id="app" aria-live="polite"></main>
 <input type="file" id="bgfile" accept="image/*" hidden>
+<input type="file" id="jfile" accept=".json,application/json" hidden>
 <dialog id="bgdlg" aria-labelledby="bgdlgt">
   <h2 id="bgdlgt" style="font-size:17px;margin:0 0 6px">Фон головного екрана</h2>
   <p class="mut" style="margin:0 0 14px;font-size:14px;line-height:1.45">Фото зберігається лише на цьому телефоні.</p>
@@ -414,7 +418,10 @@ function viewToday() {
   </section>
   <section class="sheet">
     ${eveningCard()}
+    ${jEvening() ? journalCard() : ""}
+    ${weekCard()}
     ${aiCard()}
+    ${jEvening() ? "" : journalCard()}
     ${dayCard()}
     ${tempCard()}
     ${c && c.day ? `<div class="glass card">
@@ -518,6 +525,8 @@ function viewTrends() {
       <div style="display:flex;flex-direction:column;gap:4px"><span class="cap">${esc(w.label)}</span><h1>Тренди</h1></div>
       <div class="glass seg" role="group" aria-label="Період"><button type="button" data-range="7" aria-pressed="${range === "7"}">7 днів</button><button type="button" data-range="30" aria-pressed="${range === "30"}">30 днів</button></div>
     </div>
+    ${weeksCard()}
+    ${effectsCard()}
     <div class="glass card" style="gap:14px">
       <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.7)">Відновлення, середнє</span><span class="num" style="font-size:52px;color:#3C8A6B">${n0(w.rec_avg)}</span></div>${w.rec_delta ? `<span class="chip ${w.rec_delta.startsWith("−") ? "warn" : "good"}">${esc(w.rec_delta)}</span>` : ""}</div>
       <div class="bars" style="height:110px;gap:${gap}px">${rec}</div>
@@ -548,7 +557,7 @@ const INFO = {
   load: { t: "Тренувальне навантаження", what: "Скільки навантаження тіло отримало за останні дні. Зелена зона — обсяг, до якого ти звикла: у ній форма зростає без перевантаження. Баланс за 4 тижні показує, яких тренувань вистачає, а яких бракує.", tips: ["Збільшуй навантаження поступово, приблизно на 10% на тиждень.", "Якщо число вище за зелену зону, додай день відпочинку.", "Легке кардіо — коли можеш говорити реченнями, інтенсивне — лише кількома словами."] },
   water: { t: "Вода", what: "Ціль рахує Garmin: базова норма плюс рідина, яку ти втратила з потом на тренуваннях. Випите рахується, лише якщо ти записуєш його в Garmin Connect.", tips: ["Почни ранок зі склянки води.", "Тримай пляшку на видноті.", "Після тренування випий стільки, скільки втратила з потом."] },
   weight: { t: "Вага", what: "Остання вага, записана в Garmin. ІМТ — це співвідношення ваги й зросту: 18,5–24,9 вважається звичайним діапазоном. Він не показує, скільки в тілі м’язів і жиру.", tips: ["Якщо стежиш за вагою, зважуйся в один і той самий час, краще зранку.", "Дивись на зміни за тижні, а не за дні: перед менструацією вага часто тимчасово росте.", "Актуальна вага робить точнішими калорії та ціль води."] },
-  habits: { t: "Звички", what: "Те, що ти відмічаєш у Garmin Connect у розділі «Спосіб життя». Коли відміток більше, легше побачити, що впливає на твій сон і відновлення.", tips: ["Відмічай щовечора, це займає 10 секунд.", "Ставити «ні» теж корисно: тоді дні можна порівняти між собою."] },
+  habits: { t: "Звички", what: "Те, що ти відмічаєш у щоденнику, разом із відмітками з Garmin Connect («Спосіб життя»). Апка порівнює ночі після днів зі звичкою та без неї. Відмітки з щоденника зберігаються лише на цьому телефоні.", tips: ["Відмічай щовечора або наступного ранку, це займає 10 секунд.", "Якщо нічого не було, натисни «Нічого з цього»: такі дні потрібні для порівняння.", "Висновок зʼявиться у «Трендах», коли буде 5 днів зі звичкою і 5 без неї."] },
   spo2: { t: "Кисень у крові", what: "Скільки кисню переносить кров. Зазвичай це 95–100%. Браслет вимірює орієнтовно, це не медичний прилад.", tips: ["Носи браслет щільно, але не туго.", "Якщо значення часто нижчі за 90% або важко дихати, звернися до лікаря."] },
   recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV, пульсу у спокої та сну, порівнюючи з твоєю нормою за останні тижні.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Алкоголь і пізня важка їжа найсильніше знижують відновлення наступного ранку."] },
   sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — до 14:00, екран — за годину до сну.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
@@ -823,8 +832,11 @@ function cycleCard(cs) {
     <p class="mut" style="margin:0;font-size:12px;line-height:1.45">Це прогноз Garmin за попередніми циклами, а не метод контрацепції.</p></div>`;
 }
 
-function habitsCard(h) {
-  if (!h || !h.rows || !h.rows.length) return "";
+function habitsCard() {
+  const j = jLoad(), days = Array.from({ length: 7 }, (_, i) => jShift(jToday(), i - 6)), names = new Map(jList(j));
+  for (const d of days) for (const k of Object.keys(jGarmin(d))) if (k.startsWith("g:")) names.set(k, k.slice(2));
+  const h = { days, rows: [...names].map(([k, name]) => ({ name, v: days.map((d) => jVal(j, d, k)) })).filter((r) => r.v.includes(true)) };
+  if (!h.rows.length) return "";
   const wd = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], cell = (v) => (v === true ? '<i class="hbt y" role="img" aria-label="так"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>' : v === false ? '<i class="hbt n" role="img" aria-label="ні"></i>' : '<i class="hbt" role="img" aria-label="не відмічено"></i>');
   return `<div class="glass card"><div class="row"><h2>Звички за 7 днів</h2>${infoBtn("habits")}</div>
     <div class="hab"><span></span>${h.days.map((d) => `<span class="mut" style="font-size:11px;text-align:center">${wd[new Date(dUtc(d)).getUTCDay()]}</span>`).join("")}${h.rows.map((r) => `<span class="lk" style="font-size:13px">${esc(r.name)}</span>${r.v.map(cell).join("")}`).join("")}</div>
@@ -837,9 +849,172 @@ function viewBody() {
   const p = w ? Math.min(100, Math.round((100 * w.ml) / w.goal)) : 0;
   const water = w ? `<button type="button" class="glass tile" data-info="water"><span class="tl">Вода сьогодні</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px;color:var(--sky)">${dec(w.ml / 1000)}</span><span class="mut" style="font-size:12px">/ ${dec(w.goal / 1000)} л</span></span><div class="bar" style="width:100%"><i style="width:${p}%;background:#4A8FD6"></i></div><span class="mut" style="font-size:12px">${w.sweat ? "втрата з потом " + n0(w.sweat) + " мл" : "ціль на день"}</span></button>` : "";
   const weight = kg ? `<button type="button" class="glass tile" data-info="weight"><span class="tl">Вага</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px">${dec(kg.kg)}</span><span class="mut" style="font-size:12px">кг</span></span>${ws.length > 1 ? sparkSvg(ws.map((x) => x.kg), "#6F58C9") : ""}<span class="mut" style="font-size:12px">${kg.bmi ? "ІМТ " + dec(kg.bmi) + " · " : ""}${dText(dUtc(kg.date))}</span></button>` : "";
-  const body = healthCard(b.health) + cycleCard(b.cycle) + habitsCard(b.habits) + (water || weight ? `<div class="grid2">${water}${weight}</div>` : "");
+  const body = healthCard(b.health) + cycleCard(b.cycle) + habitsCard() + (water || weight ? `<div class="grid2">${water}${weight}</div>` : "");
   return `${header("Здоров’я і цикл", "Тіло", false)}${body || `<div class="glass card"><p class="mut" style="margin:0">Ці дані з’являться після наступного оновлення.</p></div>`}
-  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Звички, воду, вагу й симптоми відмічай у Garmin Connect. Cirqa покаже їх після наступного оновлення.</p>`;
+  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Звички відмічай у щоденнику на екрані «Сьогодні», а воду, вагу й симптоми — у Garmin Connect: Cirqa покаже їх після наступного оновлення.</p>`;
+}
+
+/* ---------- habit journal: kept only on this phone, marks from Garmin Connect are added to it ---------- */
+const JKEY = "cirqa-journal", MIN_DAYS = 5;
+const HAB = [["caf", "Кава після 18:00"], ["alc", "Алкоголь"], ["late", "Пізня вечеря"], ["heavy", "Важка їжа"], ["stress", "Нервовий день"], ["screen", "Телефон у ліжку"],
+  ["sick", "Нездужання"], ["walk", "Прогулянка"], ["stretch", "Розтяжка"], ["breath", "Дихання, медитація"], ["shower", "Теплий душ"], ["read", "Книжка перед сном"]];
+const FROM_GARMIN = { "Пізня кава": "caf", "Алкоголь": "alc", "Пізня їжа": "late", "Важка їжа": "heavy", "Хвороба": "sick", "Медитація": "breath" };
+let jBack = null; // which day the card on the Today screen shows: 0 today, 1 yesterday, null = choose
+
+function jLoad() {
+  try { const j = JSON.parse(localStorage.getItem(JKEY)); if (j && j.days) return { days: j.days, own: j.own || [] }; } catch (e) { /* start empty */ }
+  return { days: {}, own: [] };
+}
+function jSave(j) {
+  try { localStorage.setItem(JKEY, JSON.stringify(j)); return true; } catch (e) { alert("Не вдалося зберегти: на телефоні бракує місця для апки."); return false; }
+}
+const jList = (j) => [...HAB, ...j.own.map((n) => ["o:" + n, n])];
+// the evening lasts until 06:00, the same as on the Today screen
+function jToday() { const n = new Date(); if (n.getHours() < 6) n.setDate(n.getDate() - 1); return dIso(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }
+const jShift = (iso, k) => dIso(dUtc(iso) + k * DAY);
+function jGarmin(iso) {
+  const g = ((live.body || {}).habit_log || {})[iso] || {};
+  return Object.fromEntries(Object.entries(g).map(([n, v]) => [FROM_GARMIN[n] || "g:" + n, v]));
+}
+const jFilled = (j, iso) => { const e = j.days[iso]; return !!e && Object.values(e).some((v) => v === 1); };
+// true / false / null = not known for that day
+function jVal(j, iso, k) {
+  const e = j.days[iso] || {};
+  if (e[k] != null) return e[k] === 1;
+  const g = jGarmin(iso)[k];
+  if (g != null) return g;
+  if (!k.startsWith("g:")) return jFilled(j, iso) ? false : null;
+  // Garmin marks workouts by itself and only as "yes", so a finished day without the mark means there was none
+  const first = Object.keys((live.body || {}).habit_log || {}).sort()[0];
+  return /тренування$/.test(k) && first && iso >= first && iso < jToday() ? false : null;
+}
+
+const jEvening = () => { const h = new Date().getHours(); return !data.isPast && (h >= 18 || h < 6); };
+function jDay() {
+  if (data.isPast) return day;
+  if (jBack == null) { const h = new Date().getHours(); jBack = h >= 6 && h < 16 && !jFilled(jLoad(), jShift(jToday(), -1)) ? 1 : 0; }
+  return jShift(jToday(), -jBack);
+}
+
+function journalCard() {
+  const j = jLoad(), iso = jDay(), none = (j.days[iso] || {})._ === 1;
+  const chip = (k, n, on) => `<button type="button" class="hc" data-habit="${esc(k)}" aria-pressed="${on}">${esc(n)}</button>`;
+  return `<div class="glass card" id="journal" data-jday="${iso}" style="gap:14px">
+    <div class="row"><div style="display:flex;align-items:center;gap:4px"><h2>Щоденник</h2>${infoBtn("habits")}</div>
+      ${data.isPast ? `<span class="mut" style="font-size:12px">${dText(dUtc(iso))}</span>` : `<div class="seg mini" role="group" aria-label="День">${[[1, "Учора"], [0, "Сьогодні"]].map(([b, t]) => `<button type="button" data-jback="${b}" aria-pressed="${jBack === b}">${t}</button>`).join("")}</div>`}</div>
+    <p class="mut" style="margin:0;font-size:14px;line-height:1.45">${data.isPast || jBack ? "Що було того дня та ввечері?" : "Що було сьогодні? Відмічай увечері або завтра зранку."}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${jList(j).map(([k, n]) => chip(k, n, jVal(j, iso, k) === true)).join("")}${chip("_", "Нічого з цього", none)}<button type="button" class="hc add" data-own>+ Своя</button></div>
+  </div>`;
+}
+
+function jToggle(k) {
+  const j = jLoad(), iso = document.getElementById("journal").dataset.jday, e = { ...(j.days[iso] || {}) };
+  if (k === "_") {
+    const on = e._ !== 1;
+    for (const x of Object.keys(e)) delete e[x];
+    if (on) { e._ = 1; for (const [x, v] of Object.entries(jGarmin(iso))) if (v && !x.startsWith("g:")) e[x] = 0; }
+  } else {
+    e[k] = jVal(j, iso, k) === true ? 0 : 1;
+    delete e._;
+  }
+  if (Object.keys(e).length) j.days[iso] = e; else delete j.days[iso];
+  if (jSave(j)) jRedraw(k);
+}
+function jRedraw(k) {
+  const c = document.getElementById("journal"); if (!c) return;
+  c.outerHTML = journalCard();
+  const b = k && [...document.querySelectorAll("[data-habit]")].find((x) => x.dataset.habit === k);
+  if (b) b.focus({ preventScroll: true });
+}
+
+function openOwn() {
+  const j = jLoad(), n = Object.keys(j.days).length;
+  document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Свої звички</h2>
+    <div style="display:flex;gap:8px"><input id="ownin" class="tin" maxlength="28" placeholder="Наприклад, магній" aria-label="Назва звички" autocomplete="off"><button type="button" class="btn" data-ownadd>Додати</button></div>
+    ${j.own.length ? `<div class="list">${j.own.map((o) => `<div><span style="font-size:15px">${esc(o)}</span><button type="button" class="back" style="background:rgba(29,33,48,.07);color:var(--ink)" data-owndel="${esc(o)}">Прибрати</button></div>`).join("")}</div><p class="mut" style="margin:0;font-size:12px;line-height:1.45">Якщо прибрати звичку, а потім додати з тією самою назвою, старі відмітки повернуться.</p>` : ""}
+    <div><div class="cap" style="margin-bottom:6px">Копія щоденника</div><p style="margin:0 0 12px;font-size:15px;line-height:1.5">Відмітки є лише на цьому телефоні (${n} ${plur(n, "день", "дні", "днів")}). Якщо видалити апку, вони зникнуть, тож інколи зберігай копію у «Файли».</p>
+      <div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn2" data-jexport>Зберегти копію</button><button type="button" class="btn2" data-jimport>Відновити з копії</button></div></div>`;
+  if (!$info.open) $info.showModal();
+}
+async function jExport() {
+  const f = new File([JSON.stringify({ app: "cirqa", ...jLoad() })], `cirqa-shchodennyk-${jToday()}.json`, { type: "application/json" });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { /* closed by her */ } return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function jImport(file) {
+  let c = null;
+  try { c = JSON.parse(await file.text()); } catch (e) { /* not a copy */ }
+  if (!c || c.app !== "cirqa" || !c.days || typeof c.days !== "object") { alert("Це не копія щоденника Cirqa."); return; }
+  const j = jLoad(), days = {};
+  for (const [d, e] of Object.entries(c.days)) if (/^\d{4}-\d\d-\d\d$/.test(d) && e && typeof e === "object") days[d] = Object.fromEntries(Object.entries(e).filter(([, v]) => v === 0 || v === 1));
+  const own = (Array.isArray(c.own) ? c.own : []).filter((x) => typeof x === "string").map((x) => x.slice(0, 28));
+  if (jSave({ days: { ...days, ...j.days }, own: [...new Set([...j.own, ...own])] })) { openOwn(); render(); }
+}
+
+// a habit marked on one day is compared with the night after it
+function habitEffects() {
+  const j = jLoad(), nights = (live.nights || []).filter((n) => n.s != null), keys = new Map(jList(j));
+  for (const n of nights) for (const k of Object.keys(jGarmin(jShift(n.d, -1)))) if (k.startsWith("g:")) keys.set(k, k.slice(2));
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const vr = (a, m) => a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1);
+  return [...keys].map(([k, name]) => {
+    const yes = [], no = [];
+    for (const n of nights) { const v = jVal(j, jShift(n.d, -1), k); if (v != null) (v ? yes : no).push(n); }
+    const r = { k, name, yes: yes.length, no: no.length };
+    if (yes.length >= MIN_DAYS && no.length >= MIN_DAYS) {
+      const a = yes.map((n) => n.s), b = no.map((n) => n.s), ma = mean(a), mb = mean(b), se = Math.sqrt(vr(a, ma) / a.length + vr(b, mb) / b.length);
+      const ha = yes.map((n) => n.h).filter((v) => v != null), hb = no.map((n) => n.h).filter((v) => v != null);
+      Object.assign(r, { ready: true, a: Math.round(ma), b: Math.round(mb), sure: Math.abs(ma - mb) >= 3 && Math.abs(ma - mb) >= 2.5 * se, ha: ha.length ? Math.round(mean(ha)) : null, hb: hb.length ? Math.round(mean(hb)) : null });
+    }
+    return r;
+  });
+}
+
+function effectsCard() {
+  const E = habitEffects(), ready = E.filter((r) => r.ready).sort((x, y) => y.sure - x.sure || Math.abs(y.a - y.b) - Math.abs(x.a - x.b));
+  const prog = (r) => Math.min(MIN_DAYS, r.yes) + Math.min(MIN_DAYS, r.no);
+  const wait = E.filter((r) => !r.ready && r.yes).sort((x, y) => prog(y) - prog(x)).slice(0, 3);
+  const row = (r) => { const d = r.a - r.b; return `<div style="flex-direction:column;align-items:stretch;gap:6px"><div class="row"><b>${esc(r.name)}</b><span class="chip ${r.sure ? (d > 0 ? "good" : "warn") : ""}" style="${r.sure ? "" : "background:rgba(29,33,48,.05)"}">${r.sure ? `сон ${signed(d, 0)}` : "різниці не видно"}</span></div>
+    <span class="mut" style="font-size:13px;line-height:1.45">Оцінка сну ${r.a} після такого дня, ${r.b} без цього.${r.ha != null && r.hb != null ? ` HRV ${r.ha} і ${r.hb} мс.` : ""} Днів: ${r.yes} і ${r.no}.</span></div>`; };
+  return `<div class="glass card"><div class="row"><h2>Що впливає на твій сон</h2>${infoBtn("habits")}</div>
+    ${ready.length ? `<div class="list">${ready.map(row).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5;color:rgba(29,33,48,.85)">Відмічай звички в щоденнику на екрані «Сьогодні». Коли буде хоча б ${MIN_DAYS} днів зі звичкою і ${MIN_DAYS} без неї, тут зʼявиться, чи змінює вона твій сон.</p>`}
+    ${wait.length ? `<div class="cap" style="margin-top:2px">Ще збираю дані</div>${wait.map((r) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span>${esc(r.name)}</span><span class="mut" style="font-size:12px">було ${Math.min(r.yes, MIN_DAYS)} з ${MIN_DAYS}, не було ${Math.min(r.no, MIN_DAYS)} з ${MIN_DAYS}</span></div><div class="bar"><i style="width:${prog(r) * 100 / (2 * MIN_DAYS)}%;background:linear-gradient(90deg,#B3A2F5,#6F58C9)"></i></div></div>`).join("")}` : ""}
+    ${ready.length ? `<p class="mut" style="margin:0;font-size:12px;line-height:1.45">Це збіги у твоїх даних, а не доказ причини: на сон впливає все разом.</p>` : ""}</div>`;
+}
+
+/* ---------- weekly summary ---------- */
+function weekBody(W, sheet) {
+  const T = W.text, j = jLoad(), marks = [];
+  for (const [k, n] of jList(j)) { let c = 0; for (let i = 0; i < 7; i++) if (jVal(j, jShift(W.from, i), k)) c++; if (c) marks.push(`${n}: ${c} ${plur(c, "раз", "рази", "разів")}`); }
+  const can = dayList(), dayBtn = (x, t) => (x ? `<button type="button" class="sub" ${can.includes(x.d) ? `data-openday="${x.d}"` : "disabled"}><span class="mut" style="font-size:12px">${t}</span><b style="font-size:15px;font-weight:600">${WEEK[new Date(dUtc(x.d)).getUTCDay()]}, ${x.r}</b></button>` : "");
+  return `${T ? `${sheet ? `<h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(T.headline)}</h2>` : ""}<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(T.summary)}</p>` : ""}
+    <div class="stats">${W.rows.map((r) => `<div><span>${esc(r.n)}</span><b>${esc(r.v)}</b>${r.d ? `<small style="${r.t === "good" ? "color:var(--sage-d)" : r.t === "warn" ? "color:#8A5A12" : ""}">${esc(r.d)}</small>` : ""}</div>`).join("")}${W.acts ? `<div><span>Тренування</span><b>${W.acts.n}</b>${W.acts.n ? `<small>${hmJ(W.acts.min)}</small>` : ""}</div>` : ""}</div>
+    ${W.compare ? `<span class="mut" style="font-size:12px">Зміни порівняно з попереднім тижнем</span>` : ""}
+    ${W.best ? `<div class="grid2" style="gap:8px">${dayBtn(W.best, "Найкраще відновлення")}${dayBtn(W.hard, "Найважчий день")}</div>` : ""}
+    ${W.bed ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.78)">Засинала в середньому о ${W.bed.avg}: від ${W.bed.from} до ${W.bed.to}.</p>` : ""}
+    ${marks.length ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.78)">Щоденник. ${esc(marks.join(", "))}.</p>` : ""}
+    ${T && T.focus.length ? `<div class="cap" style="margin-top:2px">На наступний тиждень</div><div style="display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.5">${T.focus.map((f) => `<b style="font-weight:600">${esc(f.title)}</b><span style="color:rgba(29,33,48,.8)">${esc(f.text)}</span>`).join("")}</div>` : ""}
+    ${T ? `<p class="mut" style="margin:0;font-size:12px">Текст від ${esc(T.by || "ШІ")} за твоїми цифрами</p>` : ""}`;
+}
+const weekTitle = (W) => (W.text && W.text.headline) || "Твій тиждень у цифрах";
+// on the Today screen from Sunday evening until the end of Monday
+function weekCard() {
+  const W = (live.weeks || [])[0];
+  if (!W || data.isPast || dUtc(live.date) - dUtc(W.to) > DAY) return "";
+  return `<div class="glass card" style="gap:14px"><div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Підсумок тижня, ${esc(W.label)}</span></div><h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(weekTitle(W))}</h2>${weekBody(W)}</div>`;
+}
+function weeksCard() {
+  const L = live.weeks || [];
+  if (!L.length) return "";
+  const W = L[0], old = L.slice(1);
+  return `<div class="glass card" style="gap:12px"><div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Підсумок тижня, ${esc(W.label)}</span></div>
+    <details class="fold"><summary><h2 style="font-size:17px;line-height:1.3">${esc(weekTitle(W))}</h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:10px">${weekBody(W)}</div></details>
+    ${old.length ? `<div class="list" style="border-top:1px solid var(--line)">${old.map((w, i) => `<button type="button" class="actrow" data-week="${i + 1}" style="text-align:left"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b>${esc(weekTitle(w))}</b><span class="mut" style="font-size:12px">${esc(w.label)}</span></span></button>`).join("")}</div>` : ""}</div>`;
+}
+function openWeek(i) {
+  const W = live.weeks[i]; if (!W) return;
+  document.getElementById("infobody").innerHTML = `<span class="cap">Тиждень, ${esc(W.label)}</span>${weekBody(W, true)}`;
+  $info.showModal();
 }
 
 /* ---------- training load, records, badges ---------- */
@@ -941,6 +1116,10 @@ function render() {
 $nav.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
 $app.addEventListener("click", (e) => {
   const dn = e.target.closest("[data-openday]"); if (dn) { openDay(dn.dataset.openday); return; }
+  const hb = e.target.closest("[data-habit]"); if (hb) { jToggle(hb.dataset.habit); return; }
+  const jb = e.target.closest("[data-jback]"); if (jb) { jBack = +jb.dataset.jback; jRedraw(); return; }
+  if (e.target.closest("[data-own]")) { openOwn(); return; }
+  const wk = e.target.closest("[data-week]"); if (wk) { openWeek(+wk.dataset.week); return; }
   if (e.target.closest("[data-pick]")) { openPicker(); return; }
   const inf = e.target.closest("[data-info]"); if (inf) { openInfo(inf.dataset.info); return; }
   const cal = e.target.closest("[data-cal]"); if (cal) { calOff = Math.max(-1, Math.min(2, calOff + +cal.dataset.cal)); render(); return; }
@@ -956,6 +1135,14 @@ document.getElementById("infoclose").onclick = () => $info.close();
 $info.addEventListener("click", (e) => {
   if (e.target === $info) return $info.close();
   const pd = e.target.closest("[data-openday]"); if (pd) { $info.close(); openDay(pd.dataset.openday); return; }
+  if (e.target.closest("[data-ownadd]")) {
+    const n = document.getElementById("ownin").value.trim().replace(/\s+/g, " "), j = jLoad();
+    if (n && !jList(j).some((x) => x[1].toLowerCase() === n.toLowerCase())) { j.own.push(n); if (jSave(j)) jRedraw(); }
+    openOwn(); return;
+  }
+  const od = e.target.closest("[data-owndel]"); if (od) { const j = jLoad(); j.own = j.own.filter((x) => x !== od.dataset.owndel); if (jSave(j)) jRedraw(); openOwn(); return; }
+  if (e.target.closest("[data-jexport]")) { jExport(); return; }
+  if (e.target.closest("[data-jimport]")) { document.getElementById("jfile").click(); return; }
   if (e.target.closest("[data-goto]")) { $info.close(); tab = "body"; calOff = 0; render(); const c = document.getElementById("cycle"); if (c) c.scrollIntoView(); }
 });
 const $dlg = document.getElementById("bgdlg"), $file = document.getElementById("bgfile");
@@ -976,9 +1163,12 @@ $file.onchange = () => {
   };
   img.src = url;
 };
+const $jf = document.getElementById("jfile");
+$jf.onchange = () => { const f = $jf.files && $jf.files[0]; $jf.value = ""; if (f) jImport(f); };
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") { hiddenAt = Date.now(); return; }
+  if (Date.now() - hiddenAt > 30 * 60e3) jBack = null;
   if (day && Date.now() - hiddenAt > 30 * 60e3) { day = null; pastData = null; }  // after a break start from today
   if (live) load(true);
 });
