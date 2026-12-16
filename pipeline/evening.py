@@ -20,37 +20,28 @@ FROM = 22  # she goes to bed about 2, so there is time left to act on it
 SYNCED_AFTER = 19
 KEEP = 30
 
-# one idea per evening in turn, otherwise the model suggests breathing every night;
-# the reason comes with it, otherwise the model invents one ("air the room to lower stress")
-IDEAS = [
-    ("приглушити світло за годину до сну", "у темряві тіло легше налаштовується на сон"),
-    ("теплий душ за годину-півтори до сну", "після нього тіло охолоджується, і засинати легше"),
-    ("5–10 хвилин м'якої розтяжки", "вона знімає напругу в м'язах після дня"),
-    ("відкласти телефон за 30 хвилин до сну", "голова встигне заспокоїтися"),
-    ("провітрити спальню перед сном", "у прохолодній кімнаті легше заснути"),
-    ("5 хвилин повільного дихання: вдих 4 секунди, видих 6 секунд", "довгий видих заспокоює пульс"),
-    ("записати на папері справи на завтра", "щоб не крутити їх у голові в ліжку"),
-    ("спокійна музика або книжка замість екрана", "так легше перемкнутися з дня на сон"),
-    ("не їсти важкого за дві години до сну", "тілу легше відпочивати, коли воно не зайняте травленням"),
+# The two tips are written here, not by the model: it kept inventing reasons for them
+# ("air the room to lower stress", "you slept too little" after a full night).
+IDEAS = [  # one per evening in turn
+    ("Приглуши світло", "За годину до сну зроби світло слабшим: у напівтемряві тіло легше налаштовується на сон."),
+    ("Теплий душ", "Прийми його за годину-півтори до сну: потім тіло охолоджується, і засинати легше."),
+    ("М'яка розтяжка", "Вистачить 5–10 хвилин, щоб зняти напругу в м'язах після дня."),
+    ("Відклади телефон", "Зроби це за 30 хвилин до сну, щоб голова встигла заспокоїтися."),
+    ("Провітри спальню", "Відчини вікно на 10 хвилин: у прохолодній кімнаті легше заснути."),
+    ("Подихай повільно", "П'ять хвилин: вдих 4 секунди, видих 6 секунд. Довгий видих заспокоює пульс."),
+    ("Запиши справи на завтра", "Занотуй їх на папері, щоб не крутити в голові вже в ліжку."),
+    ("Книжка замість екрана", "Почитай або ввімкни спокійну музику: так легше перемкнутися з дня на сон."),
+    ("Легка вечеря", "Не їж важкого за дві години до сну, щоб тілу було легше відпочивати."),
 ]
-V = 3  # bump when the prompt or facts change, so tonight's text is rewritten once
+V = 4  # bump when the prompt or facts change, so tonight's text is rewritten once
 
-SCHEMA = {
+SHORT = {  # only the words about the day; the tips come from tips()
     "type": "object",
     "properties": {
         "headline": {"type": "string"},
         "summary": {"type": "string"},
-        "focus": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"title": {"type": "string"}, "text": {"type": "string"}},
-                "required": ["title", "text"],
-                "additionalProperties": False,
-            },
-        },
     },
-    "required": ["headline", "summary", "focus"],
+    "required": ["headline", "summary"],
     "additionalProperties": False,
 }
 
@@ -61,17 +52,13 @@ SYSTEM = """Ти пишеш короткий вечірній підсумок �
 Що потрібно:
 - headline: одна фраза про те, яким був увесь день, а не вечір (до 50 символів).
 - summary: 2–3 короткі речення: що сьогодні вдалося і що забрало сили. Назви 2–3 найважливіші цифри, не всі підряд.
-- focus: рівно 2 дії на цей вечір перед сном. Кожна: короткий заголовок і одне речення, що зробити і чому саме сьогодні.
 
 Правила:
 - Усі числа й порівняння вже пораховані: бери їх дослівно, нічого не рахуй і не порівнюй сама.
-- Зараз вечір, вона лягає пізно. Поради лише на час до сну: жодних тренувань, прогулянок «зранку» чи порад на завтра. \
-Якщо радиш час сну, бери його з поля «о котрій лягти сьогодні».
+- Не давай порад і не згадуй, о котрій лягати: поради стоять окремо під текстом.
 - Мало кроків чи слабкий день — не привід соромити: скажи спокійно. Але якщо ціль не досягнута, не називай кроки досягненням.
-- «О котрій лягти» — це час лягти в ліжко, а не заснути. Так і пиши: «лягай о …».
 - Стрес і енергія вимірюються в балах від 0 до 100, не у відсотках. Це стрес тіла за пульсом, а не настрій.
-- Характер дня бери з поля «яким був день». Якщо сьогодні було тренування, обов'язково згадай його в summary.
-- Перша дія в focus — з поля «ідея на вечір», причину бери з поля «чому ця ідея» і не обіцяй, що вона змінить стрес, енергію чи інші показники. Друга — про час сну, причину бери з поля «чому о цій годині». Час сну радиш ти сама: не згадуй браслет і не пиши «порада браслета».
+- Характер дня бери з поля «яким був день». Якщо в даних є тренування, обов'язково згадай його в summary; якщо немає, нічого про це не пиши.
 - Не став чисел у дужках: або впиши число в речення, або не згадуй його.
 - Не вигадуй причин і подій, яких немає в даних. Ніяких діагнозів, ліків і добавок. Без вигуків.
 
@@ -79,10 +66,17 @@ SYSTEM = """Ти пишеш короткий вечірній підсумок �
 Перед відповіддю перечитай кожне речення: воно має звучати так, як сказала б жива людина."""
 
 
-WHY_BED = {
-    "short": "минулої ночі сну бракувало, тому сьогодні варто лягти трохи раніше",
-    "rec": "відновлення вранці було не повним, тому сьогодні варто лягти трохи раніше",
-}
+def tips(app: dict) -> list[dict]:
+    """Tonight's two tips: one idea and the bedtime from the sleep plan, with its real reason."""
+    title, text = IDEAS[date.fromisoformat(app["date"]).toordinal() % len(IDEAS)]
+    out, p = [{"title": title, "text": text}], app.get("plan")
+    if p:
+        rec = app["today"].get("recovery")
+        why = ("Минулої ночі сну бракувало, тому сьогодні варто лягти трохи раніше, ніж зазвичай." if p.get("why") == "short"
+               else f"Відновлення вранці було {rec} зі 100, тому сьогодні варто лягти трохи раніше, ніж зазвичай." if p.get("why") == "rec"
+               else "Так тобі вистачить часу виспатися до звичного підйому.")
+        out.append({"title": f"Лягай о {clock(p['bed'])}", "text": why})
+    return out
 
 
 def _hm(m) -> str:
@@ -111,7 +105,8 @@ def facts(app: dict, days: list[dict]) -> dict:
     if day.get("active_min"):
         out["активний час сьогодні"] = _hm(day["active_min"])
     acts = [f"{a['type']}, {_hm(a['min'])}" for a in day.get("acts") or []]
-    out["тренування сьогодні"] = acts or "не було"
+    if acts:
+        out["тренування сьогодні"] = acts
     st, sa = day.get("stress"), mean7(lambda d: d.get("stress"))
     if st is not None:
         out["середній стрес сьогодні"] = int(st)
@@ -132,12 +127,6 @@ def facts(app: dict, days: list[dict]) -> dict:
         out["сон проти потреби"] = "вистачило" if s["total"] >= need else f"бракувало {_hm(need - s['total'])}"
     if t.get("recovery") is not None:
         out["відновлення вранці"] = f"{t['recovery']} зі 100"
-    p = app.get("plan")
-    if p:
-        out["звичний час засинання"] = clock(p["asleep"])
-        out["о котрій лягти сьогодні (твоя порада)"] = clock(p["bed"])
-        out["чому о цій годині"] = WHY_BED.get(p.get("why")) or "так вистачить часу виспатися до звичного підйому"
-    out["ідея на вечір"], out["чому ця ідея"] = IDEAS[date.fromisoformat(app["date"]).toordinal() % len(IDEAS)]
     c = (app.get("extra") or {}).get("cycle") or {}
     if c.get("day"):
         out["цикл"] = f"день {c['day']}" + (f", {c['phase']}" if c.get("phase") else "")
@@ -185,11 +174,11 @@ def evening(app: dict, days: list[dict], state_dir, now: datetime) -> dict | Non
 def write(app: dict, days: list[dict]) -> dict | None:
     data = facts(app, days)
     if os.environ.get("ANTHROPIC_API_KEY"):
-        result, note = _call_claude(data, SYSTEM, SCHEMA)
+        result, note = _call_claude(data, SYSTEM, SHORT)
     elif os.environ.get("GROQ_API_KEY"):
-        result, note = _call_groq(data, SYSTEM, SCHEMA, effort="medium")  # "low" writes clumsy Ukrainian
+        result, note = _call_groq(data, SYSTEM, SHORT, effort="medium")  # "low" writes clumsy Ukrainian
     else:
         return None
     print(f"Evening: {note}")
     result = _clean(result) if result else None
-    return {k: result[k] for k in ("headline", "summary", "focus", "by")} if result else None
+    return {"headline": result["headline"], "summary": result["summary"], "focus": tips(app), "by": result["by"]} if result else None

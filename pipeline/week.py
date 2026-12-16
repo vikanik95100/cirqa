@@ -12,7 +12,7 @@ from statistics import mean
 
 from . import crypto
 from .ai import _call_claude, _call_groq, _clean
-from .evening import FROM, KYIV, SCHEMA, SYNCED_AFTER, _hm, synced_at
+from .evening import FROM, KYIV, SYNCED_AFTER, _hm, synced_at
 from .model import MONTHS, plural
 from .plan import asleep_at as _bed, clock as _clock
 
@@ -20,6 +20,25 @@ KEEP = 26
 SHOW = 12
 MIN_NIGHTS = 4  # fewer nights than this say nothing about a week
 DAY_ON = ["у понеділок", "у вівторок", "у середу", "у четвер", "у пʼятницю", "у суботу", "у неділю"]
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "headline": {"type": "string"},
+        "summary": {"type": "string"},
+        "focus": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"title": {"type": "string"}, "text": {"type": "string"}},
+                "required": ["title", "text"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["headline", "summary", "focus"],
+    "additionalProperties": False,
+}
 
 SYSTEM = """Ти пишеш короткий підсумок тижня для жінки, яка носить браслет Garmin. Вона не лікар і не спортсменка. \
 Пиши тільки українською (жодних російських чи англійських слів), просто й тепло, як розумна подруга. \
