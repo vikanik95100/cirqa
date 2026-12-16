@@ -163,6 +163,14 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
     }
 
 
+def past_texts(state_dir) -> dict:
+    """Short versions of earlier days' analyses, by date."""
+    try:
+        return json.loads(crypto.open_(crypto.state_key(), (state_dir / "ai.enc").read_text())).get("past") or {}
+    except Exception:
+        return {}
+
+
 def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
     """Return today's analysis, calling the model only when there is none for today yet."""
     f = state_dir / "ai.enc"
@@ -193,9 +201,14 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
     if not result:
         return cached.get("result")
     result["date"] = today
+    past, old = cached.get("past") or {}, cached.get("result")
+    if old and cached.get("date") and cached["date"] != today:
+        old = _clean(old) or {}
+        past[cached["date"]] = {k: old.get(k) for k in ("headline", "summary", "focus", "by")}
+    past = {k: past[k] for k in sorted(past)[-30:]}
     state_dir.mkdir(exist_ok=True)
     f.write_text(crypto.seal(crypto.state_key(), json.dumps(
-        {"date": today, "v": PROMPT_V, "had_sleep": has_sleep, "input": _hash(data), "result": result}, ensure_ascii=False).encode()))
+        {"date": today, "v": PROMPT_V, "had_sleep": has_sleep, "input": _hash(data), "result": result, "past": past}, ensure_ascii=False).encode()))
     return result
 
 

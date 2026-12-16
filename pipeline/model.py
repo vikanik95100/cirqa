@@ -393,6 +393,11 @@ def recovery(day, prior):
     return round(sum(p[0] * p[1] for p in parts) / w)
 
 
+def worn(day) -> bool:
+    """False for days before she had the band: Garmin reports them with 0 steps."""
+    return bool(day.get("rhr") or day.get("steps") or day["sleep"].get("total"))
+
+
 def strain(day):
     if not day:
         return None
@@ -566,6 +571,9 @@ def more_block(days, today, yesterday):
 
 def build_app(days: list[dict], now_iso: str) -> dict:
     days = sorted(days, key=lambda d: d["date"])
+    for d in days:
+        if not worn(d):  # zeros from days without the band would pull the averages down
+            d["steps"] = d["kcal_total"] = None
     for i, d in enumerate(days):
         d["recovery"] = recovery(d, days[:i])
     today = days[-1]

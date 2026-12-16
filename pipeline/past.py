@@ -1,0 +1,44 @@
+"""Views of earlier days, so the app can open any of the last 30 days.
+
+Each view has the same shape as the live data for the Today, Sleep and
+Movement screens, as they stood at the end of that day. They go to
+site/past.enc, which the app downloads only when an earlier day is opened.
+"""
+import copy
+from datetime import date
+
+from .model import MONTHS_SHORT, build_app, strain, strain_word, worn
+
+SHOW = 30
+
+
+def day_index(days: list[dict]) -> list[dict]:
+    """Small list for the day picker; build_app must have run first (it sets recovery)."""
+    return [{"d": d["date"], "r": d.get("recovery"), "s": d["sleep"].get("score")} for d in days[-SHOW:] if worn(d)]
+
+
+def past_views(days: list[dict], ai_past: dict) -> dict:
+    out = {}
+    start = max(0, len(days) - SHOW)
+    for i in range(start, len(days) - 1):  # the last day is the live one
+        if not worn(days[i]):
+            continue
+        sub = copy.deepcopy(days[:i + 1])
+        day = sub[-1]
+        a = build_app(sub, "")
+        t, m, w = a["today"], a["more"], a["trends"]["7"]
+        t["strain"] = strain(day)  # that day's own load, not the day before it
+        t["strain_word"] = strain_word(t["strain"])
+        dd = date.fromisoformat(day["date"])
+        m["acts"] = [x for x in m["acts"] if x["date"] == day["date"]]
+        for x in m["acts"]:
+            x["day"] = f"{dd.day} {MONTHS_SHORT[dd.month - 1]}"
+        for k in ("tl_yday", "mix_yday", "smin_yday"):
+            m[k] = None
+        a["extra"]["yesterday"] = None
+        out[day["date"]] = {
+            **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep")},
+            "week": {k: w[k] for k in ("labels", "steps", "steps_avg", "sleep_avg", "rhr_avg", "stress_avg")},
+            "ai": ai_past.get(day["date"]),
+        }
+    return out

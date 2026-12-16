@@ -6,3 +6,4 @@ local/
 .DS_Store
 # data.enc is built by the cloud job and published to Pages, never committed
 site/data.enc
+site/past.enc

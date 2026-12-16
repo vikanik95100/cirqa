@@ -9,6 +9,7 @@ days that are new or missing, and writes:
     state/extras.enc   cycle calendar, load, habits, records (last good copy)
     state/history.enc  compact day records, last 60 days
     site/data.enc      what the iPhone app shows, encrypted with the data key
+    site/past.enc      the same screens for earlier days, loaded on demand
 """
 import argparse
 import json
@@ -20,6 +21,7 @@ from zoneinfo import ZoneInfo
 from . import crypto
 from .extras import fetch_extras, load_extras
 from .model import SCHEMA, build_app, normalize_day
+from .past import day_index, past_views
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
@@ -27,6 +29,7 @@ SITE = ROOT / "site"
 LOCAL = ROOT / "local"  # git-ignored, plaintext previews only
 KEEP_DAYS = 60
 BACKFILL = 30
+REFETCH = 2  # today and the two days before it still change
 KYIV = ZoneInfo("Europe/Kyiv")
 
 CALLS = {
@@ -50,9 +53,13 @@ def load_history() -> dict:
     return json.loads(crypto.open_(crypto.state_key(), f.read_text()))
 
 
-def save_history(hist: dict) -> None:
-    keep = sorted(hist)[-KEEP_DAYS:]
-    hist = {k: hist[k] for k in keep}
+def save_history(hist: dict, today: date) -> None:
+    """Keep only finished days: the last REFETCH days are downloaded again every run.
+    So the file changes once a day, not hourly, and the repository stays small."""
+    cut = (today - timedelta(days=REFETCH)).isoformat()
+    hist = {k: hist[k] for k in sorted(hist)[-KEEP_DAYS:] if k < cut}
+    if hist == load_history():
+        return
     STATE.mkdir(exist_ok=True)
     (STATE / "history.enc").write_text(crypto.seal(crypto.state_key(), json.dumps(hist).encode()))
 
@@ -125,6 +132,7 @@ def main() -> None:
         for f in sorted(args.from_raw.glob("*.json")):
             raw = json.loads(f.read_text())
             hist[raw["date"]] = normalize_day(raw)
+        today = datetime.now(KYIV).date()
         days = shown_days(hist, datetime.now(KYIV))
         body = load_extras(STATE)
     else:
@@ -132,7 +140,7 @@ def main() -> None:
         today = api.today()
         wanted = [(today - timedelta(days=i)).isoformat() for i in range(BACKFILL)]
         # refetch days saved by an older version of this script, so new fields fill in once
-        todo = [d for d in wanted if d not in hist or hist[d].get("schema") != SCHEMA or d >= (today - timedelta(days=2)).isoformat()]
+        todo = [d for d in wanted if d not in hist or hist[d].get("schema") != SCHEMA or d >= (today - timedelta(days=REFETCH)).isoformat()]
         print(f"Fetching {len(todo)} day(s)")
         recent = (today - timedelta(days=1)).isoformat()
         for d in sorted(todo):
@@ -141,19 +149,23 @@ def main() -> None:
         body = fetch_extras(api, STATE, date.fromisoformat(days[-1]["date"]))
         save_tokens(api)
 
-    save_history(hist)
+    save_history(hist, today)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
-    app = build_app(days[-BACKFILL:], now)
+    app = build_app(days, now)
     app["body"] = body
     app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days
-    from .ai import analysis
+    from .ai import analysis, past_texts
     app["ai"] = analysis(app, days, STATE)
+    app["days"] = day_index(days)
+    past = {"updated": now, "days": past_views(days, past_texts(STATE))}
     SITE.mkdir(exist_ok=True)
+    (SITE / "past.enc").write_text(crypto.seal(crypto.data_key(), json.dumps(past, ensure_ascii=False).encode()))
     payload = json.dumps(app, ensure_ascii=False).encode()
     (SITE / "data.enc").write_text(crypto.seal(crypto.data_key(), payload))
     if args.preview:
         LOCAL.mkdir(exist_ok=True)
         (LOCAL / "data.json").write_text(json.dumps(app, ensure_ascii=False, indent=1))
+        (LOCAL / "past.json").write_text(json.dumps(past, ensure_ascii=False, indent=1))
     t = app["today"]
     print(f"OK {app['date']}: recovery={t['recovery']} sleep={t['sleep_score']} hrv={t['hrv']} days={len(hist)}")
 
