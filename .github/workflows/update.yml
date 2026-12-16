@@ -2,10 +2,9 @@ name: Update Cirqa data
 
 on:
   schedule:
-    # Every hour 05:23-23:23 Kyiv time (UTC+2 in winter), plus extra morning
-    # slots: GitHub may delay or drop scheduled runs, so there are spares.
-    - cron: "23 3-21 * * *"
-    - cron: "53 4-8 * * *"
+    # Spare for the Mac job, which runs 09:10-02:10 Kyiv time. Starts earlier
+    # (07:23-02:23, UTC+2 in winter) because GitHub often delays or drops runs.
+    - cron: "23 0,5-23 * * *"
   workflow_dispatch:
   push:
     branches: [main]

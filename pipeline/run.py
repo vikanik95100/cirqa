@@ -1,4 +1,4 @@
-"""The job GitHub runs every hour in the morning (and you can run it locally).
+"""The job GitHub runs every hour (and you can run it locally).
 
     python -m pipeline.run                 # cloud / normal run
     python -m pipeline.run --from-raw DIR  # rebuild from saved raw days, no Garmin calls
@@ -15,6 +15,7 @@ import json
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import crypto
 from .extras import fetch_extras, load_extras
@@ -26,6 +27,7 @@ SITE = ROOT / "site"
 LOCAL = ROOT / "local"  # git-ignored, plaintext previews only
 KEEP_DAYS = 60
 BACKFILL = 30
+KYIV = ZoneInfo("Europe/Kyiv")
 
 CALLS = {
     "summary": "get_user_summary",
@@ -96,6 +98,22 @@ def fetch_raw(api, d: str, recent: bool = False) -> dict:
     return day
 
 
+DAY_ENDS = 6  # until this hour the app keeps showing the evening's day, unless she has already slept
+
+
+def shown_days(hist: dict, now: datetime) -> list[dict]:
+    """Days for the app. After midnight the new day is empty, so it stays hidden until
+    its sleep arrives or the morning comes; the day before keeps its full numbers."""
+    days = sorted(hist.values(), key=lambda d: d["date"])
+    last = days[-1]
+    if len(days) > 1 and last["date"] == now.date().isoformat() and now.hour < DAY_ENDS and not last["sleep"].get("total"):
+        synced = last.get("synced")
+        days = days[:-1]
+        if synced:  # the sync time is still the newest one
+            days[-1] = {**days[-1], "synced": synced}
+    return days
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--from-raw", type=Path)
@@ -107,6 +125,7 @@ def main() -> None:
         for f in sorted(args.from_raw.glob("*.json")):
             raw = json.loads(f.read_text())
             hist[raw["date"]] = normalize_day(raw)
+        days = shown_days(hist, datetime.now(KYIV))
         body = load_extras(STATE)
     else:
         api = garmin_login()
@@ -118,16 +137,17 @@ def main() -> None:
         recent = (today - timedelta(days=1)).isoformat()
         for d in sorted(todo):
             hist[d] = normalize_day(fetch_raw(api, d, recent=d >= recent))
-        body = fetch_extras(api, STATE)
+        days = shown_days(hist, api.now())
+        body = fetch_extras(api, STATE, date.fromisoformat(days[-1]["date"]))
         save_tokens(api)
 
     save_history(hist)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
-    app = build_app(list(hist.values())[-BACKFILL:] if len(hist) > BACKFILL else list(hist.values()), now)
+    app = build_app(days[-BACKFILL:], now)
     app["body"] = body
     app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days
     from .ai import analysis
-    app["ai"] = analysis(app, sorted(hist.values(), key=lambda d: d["date"]), STATE)
+    app["ai"] = analysis(app, days, STATE)
     SITE.mkdir(exist_ok=True)
     payload = json.dumps(app, ensure_ascii=False).encode()
     (SITE / "data.enc").write_text(crypto.seal(crypto.data_key(), payload))

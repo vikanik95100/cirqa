@@ -156,13 +156,13 @@ def p_zones(raw):
     return {"floors": [z.get(f"zone{i}Floor") for i in range(1, 6)], "max": z.get("maxHeartRateUsed")}
 
 
-def fetch_extras(api, state_dir) -> dict:
+def fetch_extras(api, state_dir, today=None) -> dict:
     f = state_dir / "extras.enc"
     try:
         out = json.loads(crypto.open_(crypto.state_key(), f.read_text())) if f.exists() else {}
     except Exception:
         out = {}
-    today = api.today()
+    today = today or api.today()
     iso = lambda n: (today + timedelta(days=n)).isoformat()
     t = iso(0)
 

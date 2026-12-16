@@ -17,7 +17,9 @@ mkdir -p "$base"
 say() { print -r -- "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$log"; }
 [[ -f $log ]] && (( $(stat -f %z "$log") > 200000 )) && tail -n 500 "$log" > "$log.new" && mv "$log.new" "$log"
 
-if [[ -z ${FORCE:-} ]] && (( $(date +%-H) < 5 )); then say "skip: night"; exit 0; fi
+# Refresh from 09:00 to 02:59; the hours in between are quiet.
+hour=$(date +%-H)
+if [[ -z ${FORCE:-} ]] && (( hour >= 3 && hour < 9 )); then say "skip: night"; exit 0; fi
 
 # Right after the Mac wakes up the network may need a moment.
 for i in {1..10}; do

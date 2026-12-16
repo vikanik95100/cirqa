@@ -14,6 +14,8 @@ MODEL = "claude-opus-5-5"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
+PROMPT_V = 2  # bump when the prompt or input changes, so today's text is rewritten once
+
 METRIC_KEYS = ["recovery", "sleep", "hrv", "rhr", "stress", "energy", "steps", "activity",
                "vo2", "fit_age", "temp", "cycle", "resp"]
 
@@ -74,7 +76,10 @@ SYSTEM = """Ти пишеш щоденний розбір показників �
 різке падіння HRV, температура понад +1 °C), м'яко порадь звернутися до лікаря.
 - Без вигуків і без повторення однієї поради в різних місцях.
 - Не вставляй англійські назви полів із даних: пиши «відновлення», а не recovery, «сон», а не sleep_score.
-- Якщо якогось числа за сьогодні ще немає (ніч не синхронізована), спирайся на вчорашні дані й не пиши, що показник дорівнює 0."""
+- Якщо якогось числа за сьогодні ще немає (ніч не синхронізована), спирайся на вчорашні дані й не пиши, що показник дорівнює 0.
+- Текст пишеться зранку, а читається весь день. Кроків, стресу, хвилин активності й енергії за сьогодні в даних навмисно немає: \
+день ще триває. Оцінюй їх за вчора й за тиждень, прямо кажи «вчора» або «за тиждень» і не пиши, що сьогодні мало руху.
+- Не вигадуй причин: якщо зв'язок між показниками з даних не видно, не стверджуй його."""
 
 
 def _hash(obj) -> str:
@@ -101,6 +106,9 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
             "cycle_day": (d.get("cycle") or {}).get("day"), "cycle_phase": (d.get("cycle") or {}).get("phase"),
             "workouts": [f"{a['type']} {a['min']} хв" for a in d.get("acts") or []],
         })
+    if recent and recent[-1]["date"] == app["date"]:  # the day is still going, partial totals mislead
+        for k in ("steps", "stress", "intensity_min"):
+            recent[-1].pop(k, None)
     t, x, m = app["today"], app.get("extra") or {}, app.get("more") or {}
     sx = (app.get("sleep") or {}).get("x") or {}
     h = (app.get("body") or {}).get("habits")
@@ -111,7 +119,7 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
         "today_detail": {
             "recovery": t.get("recovery"), "sleep_need_min": sx.get("need"),
             "sleep_parts": [f"{p['name']}: {p['q']}" for p in sx.get("parts", [])],
-            "energy_now": t.get("energy"), "steps_goal": t.get("step_goal"),
+            "steps_goal": t.get("step_goal"),
             "stress_mix_yesterday_pct": m.get("mix_yday"),
             "intensity_week": m.get("int_week"), "intensity_goal": m.get("int_goal"),
             "garmin_readiness": m.get("g_ready"), "vo2max": x.get("vo2"),
@@ -135,7 +143,7 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
     data = build_input(app, days)
     today = app["date"]
     has_sleep = bool(app["today"].get("sleep_score"))
-    if cached.get("date") == today and (cached.get("had_sleep") or not has_sleep):
+    if cached.get("date") == today and cached.get("v") == PROMPT_V and (cached.get("had_sleep") or not has_sleep):
         return cached.get("result")
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -155,7 +163,7 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
     result["date"] = today
     state_dir.mkdir(exist_ok=True)
     f.write_text(crypto.seal(crypto.state_key(), json.dumps(
-        {"date": today, "had_sleep": has_sleep, "input": _hash(data), "result": result}, ensure_ascii=False).encode()))
+        {"date": today, "v": PROMPT_V, "had_sleep": has_sleep, "input": _hash(data), "result": result}, ensure_ascii=False).encode()))
     return result
 
 

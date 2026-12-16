@@ -270,7 +270,7 @@ function tempCard() {
   const s = T.series.slice(first), n = s.length, vals = s.map((p) => p.t).filter((v) => v != null);
   const lo = Math.min(-0.6, ...vals) - 0.05, hi = Math.max(0.6, ...vals) + 0.05;
   const young = vals.length < 14 ? `Браслет збирає температуру лише ${vals.length} ${vals.length === 1 ? "ніч" : vals.length < 5 ? "ночі" : "ночей"}. Щоб помітити овуляцію, потрібен хоча б один повний цикл.` : "";
-  const X = (i) => ((i / Math.max(1, n - 1)) * 310).toFixed(1), Y = (v) => (100 - ((v - lo) / (hi - lo)) * 92 - 4).toFixed(1);
+  const X = (i) => (6 + (i / Math.max(1, n - 1)) * 298).toFixed(1), Y = (v) => (100 - ((v - lo) / (hi - lo)) * 92 - 4).toFixed(1);
   const pts = s.map((p, i) => (p.t == null ? null : `${X(i)},${Y(p.t)}`)).filter(Boolean).join(" ");
   const dots = s.map((p, i) => (p.t == null ? "" : `<circle cx="${X(i)}" cy="${Y(p.t)}" r="${i === n - 1 ? 4.5 : 2.6}" fill="${p.t > 0 ? "#E0794F" : "#7DB8EE"}" ${i === n - 1 ? 'stroke="#fff" stroke-width="2"' : ""}/>`)).join("");
   const si = T.shift ? s.findIndex((p) => p.date === T.shift.from) : -1;
