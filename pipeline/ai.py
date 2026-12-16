@@ -281,7 +281,7 @@ def _call_claude(data: dict, system: str = SYSTEM, schema: dict = SCHEMA):
     return result, f"new Claude analysis ({response.usage.input_tokens} in / {response.usage.output_tokens} out)"
 
 
-def _call_groq(data: dict, system: str = SYSTEM, schema: dict = SCHEMA, _retry: bool = True):
+def _call_groq(data: dict, system: str = SYSTEM, schema: dict = SCHEMA, _retry: bool = True, effort: str = "low"):
     """Groq's OpenAI-compatible endpoint, strict JSON-schema output (constrained decoding)."""
     import time
     import urllib.error
@@ -292,7 +292,7 @@ def _call_groq(data: dict, system: str = SYSTEM, schema: dict = SCHEMA, _retry: 
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": _user_msg(data)}],
         "response_format": {"type": "json_schema",
                             "json_schema": {"name": "cirqa_day", "strict": True, "schema": schema}},
-        "reasoning_effort": "low",
+        "reasoning_effort": effort,
         "max_completion_tokens": 4000,
     }
     req = urllib.request.Request(GROQ_URL, data=json.dumps(body).encode(), method="POST", headers={
@@ -307,7 +307,7 @@ def _call_groq(data: dict, system: str = SYSTEM, schema: dict = SCHEMA, _retry: 
         if e.code == 429 and _retry:
             wait = min(float(e.headers.get("retry-after") or 30), 65)
             time.sleep(wait)
-            return _call_groq(data, system, schema, _retry=False)
+            return _call_groq(data, system, schema, _retry=False, effort=effort)
         if e.code == 401:
             return None, "the GROQ_API_KEY secret is not valid"
         detail = e.read().decode(errors="replace")[:300]
