@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from . import crypto
 from .ai import _call_claude, _call_groq, _clean
 from .model import strain
+from .plan import clock
 
 KYIV = ZoneInfo("Europe/Kyiv")
 FROM = 22  # she goes to bed about 2, so there is time left to act on it
@@ -112,15 +113,10 @@ def facts(app: dict, days: list[dict]) -> dict:
         out["сон проти потреби"] = "вистачило" if s["total"] >= need else f"бракувало {_hm(need - s['total'])}"
     if t.get("recovery") is not None:
         out["відновлення вранці"] = f"{t['recovery']} зі 100"
-    beds = [d["sleep"].get("bed_min") for d in days[-7:]]
-    beds = sorted(b + 1440 if b < 720 else b for b in beds if b is not None)
-    if beds:
-        usual = beds[len(beds) // 2]
-        short = bool(need and s.get("total") and s["total"] < need) or (t.get("recovery") or 100) < 67
-        tip = usual - (30 if short else 0)
-        tip = round(tip / 15) * 15 % 1440
-        out["звичний час засинання"] = f"{usual % 1440 // 60:02d}:{usual % 60:02d}"
-        out["о котрій лягти сьогодні (твоя порада)"] = f"{tip // 60:02d}:{tip % 60:02d}"
+    p = app.get("plan")
+    if p:
+        out["звичний час засинання"] = clock(p["asleep"])
+        out["о котрій лягти сьогодні (твоя порада)"] = clock(p["bed"])
     out["ідея на вечір"] = IDEAS[date.fromisoformat(app["date"]).toordinal() % len(IDEAS)]
     c = (app.get("extra") or {}).get("cycle") or {}
     if c.get("day"):

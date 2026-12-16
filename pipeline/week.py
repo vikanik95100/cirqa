@@ -14,6 +14,7 @@ from . import crypto
 from .ai import _call_claude, _call_groq, _clean
 from .evening import FROM, KYIV, SCHEMA, SYNCED_AFTER, _hm, synced_at
 from .model import MONTHS, plural
+from .plan import asleep_at as _bed, clock as _clock
 
 KEEP = 26
 SHOW = 12
@@ -36,16 +37,6 @@ SYSTEM = """Ти пишеш короткий підсумок тижня для 
 - Вона лягає пізно, і це її звичний режим: не радь лягати о 22–23 і не соромь за пізній сон.
 - Стрес, відновлення й оцінка сну вимірюються в балах від 0 до 100, не у відсотках. Це стрес тіла за пульсом, а не настрій.
 - Не вигадуй причин і подій, яких немає в даних. Ніяких діагнозів, ліків і добавок. Без вигуків."""
-
-
-def _clock(m) -> str:
-    m = round(m) % 1440
-    return f"{m // 60:02d}:{m % 60:02d}"
-
-
-def _bed(d):
-    b = d["sleep"].get("bed_min")
-    return None if b is None else b + 1440 if b < 720 else b
 
 
 # key, name in the app, how to read it from a day, unit, which direction is good, smallest change worth showing

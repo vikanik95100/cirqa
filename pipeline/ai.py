@@ -9,12 +9,13 @@ import json
 import os
 
 from . import crypto
+from .plan import clock
 
 MODEL = "claude-opus-5-5"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-PROMPT_V = 4  # bump when the prompt or input changes, so today's text is rewritten once
+PROMPT_V = 5  # bump when the prompt or input changes, so today's text is rewritten once
 
 METRIC_KEYS = ["recovery", "sleep", "hrv", "rhr", "stress", "energy", "steps", "activity",
                "vo2", "fit_age", "temp", "cycle", "resp"]
@@ -80,8 +81,8 @@ SYSTEM = """Ти пишеш щоденний розбір показників �
 - Текст пишеться зранку, а читається весь день. Кроків, стресу, хвилин активності й енергії за сьогодні в даних навмисно немає: \
 день ще триває. Оцінюй їх за вчора й за тиждень, прямо кажи «вчора» або «за тиждень» і не пиши, що сьогодні мало руху.
 - Звертайся тільки на «ти» в жіночому роді («ти спала», «спробуй», «твій»). Ніколи не пиши «ви», «ваш», «спробуйте».
-- Вона сова: зазвичай засинає пізно, дивись bedtime за останні дні. Не радь лягати о 22–23. Якщо сну бракує, \
-порадь лягти на 20–30 хвилин раніше за її звичний час і назви цей час.
+- Вона сова: зазвичай засинає пізно, дивись bedtime за останні дні. Не радь лягати о 22–23. Час сну й останньої кави \
+вже пораховані в facts: якщо радиш щось про них, називай саме ці години й не вигадуй інших.
 - Хвилини інтенсивності: intensity_week — скільки вже набрано цього тижня, intensity_goal — ціль. Якщо набрано \
 понад 80% цілі, не кажи, що їх бракує, і не радь додавати інтенсивні тренування. Якщо відновлення сьогодні нижче 67, радь лише легкий рух.
 - У metrics обов'язково дай також energy (за bb_wake, це енергія на момент пробудження), steps і activity (за вчора й тиждень).
@@ -141,6 +142,8 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
         "дихання уві сні, вдихів за хвилину": (app.get("sleep") or {}).get("resp"),
         "тренувань за 7 попередніх днів": sum(len(d.get("acts") or []) for d in full),
     }
+    if app.get("plan"):
+        facts["о котрій лягти сьогодні"], facts["остання кава сьогодні, не пізніше"] = clock(app["plan"]["bed"]), clock(app["plan"]["coffee"])
     sx = (app.get("sleep") or {}).get("x") or {}
     h = (app.get("body") or {}).get("habits")
     return {

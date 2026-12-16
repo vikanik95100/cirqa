@@ -274,6 +274,7 @@ def day_extras(raw):
         "acts": activities(raw),
         "sleep_x": {
             "need": num(g(dto, "sleepNeed", "actual")), "parts": parts,
+            "need_next": num(g(dto, "nextSleepNeed", "actual")), "need_base": num(g(dto, "nextSleepNeed", "baseline")),
             "restless": num(sl.get("restlessMomentsCount")), "stress": fnum(dto.get("avgSleepStress")),
             "bb_gain": fnum(sl.get("bodyBatteryChange")), "avg_hr": num(dto.get("avgHeartRate")),
             "awake_n": num(dto.get("awakeCount")), "nap": mins(dto.get("napTimeSeconds")),

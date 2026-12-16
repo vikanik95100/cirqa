@@ -23,6 +23,7 @@ from . import crypto
 from .extras import fetch_extras, load_extras
 from .model import SCHEMA, build_app, normalize_day
 from .past import day_index, past_views
+from .plan import plan
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
@@ -158,6 +159,7 @@ def main() -> None:
     from .ai import analysis, past_texts
     from .evening import evening, load_evenings
     from .week import weeks
+    app["plan"] = plan(app, days)
     app["ai"] = analysis(app, days, STATE)
     app["evening"] = evening(app, days, STATE, datetime.now(KYIV))
     app["weeks"] = weeks(app, days, STATE, datetime.now(KYIV))
