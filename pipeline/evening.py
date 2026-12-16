@@ -20,12 +20,20 @@ FROM = 22  # she goes to bed about 2, so there is time left to act on it
 SYNCED_AFTER = 19
 KEEP = 30
 
-# one idea per evening in turn, otherwise the model suggests breathing every night
+# one idea per evening in turn, otherwise the model suggests breathing every night;
+# the reason comes with it, otherwise the model invents one ("air the room to lower stress")
 IDEAS = [
-    "приглушити світло за годину до сну", "теплий душ за годину-півтори до сну", "5–10 хвилин м'якої розтяжки",
-    "відкласти телефон за 30 хвилин до сну", "провітрити спальню, щоб було прохолодніше", "5 хвилин повільного дихання, видих довший за вдих",
-    "записати на папері справи на завтра, щоб не крутити їх у голові", "спокійна музика або книжка замість екрана", "не їсти важкого за дві години до сну",
+    ("приглушити світло за годину до сну", "у темряві тіло легше налаштовується на сон"),
+    ("теплий душ за годину-півтори до сну", "після нього тіло охолоджується, і засинати легше"),
+    ("5–10 хвилин м'якої розтяжки", "вона знімає напругу в м'язах після дня"),
+    ("відкласти телефон за 30 хвилин до сну", "голова встигне заспокоїтися"),
+    ("провітрити спальню перед сном", "у прохолодній кімнаті легше заснути"),
+    ("5 хвилин повільного дихання: вдих 4 секунди, видих 6 секунд", "довгий видих заспокоює пульс"),
+    ("записати на папері справи на завтра", "щоб не крутити їх у голові в ліжку"),
+    ("спокійна музика або книжка замість екрана", "так легше перемкнутися з дня на сон"),
+    ("не їсти важкого за дві години до сну", "тілу легше відпочивати, коли воно не зайняте травленням"),
 ]
+V = 2  # bump when the prompt or facts change, so tonight's text is rewritten once
 
 SCHEMA = {
     "type": "object",
@@ -51,7 +59,7 @@ SYSTEM = """Ти пишеш короткий вечірній підсумок �
 Звертайся на «ти» в жіночому роді («ти пройшла», «ти спала»), ніколи на «ви».
 
 Що потрібно:
-- headline: одна фраза про те, яким був день (до 50 символів).
+- headline: одна фраза про те, яким був увесь день, а не вечір (до 50 символів).
 - summary: 2–3 короткі речення: що сьогодні вдалося і що забрало сили. Назви 2–3 найважливіші цифри, не всі підряд.
 - focus: рівно 2 дії на цей вечір перед сном. Кожна: короткий заголовок і одне речення, що зробити і чому саме сьогодні.
 
@@ -62,8 +70,15 @@ SYSTEM = """Ти пишеш короткий вечірній підсумок �
 - Мало кроків чи слабкий день — не привід соромити: скажи спокійно.
 - Стрес і енергія вимірюються в балах від 0 до 100, не у відсотках. Це стрес тіла за пульсом, а не настрій.
 - Характер дня бери з поля «яким був день». Якщо сьогодні було тренування, обов'язково згадай його в summary.
-- Перша дія в focus — з поля «ідея на вечір», поясни її цифрами цього дня. Друга — про час сну. Час сну радиш ти сама: не згадуй браслет і не пиши «порада браслета».
+- Перша дія в focus — з поля «ідея на вечір», причину бери з поля «чому ця ідея» і не обіцяй, що вона змінить стрес, енергію чи інші показники. Друга — про час сну, причину бери з поля «чому о цій годині». Час сну радиш ти сама: не згадуй браслет і не пиши «порада браслета».
+- Не став чисел у дужках: або впиши число в речення, або не згадуй його.
 - Не вигадуй причин і подій, яких немає в даних. Ніяких діагнозів, ліків і добавок. Без вигуків."""
+
+
+WHY_BED = {
+    "short": "минулої ночі сну бракувало, тому сьогодні варто лягти трохи раніше",
+    "rec": "відновлення вранці було не повним, тому сьогодні варто лягти трохи раніше",
+}
 
 
 def _hm(m) -> str:
@@ -97,7 +112,7 @@ def facts(app: dict, days: list[dict]) -> dict:
     if st is not None:
         out["середній стрес сьогодні"] = int(st)
         if sa:
-            out["стрес проти середнього за 7 днів"] = f"{_vs(st, sa)} (зазвичай {sa})"
+            out["стрес проти середнього за 7 днів"] = f"{_vs(st, sa, 0.15)} (зазвичай {sa})"
     sm = day.get("stress_min") or {}
     if sm:
         out["час високого стресу"] = _hm(sm.get("high") or 0)
@@ -117,7 +132,8 @@ def facts(app: dict, days: list[dict]) -> dict:
     if p:
         out["звичний час засинання"] = clock(p["asleep"])
         out["о котрій лягти сьогодні (твоя порада)"] = clock(p["bed"])
-    out["ідея на вечір"] = IDEAS[date.fromisoformat(app["date"]).toordinal() % len(IDEAS)]
+        out["чому о цій годині"] = WHY_BED.get(p.get("why")) or "так вистачить часу виспатися до звичного підйому"
+    out["ідея на вечір"], out["чому ця ідея"] = IDEAS[date.fromisoformat(app["date"]).toordinal() % len(IDEAS)]
     c = (app.get("extra") or {}).get("cycle") or {}
     if c.get("day"):
         out["цикл"] = f"день {c['day']}" + (f", {c['phase']}" if c.get("phase") else "")
@@ -141,19 +157,20 @@ def load_evenings(state_dir) -> dict:
 def evening(app: dict, days: list[dict], state_dir, now: datetime) -> dict | None:
     """Tonight's summary, {"wait": true} when the band has not synced yet, or None."""
     saved, shown = load_evenings(state_dir), date.fromisoformat(app["date"])
-    if app["date"] in saved:
-        return saved[app["date"]]
+    old = saved.get(app["date"])
+    if old and old.get("v") == V:
+        return old
     now = now.astimezone(KYIV)
     tonight = (now.date() == shown and now.hour >= FROM) or (now.date() == shown + timedelta(days=1) and now.hour < 6)
     if not tonight:
-        return None
+        return old
     at = synced_at(app)
     if not at or at < datetime(shown.year, shown.month, shown.day, SYNCED_AFTER, tzinfo=KYIV):
-        return {"wait": True}
+        return old or {"wait": True}
     result = write(app, days)
     if not result:
-        return None
-    result["at"] = at.strftime("%H:%M")
+        return old
+    result.update(at=at.strftime("%H:%M"), v=V)
     saved[app["date"]] = result
     saved = {k: saved[k] for k in sorted(saved)[-KEEP:]}
     state_dir.mkdir(exist_ok=True)
