@@ -221,7 +221,7 @@ async function openDay(iso) {
     if (!$info.open) $info.showModal();
     return;
   }
-  day = iso; pastData = { ...live, ...v, isPast: true, body: { zones: (live.body || {}).zones, cycle: (live.body || {}).cycle } };
+  day = iso; pastData = { ...live, ai: null, evening: null, ...v, isPast: true, body: { zones: (live.body || {}).zones, cycle: (live.body || {}).cycle } };
   if (!(pastData.extra.cycle && pastData.extra.cycle.day)) pastData.extra = { ...pastData.extra, cycle: cycleOn(iso) };
   if (tab === "trends" || tab === "body") tab = "today";
   render(); scrollTo(0, 0);
