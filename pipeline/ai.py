@@ -176,7 +176,7 @@ def analysis(app: dict, days: list[dict], state_dir) -> dict | None:
     today = app["date"]
     has_sleep = bool(app["today"].get("sleep_score"))
     if cached.get("date") == today and cached.get("v") == PROMPT_V and (cached.get("had_sleep") or not has_sleep):
-        return cached.get("result")
+        return {**(_clean(cached.get("result")) or {}), "date": today} if cached.get("result") else None
     from datetime import datetime
     from zoneinfo import ZoneInfo
     if not has_sleep and cached.get("result") and datetime.now(ZoneInfo("Europe/Kyiv")).hour < 12:
@@ -203,12 +203,21 @@ def _user_msg(data: dict) -> str:
     return "Мої дані (JSON):\n" + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
+def _plain(text) -> str:
+    """Drop raw field names the model sometimes leaks, e.g. "(bb_wake 67)"."""
+    import re
+    name = r"[a-z]+[0-9]*(?:_[a-z0-9]+)+"
+    text = re.sub(r"\s*\(" + name + r"\)", "", str(text or ""))
+    text = re.sub(r"\(" + name + r"\s*[:=]?\s*", "(", text)
+    return re.sub(r"\s*\b" + name + r"\b", "", text).strip()
+
+
 def _clean(r: dict) -> dict | None:
     """Keep only well-formed parts, so a sloppy answer cannot break the page."""
     if not isinstance(r, dict) or not isinstance(r.get("summary"), str) or not r["summary"].strip():
         return None
-    out = {"headline": str(r.get("headline") or "").strip(), "summary": r["summary"].strip(), "by": r.get("by", "")}
-    out["focus"] = [{"title": str(x.get("title", "")).strip(), "text": str(x.get("text", "")).strip()}
+    out = {"headline": _plain(r.get("headline")), "summary": _plain(r["summary"]), "by": r.get("by", "")}
+    out["focus"] = [{"title": _plain(x.get("title")), "text": _plain(x.get("text"))}
                     for x in r.get("focus") or [] if isinstance(x, dict) and x.get("text")][:3]
     seen, mets = set(), []
     for m in r.get("metrics") or []:
@@ -217,8 +226,8 @@ def _clean(r: dict) -> dict | None:
         seen.add(m["key"])
         mets.append({"key": m["key"],
                      "status": m.get("status") if m.get("status") in ("good", "ok", "attention", "unknown") else "unknown",
-                     "now": str(m.get("now") or "").strip(),
-                     "tips": [str(t).strip() for t in m.get("tips") or [] if str(t).strip()][:4]})
+                     "now": _plain(m.get("now")),
+                     "tips": [_plain(t) for t in m.get("tips") or [] if str(t).strip()][:4]})
     out["metrics"] = mets
     return out
 
