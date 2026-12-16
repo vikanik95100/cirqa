@@ -39,7 +39,7 @@ jobs:
           CIRQA_KEY: ${{ secrets.CIRQA_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: python -m pipeline.run
+        run: python -m pipeline.run && PYTHONPATH=. python tools/evening_test.py
       - name: Save refreshed tokens and history (encrypted)
         run: |
           git config user.name "cirqa-bot"

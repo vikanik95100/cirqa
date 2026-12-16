@@ -155,9 +155,11 @@ def main() -> None:
     app["body"] = body
     app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days
     from .ai import analysis, past_texts
+    from .evening import evening, load_evenings
     app["ai"] = analysis(app, days, STATE)
+    app["evening"] = evening(app, days, STATE, datetime.now(KYIV))
     app["days"] = day_index(days)
-    past = {"updated": now, "days": past_views(days, past_texts(STATE))}
+    past = {"updated": now, "days": past_views(days, past_texts(STATE), load_evenings(STATE))}
     SITE.mkdir(exist_ok=True)
     (SITE / "past.enc").write_text(crypto.seal(crypto.data_key(), json.dumps(past, ensure_ascii=False).encode()))
     payload = json.dumps(app, ensure_ascii=False).encode()

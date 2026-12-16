@@ -17,7 +17,7 @@ def day_index(days: list[dict]) -> list[dict]:
     return [{"d": d["date"], "r": d.get("recovery"), "s": d["sleep"].get("score")} for d in days[-SHOW:] if worn(d)]
 
 
-def past_views(days: list[dict], ai_past: dict) -> dict:
+def past_views(days: list[dict], ai_past: dict, evenings: dict) -> dict:
     out = {}
     start = max(0, len(days) - SHOW)
     for i in range(start, len(days) - 1):  # the last day is the live one
@@ -40,5 +40,6 @@ def past_views(days: list[dict], ai_past: dict) -> dict:
             **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep")},
             "week": {k: w[k] for k in ("labels", "steps", "steps_avg", "sleep_avg", "rhr_avg", "stress_avg")},
             "ai": ai_past.get(day["date"]),
+            "evening": evenings.get(day["date"]),
         }
     return out
