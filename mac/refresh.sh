@@ -47,7 +47,7 @@ for i in 1 2 3; do
       && git update-index --add --cacheinfo "100644,$blob,trigger/last.txt" \
       && tree=$(git write-tree) \
       && commit=$(git commit-tree "$tree" -p FETCH_HEAD -m "Hourly refresh from Mac") \
-      && git push -q "$url" "$commit:refs/heads/main" } 2>&1 ); then
+      && git push -q "$url" "${commit}:refs/heads/main" } 2>&1 ); then
     say "ok: refresh requested"; exit 0
   fi
   say "try $i failed: ${err//$'\n'/ | }"
