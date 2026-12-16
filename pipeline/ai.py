@@ -15,7 +15,7 @@ MODEL = "claude-opus-5-5"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-PROMPT_V = 5  # bump when the prompt or input changes, so today's text is rewritten once
+PROMPT_V = 6  # bump when the prompt or input changes, so today's text is rewritten once
 
 METRIC_KEYS = ["recovery", "sleep", "hrv", "rhr", "stress", "energy", "steps", "activity",
                "vo2", "fit_age", "temp", "cycle", "resp"]
@@ -81,8 +81,8 @@ SYSTEM = """Ти пишеш щоденний розбір показників �
 - Текст пишеться зранку, а читається весь день. Кроків, стресу, хвилин активності й енергії за сьогодні в даних навмисно немає: \
 день ще триває. Оцінюй їх за вчора й за тиждень, прямо кажи «вчора» або «за тиждень» і не пиши, що сьогодні мало руху.
 - Звертайся тільки на «ти» в жіночому роді («ти спала», «спробуй», «твій»). Ніколи не пиши «ви», «ваш», «спробуйте».
-- Вона сова: зазвичай засинає пізно, дивись bedtime за останні дні. Не радь лягати о 22–23. Час сну й останньої кави \
-вже пораховані в facts: якщо радиш щось про них, називай саме ці години й не вигадуй інших.
+- Вона сова: зазвичай засинає пізно, дивись fell_asleep за останні дні (це коли вона заснула, а не порада). Не радь лягати о 22–23. Якщо радиш час сну, \
+пиши тільки час із facts «порада на сьогодні: лягти о», інших годин для сну не називай. Про каву нічого не пиши: її час показує окрема картка.
 - Хвилини інтенсивності: intensity_week — скільки вже набрано цього тижня, intensity_goal — ціль. Якщо набрано \
 понад 80% цілі, не кажи, що їх бракує, і не радь додавати інтенсивні тренування. Якщо відновлення сьогодні нижче 67, радь лише легкий рух.
 - У metrics обов'язково дай також energy (за bb_wake, це енергія на момент пробудження), steps і activity (за вчора й тиждень).
@@ -110,7 +110,7 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
         recent.append({
             "date": d["date"], "recovery": d.get("recovery"), "garmin_readiness": d.get("readiness"), "sleep_score": s.get("score"),
             "sleep_min": s.get("total"), "deep_min": s.get("deep"), "rem_min": s.get("rem"),
-            "bedtime": s.get("start"), "hrv": d.get("hrv"), "rhr": d.get("rhr"), "stress": d.get("stress"),
+            "fell_asleep": s.get("start"), "hrv": d.get("hrv"), "rhr": d.get("rhr"), "stress": d.get("stress"),
             "steps": d.get("steps"), "bb_wake": d.get("bb_wake"), "skin_temp_dev": d.get("skin_temp"),
             "intensity_min": (d.get("int_mod") or 0) + 2 * (d.get("int_vig") or 0),
             "cycle_day": (d.get("cycle") or {}).get("day"), "cycle_phase": (d.get("cycle") or {}).get("phase"),
@@ -143,7 +143,7 @@ def build_input(app: dict, days: list[dict], n: int = 14) -> dict:
         "тренувань за 7 попередніх днів": sum(len(d.get("acts") or []) for d in full),
     }
     if app.get("plan"):
-        facts["о котрій лягти сьогодні"], facts["остання кава сьогодні, не пізніше"] = clock(app["plan"]["bed"]), clock(app["plan"]["coffee"])
+        facts["порада на сьогодні: лягти о"] = clock(app["plan"]["bed"])
     sx = (app.get("sleep") or {}).get("x") or {}
     h = (app.get("body") or {}).get("habits")
     return {
