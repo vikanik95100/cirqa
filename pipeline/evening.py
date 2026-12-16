@@ -12,11 +12,19 @@ from zoneinfo import ZoneInfo
 
 from . import crypto
 from .ai import _call_claude, _call_groq, _clean
+from .model import strain
 
 KYIV = ZoneInfo("Europe/Kyiv")
 FROM = 22  # she goes to bed about 2, so there is time left to act on it
 SYNCED_AFTER = 19
 KEEP = 30
+
+# one idea per evening in turn, otherwise the model suggests breathing every night
+IDEAS = [
+    "приглушити світло за годину до сну", "теплий душ за годину-півтори до сну", "5–10 хвилин м'якої розтяжки",
+    "відкласти телефон за 30 хвилин до сну", "провітрити спальню, щоб було прохолодніше", "5 хвилин повільного дихання, видих довший за вдих",
+    "записати на папері справи на завтра, щоб не крутити їх у голові", "спокійна музика або книжка замість екрана", "не їсти важкого за дві години до сну",
+]
 
 SCHEMA = {
     "type": "object",
@@ -52,6 +60,8 @@ SYSTEM = """Ти пишеш короткий вечірній підсумок �
 Якщо радиш час сну, бери його з поля «порада лягти близько».
 - Мало кроків чи слабкий день — не привід соромити: скажи спокійно.
 - Стрес і енергія вимірюються в балах від 0 до 100, не у відсотках. Це стрес тіла за пульсом, а не настрій.
+- Характер дня бери з поля «яким був день». Якщо сьогодні було тренування, обов'язково згадай його в summary.
+- Перша дія в focus — з поля «ідея на вечір», поясни її цифрами цього дня. Друга — про час сну. Час сну радиш ти, а не браслет.
 - Не вигадуй причин і подій, яких немає в даних. Ніяких діагнозів, ліків і добавок. Без вигуків."""
 
 
@@ -70,7 +80,8 @@ def facts(app: dict, days: list[dict]) -> dict:
         v = [x for x in (get(d) for d in before) if x is not None]
         return round(sum(v) / len(v)) if v else None
 
-    t, out = app["today"], {}
+    t, load = app["today"], strain(day) or 0
+    out = {"яким був день": "насичений, багато руху" if load >= 60 else "помірно активний" if load >= 35 else "спокійний, руху небагато"}
     steps, goal, avg = day.get("steps"), t.get("step_goal"), mean7(lambda d: d.get("steps"))
     if steps is not None:
         out["кроки сьогодні"] = int(steps)
@@ -111,6 +122,7 @@ def facts(app: dict, days: list[dict]) -> dict:
         tip = round(tip / 15) * 15 % 1440
         out["звичний час засинання"] = f"{usual % 1440 // 60:02d}:{usual % 60:02d}"
         out["порада лягти близько"] = f"{tip // 60:02d}:{tip % 60:02d}"
+    out["ідея на вечір"] = IDEAS[date.fromisoformat(app["date"]).toordinal() % len(IDEAS)]
     c = (app.get("extra") or {}).get("cycle") or {}
     if c.get("day"):
         out["цикл"] = f"день {c['day']}" + (f", {c['phase']}" if c.get("phase") else "")
