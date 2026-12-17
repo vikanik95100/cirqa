@@ -50,6 +50,7 @@ textarea{width:100%;min-height:84px;border-radius:16px;border:1px solid rgba(29,
 .btn{border:0;border-radius:999px;min-height:48px;padding:0 20px;background:var(--ink);color:#fff;font-weight:600;font-size:15px}
 .icon-btn{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;border:0}
 .spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);width:min(400px,calc(100% - 24px));padding:14px 16px;border-radius:20px;background:#1D2130;color:#fff;font-size:14px;line-height:1.45;box-shadow:0 12px 40px rgba(30,20,60,.3)}
 .hero{position:relative;margin:calc(-1*(env(safe-area-inset-top) + 18px)) -18px 0;min-height:620px;height:76dvh;color:#fff;overflow:hidden;display:flex;flex-direction:column}
 .hero .bg{position:absolute;inset:0}.hero .bg svg,.hero .bg img{width:100%;height:100%;object-fit:cover;display:block}
 .hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,16,30,.42) 0%,rgba(14,16,30,.06) 32%,rgba(14,16,30,.10) 55%,rgba(14,16,30,.48) 100%)}
@@ -107,6 +108,7 @@ button.sub:disabled{cursor:default;color:inherit}
 <div class="glow" style="right:-160px;top:520px;width:420px;height:420px;background:radial-gradient(closest-side,rgba(208,194,255,.6),rgba(246,242,236,0))"></div>
 
 <main id="app" aria-live="polite"></main>
+<div id="toast" role="status" hidden></div>
 <input type="file" id="bgfile" accept="image/*" hidden>
 <input type="file" id="jfile" accept=".json,application/json" hidden>
 <dialog id="bgdlg" aria-labelledby="bgdlgt">
@@ -157,26 +159,58 @@ function keyFromUrl() {
   return localStorage.getItem(KEY);
 }
 
+let offline = false;  // true when data.enc came from the phone's saved copy, not from the network
 async function fetchEnc(file, k, force) {
-  const res = await fetch(file + (force ? "?t=" + Date.now() : ""), { cache: force ? "no-store" : "default" });
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const raw = b64d(await res.text());
-  const key = await crypto.subtle.importKey("raw", b64d(k), "AES-GCM", false, ["decrypt"]);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12));
-  return JSON.parse(new TextDecoder().decode(plain));
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25e3);  // iOS can freeze a request in the background
+  try {
+    const res = await fetch(file + (force ? "?t=" + Date.now() : ""), { cache: force ? "no-store" : "default", signal: stop.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (file === "data.enc") offline = res.headers.has("x-cirqa-saved");
+    const raw = b64d(await res.text());
+    const key = await crypto.subtle.importKey("raw", b64d(k), "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12));
+    return JSON.parse(new TextDecoder().decode(plain));
+  } finally { clearTimeout(timer); }
 }
 
-async function load(force) {
+// Resolves to "new", "same", "fail" or "lock"; the page is redrawn only when the data changed.
+let loading = null, loadedAt = 0, loadOk = true;
+function load(force) {
+  return loading || (loading = getData(force).then((r) => { loading = null; loadedAt = Date.now(); loadOk = r !== "fail"; return r; }));
+}
+
+async function getData(force) {
   const k = keyFromUrl();
-  if (!k) return renderLock();
+  if (!k) { renderLock(); return "lock"; }
   try {
-    live = await fetchEnc("data.enc", k, force);
-    $nav.hidden = false;
-    render();
+    const d = await fetchEnc("data.enc", k, force), fresh = !live || live.updated !== d.updated;
+    if (fresh) { live = d; $nav.hidden = false; render(); }
+    return offline ? "fail" : fresh ? "new" : "same";
   } catch (e) {
-    if (e && e.name === "OperationError") { localStorage.removeItem(KEY); return renderLock("Цей ключ не підходить. Встав ключ ще раз."); }
+    if (e && e.name === "OperationError") { localStorage.removeItem(KEY); renderLock("Цей ключ не підходить. Встав ключ ще раз."); return "lock"; }
     if (!live) renderError();
+    return "fail";
   }
+}
+
+const $toast = document.getElementById("toast");
+let toastTimer = 0;
+function toast(text) {
+  $toast.textContent = text; $toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $toast.hidden = true; }, 9e3);
+}
+$toast.onclick = () => { $toast.hidden = true; };
+
+// The ↻ button: fetch the newest file and say what came of it.
+async function refresh(btn) {
+  btn.classList.add("spin");
+  const r = await load(true);
+  btn.classList.remove("spin");
+  if (r === "lock" || !live) return;
+  const sync = whenText(syncedAt()), checked = whenText(checkedAt());
+  toast(r === "fail" ? `Немає звʼязку. Показую збережені дані станом на ${sync}.`
+    : r === "new" ? `Оновлено. Дані з браслета станом на ${sync}.`
+    : `Новішого поки немає. Апка перевіряла Garmin: ${checked}, дані з браслета: ${sync}. Щоб передати свіжі, відкрий Garmin Connect. Наступна перевірка близько ${nextCheck()}, якщо Mac не спить.`);
 }
 
 function renderLock(msg) {
@@ -274,12 +308,23 @@ function openPicker() {
 const syncedAt = () => new Date(live.synced ? live.synced.replace(" ", "T") + (/[zZ+]/.test(live.synced) ? "" : "Z") : live.updated);
 const isoOf = (t) => dIso(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()));
 // "13:07", "вчора, 23:40" or "14 грудня, 23:40"
-function syncText() {
-  const t = syncedAt(); if (isNaN(t)) return "";
-  const ago = Math.round((dUtc(isoOf(new Date())) - dUtc(isoOf(t))) / DAY), hm = t.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
-  return ago <= 0 ? hm : (ago === 1 ? "вчора" : t.getDate() + " " + MON_G[t.getMonth()]) + ", " + hm;
+const hmOf = (t) => t.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+function whenText(t) {
+  if (isNaN(t)) return "";
+  const ago = Math.round((dUtc(isoOf(new Date())) - dUtc(isoOf(t))) / DAY);
+  return ago <= 0 ? hmOf(t) : (ago === 1 ? "вчора" : t.getDate() + " " + MON_G[t.getMonth()]) + ", " + hmOf(t);
 }
-const updatedText = () => (syncText() ? "Дані з Garmin станом на " + syncText() : "");
+const syncText = () => whenText(syncedAt());
+const checkedAt = () => new Date(live.updated);  // when the cloud last asked Garmin
+// The Mac asks for an update at minute 10 of every hour, 09:10-02:10, unless one ran in the last 45 minutes (mac/refresh.sh).
+function nextCheck() {
+  const d = new Date();
+  if (d.getMinutes() >= 10) d.setHours(d.getHours() + 1);
+  d.setMinutes(10, 0, 0);
+  while (d - checkedAt() < 45 * 60e3 || (d.getHours() >= 3 && d.getHours() < 9)) d.setHours(d.getHours() + 1);
+  return hmOf(d);
+}
+const updatedText = () => (syncText() ? `Дані з браслета: ${syncText()} · Garmin перевірено: ${whenText(checkedAt())}` : "");
 const STALE_H = 3;
 const isStale = () => !data.isPast && !!live.synced && Date.now() - syncedAt() > STALE_H * 36e5;
 function staleCard() {
@@ -1192,7 +1237,7 @@ function render() {
   const bgb = document.getElementById("bgbtn");
   if (bgb) bgb.onclick = () => document.getElementById("bgdlg").showModal();
   const sync = document.getElementById("sync");
-  if (sync) sync.onclick = async () => { sync.classList.add("spin"); await load(true); };
+  if (sync) sync.onclick = () => refresh(sync);
 }
 
 $nav.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
@@ -1249,14 +1294,36 @@ $file.onchange = () => {
 };
 const $jf = document.getElementById("jfile");
 $jf.onchange = () => { const f = $jf.files && $jf.files[0]; $jf.value = ""; if (f) jImport(f); };
-let hiddenAt = 0;
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") { hiddenAt = Date.now(); return; }
-  if (Date.now() - hiddenAt > 30 * 60e3) jBack = null;
-  if (day && Date.now() - hiddenAt > 30 * 60e3) { day = null; pastData = null; }  // after a break start from today
-  if (live) load(true);
-});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+let hiddenAt = 0, swReg = null, reloadSoon = false;
+function comeBack() {
+  if (document.visibilityState !== "visible") return;
+  const away = hiddenAt ? Date.now() - hiddenAt : 0;
+  hiddenAt = 0;
+  if (reloadSoon) { location.reload(); return; }
+  if (away > 30 * 60e3) {
+    jBack = null;
+    if (day) { day = null; pastData = null; }  // after a break start from today
+    if (swReg) swReg.update().catch(() => {});
+  }
+  if (live && away > 60e3) render();  // the greeting and the cards depend on the hour
+  if (localStorage.getItem(KEY) && Date.now() - loadedAt > 5e3) load(true);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") comeBack(); else hiddenAt = Date.now(); });
+// iOS does not always report the return to a home-screen app, so listen to the other signs as well
+["pageshow", "focus", "online"].forEach((ev) => addEventListener(ev, comeBack));
+// while the app stays open, look for a new file every 3 minutes, and sooner after a failure
+setInterval(() => {
+  if (document.visibilityState === "visible" && localStorage.getItem(KEY) && Date.now() - loadedAt > (loadOk ? 180e3 : 20e3)) load(true);
+}, 10e3);
+if ("serviceWorker" in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then((r) => { swReg = r; }).catch(() => {});
+  // a new version of the app took over: open it now, or on the next return if a sheet is open
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!had) return;
+    if (document.querySelector("dialog[open]")) reloadSoon = true; else location.reload();
+  });
+}
 load(true);
 </script>
 </body>
