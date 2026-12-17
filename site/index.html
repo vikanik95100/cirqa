@@ -51,6 +51,8 @@ textarea{width:100%;min-height:84px;border-radius:16px;border:1px solid rgba(29,
 .icon-btn{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;border:0}
 .spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 #toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);width:min(400px,calc(100% - 24px));padding:14px 16px;border-radius:20px;background:#1D2130;color:#fff;font-size:14px;line-height:1.45;box-shadow:0 12px 40px rgba(30,20,60,.3)}
+#toast button{display:block;width:100%;margin-top:12px;min-height:44px;border:0;border-radius:999px;background:#fff;color:#1D2130;font-weight:600;font-size:14px}
+.link{border:0;background:transparent;color:rgba(29,33,48,.75);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 12px;align-self:center}
 .hero{position:relative;margin:calc(-1*(env(safe-area-inset-top) + 18px)) -18px 0;min-height:620px;height:76dvh;color:#fff;overflow:hidden;display:flex;flex-direction:column}
 .hero .bg{position:absolute;inset:0}.hero .bg svg,.hero .bg img{width:100%;height:100%;object-fit:cover;display:block}
 .hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,16,30,.42) 0%,rgba(14,16,30,.06) 32%,rgba(14,16,30,.10) 55%,rgba(14,16,30,.48) 100%)}
@@ -195,22 +197,110 @@ async function getData(force) {
 
 const $toast = document.getElementById("toast");
 let toastTimer = 0;
-function toast(text) {
+// keep = stay until the next message; setup = add a button that opens the GitHub key sheet
+function toast(text, { keep, setup } = {}) {
   $toast.textContent = text; $toast.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $toast.hidden = true; }, 9e3);
+  if (setup) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = setup;
+    b.onclick = () => openAsk(true); $toast.append(b);
+  }
+  clearTimeout(toastTimer);
+  if (!keep) toastTimer = setTimeout(() => { $toast.hidden = true; }, setup ? 15e3 : 9e3);
 }
 $toast.onclick = () => { $toast.hidden = true; };
 
-// The ↻ button: fetch the newest file and say what came of it.
-async function refresh(btn) {
-  btn.classList.add("spin");
-  const r = await load(true);
-  btn.classList.remove("spin");
-  if (r === "lock" || !live) return;
-  const sync = whenText(syncedAt()), checked = whenText(checkedAt());
-  toast(r === "fail" ? `Немає звʼязку. Показую збережені дані станом на ${sync}.`
-    : r === "new" ? `Оновлено. Дані з браслета станом на ${sync}.`
-    : `Новішого поки немає. Апка перевіряла Garmin: ${checked}, дані з браслета: ${sync}. Щоб передати свіжі, відкрий Garmin Connect. Наступна перевірка близько ${nextCheck()}, якщо Mac не спить.`);
+/* ---------- ask Garmin now: ↻ starts the cloud job with her GitHub key (Actions: write on this repo only) ---------- */
+const GH = "cirqa-gh", REPO = "vikanik95100/cirqa";
+const NEW_KEY = "https://github.com/settings/personal-access-tokens/new?name=Cirqa+refresh&description=Starts+the+Cirqa+data+update+from+the+phone&target_name=vikanik95100&expires_in=366&actions=write";
+const ASK_ERR = {
+  key: "GitHub не прийняв ключ: він неправильний або вже не діє.",
+  access: "Цей ключ не має дозволу запускати оновлення. Перевір, що обрано репозиторій cirqa і дозвіл Actions: Read and write.",
+  net: "Не вдалося звʼязатися з GitHub. Перевір інтернет і спробуй ще раз.",
+  other: "GitHub зараз не запустив перевірку. Спробуй за кілька хвилин.",
+};
+let asking = false;
+function setAsking(on) { asking = on; const b = document.getElementById("sync"); if (b) b.classList.toggle("spin", on); }
+
+async function startCheck(key) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25e3);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {
+      method: "POST", cache: "no-store", signal: stop.signal, body: JSON.stringify({ ref: "main" }),
+      headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+    });
+    return r.ok ? "ok" : r.status === 401 ? "key" : r.status === 403 || r.status === 404 ? "access" : "other";
+  } catch (e) { return "net"; } finally { clearTimeout(timer); }
+}
+
+// The job is running: wait for the new file and say what it brought.
+async function waitCheck(was, synced) {
+  toast("Питаю Garmin. Це займе близько хвилини, апкою можна користуватися далі.", { keep: true });
+  const end = Date.now() + 4 * 60e3;
+  while (live.updated === was) {
+    await new Promise((r) => setTimeout(r, 6e3));
+    await load(true);
+    if (live.updated === was && Date.now() > end) return toast("Перевірка триває довше, ніж зазвичай. Нові дані зʼявляться тут самі.");
+  }
+  const t = whenText(syncedAt());
+  toast(live.synced !== synced ? `Готово. Дані з браслета станом на ${t}.`
+    : `Garmin щойно перевірено, але новішого за ${t} там немає. Відкрий Garmin Connect, дочекайся синхронізації й натисни ↻ ще раз.`);
+}
+
+// The ↻ button
+async function refresh() {
+  if (asking) return;
+  setAsking(true);
+  try {
+    const r = await load(true);
+    if (r === "lock" || !live) return;
+    const t = whenText(syncedAt()), checked = whenText(checkedAt()), key = localStorage.getItem(GH);
+    if (r === "fail") return toast(`Немає звʼязку. Показую збережені дані станом на ${t}.`);
+    if (!key) {
+      return r === "new" ? toast(`Оновлено. Дані з браслета станом на ${t}.`)
+        : toast(`Новішого поки немає. Garmin перевірено: ${checked}, дані з браслета: ${t}. Наступна перевірка близько ${nextCheck()}, якщо Mac не спить.`, { setup: "Перевіряти Garmin одразу" });
+    }
+    if (Date.now() - checkedAt() < 60e3) return toast(`Garmin щойно перевірено, дані з браслета станом на ${t}. Спробуй ще раз за хвилину.`);
+    const was = live.updated, synced = live.synced, got = await startCheck(key);
+    if (got === "ok") return await waitCheck(was, synced);
+    if (got === "key") localStorage.removeItem(GH);
+    toast(ASK_ERR[got], got === "key" || got === "access" ? { setup: "Налаштувати ключ" } : {});
+  } finally { setAsking(false); }
+}
+
+// form = show the steps even when a key is saved (it stopped working)
+function openAsk(form) {
+  const on = !form && !!localStorage.getItem(GH);
+  document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Миттєва перевірка Garmin</h2>` + (on
+    ? `<p style="margin:0;font-size:15px;line-height:1.5">Увімкнено. Кнопка ↻ угорі екрана «Сьогодні» одразу запускає перевірку Garmin, навіть коли Mac спить. Це займає близько хвилини.</p>
+      <p class="mut" style="margin:0;font-size:13px;line-height:1.5">Ключ GitHub зберігається лише на цьому телефоні. Якщо вимкнути, апка його забуде, а зовсім видалити ключ можна в налаштуваннях GitHub.</p>
+      <button type="button" class="btn2" data-askoff>Вимкнути</button>`
+    : `<p style="margin:0;font-size:15px;line-height:1.5">Щоб ↻ могла сама запускати перевірку, їй потрібен ключ GitHub. Він дає доступ лише до запусків оновлення цієї апки та зберігається тільки на цьому телефоні.</p>
+      <ol class="focus">
+        <li><b>Відкрий сторінку ключа</b><span>Назву, термін на рік і дозвіл там уже заповнено. <a href="${esc(NEW_KEY)}" target="_blank" rel="noopener" style="color:var(--ink);font-weight:600">Відкрити GitHub</a></span></li>
+        <li><b>Обери репозиторій</b><span>У «Repository access» познач «Only select repositories» і вибери cirqa.</span></li>
+        <li><b>Створи й скопіюй ключ</b><span>Натисни «Generate token» і скопіюй рядок, що починається з github_pat_.</span></li>
+        <li><b>Встав його сюди</b><span>Апка одразу перевірить, чи він працює.</span></li>
+      </ol>
+      <input id="ghin" class="tin" style="flex:none" type="password" placeholder="github_pat_…" aria-label="Ключ GitHub" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="gherr" role="alert" style="margin:0;color:#A3402F;font-weight:600;font-size:14px;line-height:1.45" hidden></p>
+      <button type="button" class="btn" data-askon>Зберегти й перевірити</button>`);
+  openSheet();
+}
+
+async function saveAsk(btn) {
+  const key = document.getElementById("ghin").value.trim(), $e = document.getElementById("gherr");
+  const say = (t) => { $e.textContent = t; $e.hidden = !t; };
+  if (!/^github_pat_\w{20,}$/.test(key)) return say("Ключ має починатися з github_pat_. Скопіюй його повністю і встав ще раз.");
+  if (asking) return say("Зачекай, попередня перевірка ще триває.");
+  say(""); btn.disabled = true; btn.textContent = "Перевіряю…";
+  setAsking(true);
+  try {
+    const was = live.updated, synced = live.synced, got = await startCheck(key);
+    if (got !== "ok") { btn.disabled = false; btn.textContent = "Зберегти й перевірити"; return say(ASK_ERR[got]); }
+    localStorage.setItem(GH, key);
+    $info.close(); document.getElementById("infobody").innerHTML = ""; render();
+    await waitCheck(was, synced);
+  } finally { setAsking(false); }
 }
 
 function renderLock(msg) {
@@ -331,7 +421,7 @@ function staleCard() {
   if (!isStale()) return "";
   return `<div class="glass card" id="stale" style="gap:8px;background:#FFF6E6;border-color:#F3DDB0">
     <h2 style="font-size:16px">Браслет мовчить: дані станом на ${esc(syncText())}</h2>
-    <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.85)">Новіших кроків, пульсу й сну Garmin ще не має. Відкрий Garmin Connect на телефоні й дочекайся синхронізації. Сюди вони прийдуть з наступним оновленням: воно щогодини, коли Mac увімкнений.</p>
+    <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.85)">Новіших кроків, пульсу й сну Garmin ще не має. Відкрий Garmin Connect на телефоні й дочекайся синхронізації. ${localStorage.getItem(GH) ? "Потім натисни ↻ угорі екрана «Сьогодні»." : "Сюди вони прийдуть з наступним оновленням: воно щогодини, коли Mac увімкнений."}</p>
   </div>`;
 }
 const stepsLabel = () => (data.isPast ? "Кроки" : isStale() ? "Кроки станом на " + syncText() : "Кроки сьогодні");
@@ -520,6 +610,7 @@ function viewToday() {
       <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Стрес</span><span style="font-size:15px;font-weight:600">${n0(y.stress)}</span></div>
     </div>` : ""}
     <p class="mut" style="margin:2px 0 0;font-size:11px;text-align:center">${data.isPast ? "" : esc(updatedText())}</p>
+    ${data.isPast ? "" : `<button type="button" class="link" data-ask>Миттєва перевірка Garmin: ${localStorage.getItem(GH) ? "увімкнено" : "увімкнути"}</button>`}
   </section>`;
 }
 
@@ -1237,12 +1328,13 @@ function render() {
   const bgb = document.getElementById("bgbtn");
   if (bgb) bgb.onclick = () => document.getElementById("bgdlg").showModal();
   const sync = document.getElementById("sync");
-  if (sync) sync.onclick = () => refresh(sync);
+  if (sync) { sync.onclick = refresh; sync.classList.toggle("spin", asking); }
 }
 
 $nav.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
 $app.addEventListener("click", (e) => {
   const dn = e.target.closest("[data-openday]"); if (dn) { openDay(dn.dataset.openday); return; }
+  if (e.target.closest("[data-ask]")) { openAsk(); return; }
   const hb = e.target.closest("[data-habit]"); if (hb) { jToggle(hb.dataset.habit); return; }
   const jb = e.target.closest("[data-jback]"); if (jb) { jBack = +jb.dataset.jback; jRedraw(); return; }
   if (e.target.closest("[data-own]")) { openOwn(); return; }
@@ -1270,6 +1362,8 @@ $info.addEventListener("click", (e) => {
     openOwn(); return;
   }
   const od = e.target.closest("[data-owndel]"); if (od) { const j = jLoad(); j.own = j.own.filter((x) => x !== od.dataset.owndel); if (jSave(j)) jRedraw(); openOwn(); return; }
+  const ao = e.target.closest("[data-askon]"); if (ao) { saveAsk(ao); return; }
+  if (e.target.closest("[data-askoff]")) { localStorage.removeItem(GH); render(); openAsk(); return; }
   if (e.target.closest("[data-jexport]")) { jExport(); return; }
   if (e.target.closest("[data-jimport]")) { document.getElementById("jfile").click(); return; }
   if (e.target.closest("[data-goto]")) { $info.close(); tab = "body"; calOff = 0; render(); const c = document.getElementById("cycle"); if (c) c.scrollIntoView(); }
@@ -1299,7 +1393,7 @@ function comeBack() {
   if (document.visibilityState !== "visible") return;
   const away = hiddenAt ? Date.now() - hiddenAt : 0;
   hiddenAt = 0;
-  if (reloadSoon) { location.reload(); return; }
+  if (reloadSoon && !document.querySelector("dialog[open]")) { location.reload(); return; }
   if (away > 30 * 60e3) {
     jBack = null;
     if (day) { day = null; pastData = null; }  // after a break start from today
