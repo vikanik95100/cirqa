@@ -20,6 +20,12 @@ def day_index(days: list[dict]) -> list[dict]:
     return [{"d": d["date"], "r": d.get("recovery"), "s": d["sleep"].get("score")} for d in days[-SHOW:] if worn(d)]
 
 
+def calendar(days: list[dict]) -> list[dict]:
+    """Numbers for the month card in Trends: recovery, sleep, stress, steps and the step goal of each worn day."""
+    return [{"d": d["date"], "r": d.get("recovery"), "s": d["sleep"].get("score"), "st": d.get("stress"),
+             "k": d.get("steps"), "g": d.get("step_goal")} for d in days if worn(d)]
+
+
 def past_views(days: list[dict]) -> dict:
     out = {}
     start = max(0, len(days) - SHOW)

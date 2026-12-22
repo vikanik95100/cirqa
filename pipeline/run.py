@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 from . import crypto, workout
 from .extras import fetch_extras, load_extras
 from .model import SCHEMA, build_app, normalize_day
-from .past import day_index, past_views
+from .past import calendar, day_index, past_views
 from .plan import plan
 from .verdict import verdicts
 
@@ -173,7 +173,7 @@ def main() -> None:
     app["evening"] = evening(app, days, datetime.now(KYIV))
     app["weeks"] = weeks(app, days, STATE, datetime.now(KYIV))
     app["chat"] = chat(app, days)  # holds the Groq key: goes only into the encrypted data.enc
-    app["days"] = day_index(days)
+    app["days"], app["cal"] = day_index(days), calendar(days)
     past = {"updated": now, "days": past_views(days)}
     SITE.mkdir(exist_ok=True)
     (SITE / "past.enc").write_text(crypto.seal(crypto.data_key(), json.dumps(past, ensure_ascii=False).encode()))
