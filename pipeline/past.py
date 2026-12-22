@@ -8,6 +8,7 @@ import copy
 from datetime import date
 
 from .advice import advice
+from .evening import review
 from .model import MONTHS_SHORT, build_app, strain, strain_word, worn
 from .plan import plan
 
@@ -19,7 +20,7 @@ def day_index(days: list[dict]) -> list[dict]:
     return [{"d": d["date"], "r": d.get("recovery"), "s": d["sleep"].get("score")} for d in days[-SHOW:] if worn(d)]
 
 
-def past_views(days: list[dict], evenings: dict) -> dict:
+def past_views(days: list[dict]) -> dict:
     out = {}
     start = max(0, len(days) - SHOW)
     for i in range(start, len(days) - 1):  # the last day is the live one
@@ -31,6 +32,7 @@ def past_views(days: list[dict], evenings: dict) -> dict:
         t, m, w = a["today"], a["more"], a["trends"]["7"]
         a["plan"] = plan(a, sub)
         text = advice(a, sub, past=True) if day["sleep"].get("total") and t.get("recovery") is not None else None
+        evening = review(a, sub, past=True)
         t["strain"] = strain(day)  # that day's own load, not the day before it
         t["strain_word"] = strain_word(t["strain"])
         dd = date.fromisoformat(day["date"])
@@ -44,6 +46,6 @@ def past_views(days: list[dict], evenings: dict) -> dict:
             **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep")},
             "week": {k: w[k] for k in ("labels", "steps", "steps_avg", "sleep_avg", "rhr_avg", "stress_avg")},
             "ai": text and {k: text[k] for k in ("headline", "summary", "focus")},
-            "evening": evenings.get(day["date"]),
+            "evening": evening,
         }
     return out

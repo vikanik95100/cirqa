@@ -10,6 +10,7 @@ Every field is optional: the band or Garmin may not report some of them.
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
 
@@ -391,9 +392,19 @@ def hm(m):
     return f"{m // 60} г {m % 60:02d} хв" if m >= 60 else f"{m} хв"
 
 
+def whole(x):
+    """Texts with "1 г 50 хв" kept on one line, in a string or in everything inside a dict or list."""
+    if isinstance(x, str):
+        return re.sub(r"(?<=\d) (?=(?:г|хв|мс)\b)|(?<=\d г) (?=\d)", "\u00a0", x)
+    return {k: whole(v) for k, v in x.items()} if isinstance(x, dict) else [whole(v) for v in x] if isinstance(x, list) else x
+
+
 def colon(m):
     m = round(m or 0)
     return f"{m // 60}:{m % 60:02d}"
+
+
+DAY_ON = ["у понеділок", "у вівторок", "у середу", "у четвер", "у пʼятницю", "у суботу", "у неділю"]
 
 
 def plural(n, one, few, many):

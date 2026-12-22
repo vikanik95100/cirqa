@@ -12,10 +12,11 @@ import os
 from datetime import date, timedelta
 from statistics import median
 
-from .ai import GROQ_MODEL, GROQ_URL
-from .evening import _hm
-from .model import MONTHS, strain, worn
+from .model import MONTHS, hm, strain, worn
 from .plan import asleep_at, clock
+
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 DAYS = 16  # with the periods below it, enough for a month's talk and small enough for the free per-minute limit
 WD = ["пн", "вт", "ср", "чт", "пт", "сб", "нд"]
@@ -23,9 +24,9 @@ WD = ["пн", "вт", "ср", "чт", "пт", "сб", "нд"]
 # name in the table, how to read it, how to write it, from what difference it stands out from her usual
 COLUMNS = (
     ("стрес", lambda d: d.get("stress"), None, 5),
-    ("високий стрес", lambda d: (d.get("stress_min") or {}).get("high"), _hm, 30),
+    ("високий стрес", lambda d: (d.get("stress_min") or {}).get("high"), hm, 30),
     ("відновлення", lambda d: d.get("recovery"), None, 10),
-    ("сон", lambda d: d["sleep"].get("total"), _hm, 50),
+    ("сон", lambda d: d["sleep"].get("total"), hm, 50),
     ("оцінка сну", lambda d: d["sleep"].get("score"), None, 8),
     ("заснула", asleep_at, clock, 60),
     ("HRV", lambda d: d.get("hrv"), None, 5),
@@ -194,7 +195,7 @@ def table(app: dict, days: list[dict]) -> str:
     log, lines = (app.get("body") or {}).get("habit_log") or {}, []
     for d in days[-DAYS:]:
         wd = WD[date.fromisoformat(d["date"]).weekday()]
-        acts = ", ".join(f"{a['type']} {_hm(a['min'])}" for a in d.get("acts") or []) or "—"
+        acts = ", ".join(f"{a['type']} {hm(a['min'])}" for a in d.get("acts") or []) or "—"
         c = d.get("cycle") or {}
         lines.append(" | ".join([f"{d['date']} {wd}" + (" (сьогодні)" if d["date"] == today else ""),
                                  *(cell(*col, d) for col in COLUMNS), acts, habits(log.get(d["date"])), str(c.get("day") or "—")]))

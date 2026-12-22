@@ -10,10 +10,8 @@ from her own numbers, so it is also right for earlier days and the moment a nigh
 from datetime import date, timedelta
 from statistics import mean
 
-from .model import plural, recovery_parts, worn
+from .model import DAY_ON, hm, plural, recovery_parts, whole, worn
 from .plan import asleep_at, clock
-from .verdict import hm
-from .week import DAY_ON
 
 NIGHTS_FOR_NORM = 5
 # Garmin's table for women (The Cooper Institute): fair, good, excellent, superior
@@ -34,7 +32,8 @@ def dec(v) -> str:
     return f"{v:.1f}".replace(".", ",").removesuffix(",0")
 
 
-def _avg(vals):
+def avg3(vals):
+    """The mean, or None when fewer than three days have the number."""
     v = [x for x in vals if x is not None]
     return mean(v) if len(v) >= 3 else None
 
@@ -84,7 +83,7 @@ def recovery(D):
     if r is None or not D.slept:
         return None
     state = "тіло добре відпочило" if r >= 67 else "тіло відпочило, але не повністю" if r >= 34 else "тілу потрібен відпочинок"
-    vs = _versus(r, _avg(d.get("recovery") for d in D.week), 4)
+    vs = _versus(r, avg3(d.get("recovery") for d in D.week), 4)
     now = f"Сьогодні {r} зі 100: {state}." + (f" Це {vs}." if vs else "")
     why = _why(D)
     tip = ("Якщо планувала тренування, сьогодні для нього добрий день." if r >= 67 else
@@ -180,7 +179,7 @@ def rhr(D):
     return "ok" if diff < 5 else "attention", now, ["Якщо він тримається високим кілька днів, дай собі легші дні."]
 
 
-def _stress_word(v) -> str:
+def level(v) -> str:
     """Garmin's own scale, as in the app's explanation of stress."""
     return "дуже низькому" if v <= 25 else "низькому" if v <= 50 else "середньому" if v <= 75 else "високому"
 
@@ -189,8 +188,8 @@ def stress(D):
     v = D.yday.get("stress")
     if v is None:
         return None
-    avg = _avg(d.get("stress") for d in D.week if d is not D.yday)
-    now = f"Учора стрес тіла тримався на {_stress_word(v)} рівні: {round(v)} зі 100."
+    avg = avg3(d.get("stress") for d in D.week if d is not D.yday)
+    now = f"Учора стрес тіла тримався на {level(v)} рівні: {round(v)} зі 100."
     if avg is not None:
         now += f" Середнє за кілька попередніх днів — {round(avg)}."
     tips = ["Зроби сьогодні дві паузи по 5 хвилин: вдих 4 секунди, видих 6 секунд."] if v > 50 else []
@@ -201,7 +200,7 @@ def energy(D):
     v = D.day.get("bb_wake")
     if v is None or not D.slept:
         return None
-    vs = _versus(v, _avg(d.get("bb_wake") for d in D.week), 5)
+    vs = _versus(v, avg3(d.get("bb_wake") for d in D.week), 5)
     now = f"Ти прокинулася із запасом сил {round(v)} зі 100." + (f" Це {vs}." if vs else "")
     tips = ["Сил сьогодні менше, тож найважливіше зроби спочатку, а решту дня залиш легшою."] if v < 50 else []
     return "good" if v >= 70 else "ok" if v >= 50 else "attention", now, tips
@@ -211,7 +210,7 @@ def steps(D):
     v, goal = D.yday.get("steps"), D.yday.get("step_goal") or D.t.get("step_goal")
     if not v or not goal:
         return None
-    avg = _avg(d.get("steps") for d in D.week)
+    avg = avg3(d.get("steps") for d in D.week)
     now = f"Учора ти пройшла {num(v)} {plural(round(v), 'крок', 'кроки', 'кроків')}: " + (
         "ціль виконано." if v >= goal else f"це {round(100 * v / goal)}% від цілі ({num(goal)}).")
     if avg:
@@ -307,7 +306,7 @@ def cycle(D):
 
 def resp(D):
     v = D.day["sleep"].get("resp")
-    base = _avg(d["sleep"].get("resp") for d in D.before[-14:])
+    base = avg3(d["sleep"].get("resp") for d in D.before[-14:])
     if not v:
         return None
     now = f"Уві сні ти робила {round(v)} {plural(round(v), 'вдих', 'вдихи', 'вдихів')} за хвилину."
@@ -353,7 +352,7 @@ def _summary(D) -> str:
     out.append(f"Ти спала {hm(D.slept)}: часу вистачило, але сон був слабким (оцінка {round(score)})." if ok and score and score < 60 else
                f"Ти спала {hm(D.slept)}" + (", і цього з запасом вистачило." if ok and gap >= 60 else ", і цього вистачило." if ok else
                f", до потреби бракувало {hm(-gap)}." if ok is False else "."))
-    vs = _versus(r, _avg(d.get("recovery") for d in D.week), 4)
+    vs = _versus(r, avg3(d.get("recovery") for d in D.week), 4)
     out.append(f"Відновлення {r}" + (f": {vs}." if vs else " зі 100."))
     out.append(_why(D))
     since = (D.date - timedelta(days=4)).isoformat()
@@ -362,7 +361,7 @@ def _summary(D) -> str:
         on = DAY_ON[date.fromisoformat(low["date"]).weekday()]
         out.append(f"{on[:1].upper() + on[1:]} відновлення було лише {low['recovery']}, а зараз тіло вже оговталося.")
     s, k, goal = D.yday.get("stress"), D.yday.get("steps"), D.yday.get("step_goal")
-    a = f"стрес тримався на {_stress_word(s)} рівні ({round(s)})" if s is not None else ""
+    a = f"стрес тримався на {level(s)} рівні ({round(s)})" if s is not None else ""
     done = bool(k and goal and k >= goal)
     b = "ціль кроків ти виконала" if done else f"кроків вийшло {num(k)}" if k else ""
     if a or b:
@@ -414,4 +413,4 @@ def advice(app: dict, days: list[dict], past: bool = False) -> dict:
     if D.t.get("recovery") is None or not D.slept:
         return {**out, "headline": "Чекаю на дані про ніч",
                 "summary": "Розбір зʼявиться, коли браслет передасть минулу ніч. Відкрий Garmin Connect на телефоні й дочекайся синхронізації."}
-    return {**out, "headline": _headline(D), "summary": _summary(D), "focus": _focus(D)}
+    return whole({**out, "headline": _headline(D), "summary": _summary(D), "focus": _focus(D)})

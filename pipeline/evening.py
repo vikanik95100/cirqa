@@ -1,27 +1,22 @@
 """Evening summary: how the day went and what to do before bed.
 
-Written once per day, by the first run after FROM o'clock that has data synced
-after SYNCED_AFTER. Kept (encrypted) in state/evening.enc as {date: text}, so
-earlier days show theirs too. All arithmetic is done here: the free model gets
-numbers wrong when it has to average or compare.
+Written by rules, like the morning analysis (advice.py): the AI called a day with
+5 765 steps "busy" and told her how she had felt. From FROM o'clock it is made
+again by every run, so it follows the newest numbers; earlier days get it from
+their full day.
 """
-import json
-import os
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import crypto
-from .ai import _call_claude, _call_groq, _clean
-from .model import strain
+from .advice import Day, avg3, level, num
+from .model import hm, plural, whole
 from .plan import clock
+from .verdict import CALM
 
 KYIV = ZoneInfo("Europe/Kyiv")
 FROM = 22  # she goes to bed about 2, so there is time left to act on it
 SYNCED_AFTER = 19
-KEEP = 30
 
-# The two tips are written here, not by the model: it kept inventing reasons for them
-# ("air the room to lower stress", "you slept too little" after a full night).
 IDEAS = [  # one per evening in turn
     ("Приглуши світло", "За годину до сну зроби світло слабшим: у напівтемряві тіло легше налаштовується на сон."),
     ("Теплий душ", "Прийми його за годину-півтори до сну: потім тіло охолоджується, і засинати легше."),
@@ -33,37 +28,6 @@ IDEAS = [  # one per evening in turn
     ("Книжка замість екрана", "Почитай або ввімкни спокійну музику: так легше перемкнутися з дня на сон."),
     ("Легка вечеря", "Не їж важкого за дві години до сну, щоб тілу було легше відпочивати."),
 ]
-V = 4  # bump when the prompt or facts change, so tonight's text is rewritten once
-
-SHORT = {  # only the words about the day; the tips come from tips()
-    "type": "object",
-    "properties": {
-        "headline": {"type": "string"},
-        "summary": {"type": "string"},
-    },
-    "required": ["headline", "summary"],
-    "additionalProperties": False,
-}
-
-SYSTEM = """Ти пишеш короткий вечірній підсумок дня для жінки, яка носить браслет Garmin. Вона не лікар і не спортсменка. \
-Пиши тільки українською (жодних російських чи англійських слів), просто й тепло, як розумна подруга. \
-Звертайся на «ти» в жіночому роді («ти пройшла», «ти спала»), ніколи на «ви».
-
-Що потрібно:
-- headline: одна фраза про те, яким був увесь день, а не вечір (до 50 символів).
-- summary: 2–3 короткі речення: що сьогодні вдалося і що забрало сили. Назви 2–3 найважливіші цифри, не всі підряд.
-
-Правила:
-- Усі числа й порівняння вже пораховані: бери їх дослівно, нічого не рахуй і не порівнюй сама.
-- Не давай порад і не згадуй, о котрій лягати: поради стоять окремо під текстом.
-- Мало кроків чи слабкий день — не привід соромити: скажи спокійно. Але якщо ціль не досягнута, не називай кроки досягненням.
-- Стрес і енергія вимірюються в балах від 0 до 100, не у відсотках. Це стрес тіла за пульсом, а не настрій.
-- Характер дня бери з поля «яким був день». Якщо в даних є тренування, обов'язково згадай його в summary; якщо немає, нічого про це не пиши.
-- Не став чисел у дужках: або впиши число в речення, або не згадуй його.
-- Не вигадуй причин і подій, яких немає в даних. Ніяких діагнозів, ліків і добавок. Без вигуків.
-
-Приклад гарного summary (стиль, не зміст; числа бери лише зі своїх даних): «День був неквапливий: 3100 кроків і 40 хвилин у русі. Стрес тримався на звичному рівні, 28 балів, а енергії на вечір лишилося 45 зі 100. Минулої ночі ти спала 8 годин 10 хвилин, цього вистачило.»
-Перед відповіддю перечитай кожне речення: воно має звучати так, як сказала б жива людина."""
 
 
 def tips(app: dict) -> list[dict]:
@@ -79,58 +43,68 @@ def tips(app: dict) -> list[dict]:
     return out
 
 
-def _hm(m) -> str:
-    return f"{int(m) // 60} г {int(m) % 60:02d} хв" if m >= 60 else f"{int(m)} хв"
+def _headline(steps, goal, stress, trained) -> str:
+    done, still = steps >= goal, steps < 0.4 * goal
+    if stress is not None and stress > 50:
+        return "Рухливий, але напружений день" if done else "Тихий день, але тіло напружене" if still else "Напружений день"
+    if trained:
+        return "Рухливий день із тренуванням" if done else "День із тренуванням"
+    return "Дуже рухливий день" if steps >= 1.5 * goal else "Рухливий день" if done else "Тихий день" if still else "Звичайний день"
 
 
-def _vs(v, base, tol=0.1) -> str:
-    return "майже як зазвичай" if abs(v - base) <= tol * base else "більше, ніж зазвичай" if v > base else "менше, ніж зазвичай"
+def _moved(D, steps, goal) -> str:
+    n, was = f"{num(steps)} {plural(round(steps), 'крок', 'кроки', 'кроків')}", D.day.get("active_min")
+    active = f" і була в русі {hm(was)}" if was else ""
+    if steps >= goal:
+        return f"Ти пройшла {n}, це {'значно ' if steps >= 1.5 * goal else ''}більше за ціль ({num(goal)}),{active}." if active else f"Ти пройшла {n}, це більше за ціль ({num(goal)})."
+    if steps >= 0.4 * goal:
+        return f"Ти пройшла {n} із {num(goal)}{active}."
+    return f"Руху було небагато: {n}."
 
 
-def facts(app: dict, days: list[dict]) -> dict:
-    day, before = days[-1], days[:-1][-7:]
+def _trained(acts) -> str:
+    real, calm = [a for a in acts if a.get("key") not in CALM], [a for a in acts if a.get("key") in CALM]
+    out = []
+    if len(real) == 1:
+        a = real[0]
+        kind = a["name"] if a["type"] == "Секундомір" and a.get("name") else a["type"]
+        out.append(f"Тренування: {kind.removesuffix(' тренування').lower()}, {hm(a['min'])}.")
+    elif real:
+        out.append(f"Тренувань було {len(real)}, разом {hm(sum(a['min'] for a in real))}.")
+    if calm:
+        out.append(f"Була й пауза на спокійне дихання, {hm(sum(a['min'] for a in calm))}.")
+    return " ".join(out)
 
-    def mean7(get):
-        v = [x for x in (get(d) for d in before) if x is not None]
-        return round(sum(v) / len(v)) if v else None
 
-    t, load = app["today"], strain(day) or 0
-    out = {"яким був день": "насичений, багато руху" if load >= 60 else "помірно активний" if load >= 35 else "спокійний, руху небагато"}
-    steps, goal, avg = day.get("steps"), t.get("step_goal"), mean7(lambda d: d.get("steps"))
-    if steps is not None:
-        out["кроки сьогодні"] = int(steps)
-        out["ціль кроків"] = f"{int(goal)}, " + ("досягнута" if steps >= goal else "не досягнута")
-        if avg:
-            out["кроки проти середнього за 7 днів"] = f"{_vs(steps, avg)} (зазвичай {avg})"
-    if day.get("active_min"):
-        out["активний час сьогодні"] = _hm(day["active_min"])
-    acts = [f"{a['type']}, {_hm(a['min'])}" for a in day.get("acts") or []]
-    if acts:
-        out["тренування сьогодні"] = acts
-    st, sa = day.get("stress"), mean7(lambda d: d.get("stress"))
-    if st is not None:
-        out["середній стрес сьогодні"] = int(st)
-        if sa:
-            out["стрес проти середнього за 7 днів"] = f"{_vs(st, sa, 0.15)} (зазвичай {sa})"
-    sm = day.get("stress_min") or {}
-    if sm:
-        out["час високого стресу"] = _hm(sm.get("high") or 0)
-    if day.get("bb_wake") and day.get("bb_now") is not None:
-        bb = int(day["bb_now"])
-        out["енергія вранці"] = int(day["bb_wake"])
-        out["енергія зараз"] = f"{bb}, " + ("майже вичерпана" if bb < 20 else "звичайна для вечора" if bb < 45 else "ще є запас")
-    s = day["sleep"]
-    if s.get("total"):
-        out["сон минулої ночі"] = f"{_hm(s['total'])}, оцінка {int(s['score'])}" if s.get("score") else _hm(s["total"])
-    need = ((app.get("sleep") or {}).get("x") or {}).get("need")
-    if s.get("total") and need:
-        out["сон проти потреби"] = "вистачило" if s["total"] >= need else f"бракувало {_hm(need - s['total'])}"
-    if t.get("recovery") is not None:
-        out["відновлення вранці"] = f"{t['recovery']} зі 100"
-    c = (app.get("extra") or {}).get("cycle") or {}
-    if c.get("day"):
-        out["цикл"] = f"день {c['day']}" + (f", {c['phase']}" if c.get("phase") else "")
-    return out
+def _stressed(D) -> str:
+    v = D.day.get("stress")
+    if v is None:
+        return ""
+    usual, high = avg3(d.get("stress") for d in D.week), (D.day.get("stress_min") or {}).get("high") or 0
+    vs = "" if usual is None else ", як і зазвичай" if abs(v - usual) < 5 else f", це {'вище' if v > usual else 'нижче'}, ніж зазвичай ({round(usual)})"
+    return f"Стрес тіла тримався на {level(v)} рівні ({round(v)}){vs}." + (f" Високий стрес тривав {hm(high)}." if v > 50 and high >= 60 else "")
+
+
+def _energy(D) -> str:
+    v = D.day.get("bb_now")
+    if v is None:
+        return ""
+    v = round(v)
+    if D.past:
+        return f"До ночі сили майже вичерпалися: лишилося {v} зі 100." if v < 15 else f"Наприкінці дня енергії лишалося {v} зі 100."
+    return (f"Сили майже вичерпалися: енергії лишилося {v} зі 100." if v < 15 else
+            f"Енергії на вечір лишилося {v} зі 100" + (", це ще добрий запас." if v >= 45 else "."))
+
+
+def review(app: dict, days: list[dict], past: bool = False) -> dict | None:
+    """Needs build_app() to have run on these days, and the sleep plan in app["plan"]."""
+    D = Day(app, days, past)
+    steps, goal, acts = D.day.get("steps"), D.day.get("step_goal") or D.t.get("step_goal"), D.day.get("acts") or []
+    if not steps or not goal:
+        return None
+    trained = any(a.get("key") not in CALM for a in acts)
+    parts = (_moved(D, steps, goal), _trained(acts), _stressed(D), _energy(D))
+    return whole({"headline": _headline(steps, goal, D.day.get("stress"), trained), "summary": " ".join(p for p in parts if p), "focus": tips(app)})
 
 
 def synced_at(app: dict):
@@ -140,45 +114,13 @@ def synced_at(app: dict):
         return None
 
 
-def load_evenings(state_dir) -> dict:
-    try:
-        return json.loads(crypto.open_(crypto.state_key(), (state_dir / "evening.enc").read_text()))
-    except Exception:
-        return {}
-
-
-def evening(app: dict, days: list[dict], state_dir, now: datetime) -> dict | None:
-    """Tonight's summary, {"wait": true} when the band has not synced yet, or None."""
-    saved, shown = load_evenings(state_dir), date.fromisoformat(app["date"])
-    old = saved.get(app["date"])
-    if old and old.get("v") == V:
-        return old
-    now = now.astimezone(KYIV)
-    tonight = (now.date() == shown and now.hour >= FROM) or (now.date() == shown + timedelta(days=1) and now.hour < 6)
-    if not tonight:
-        return old
+def evening(app: dict, days: list[dict], now: datetime) -> dict | None:
+    """Tonight's summary, {"wait": true} when the band has not synced yet, or None before the evening."""
+    shown, now = date.fromisoformat(app["date"]), now.astimezone(KYIV)
+    if not ((now.date() == shown and now.hour >= FROM) or (now.date() == shown + timedelta(days=1) and now.hour < 6)):
+        return None
     at = synced_at(app)
     if not at or at < datetime(shown.year, shown.month, shown.day, SYNCED_AFTER, tzinfo=KYIV):
-        return old or {"wait": True}
-    result = write(app, days)
-    if not result:
-        return old
-    result.update(at=at.strftime("%H:%M"), v=V)
-    saved[app["date"]] = result
-    saved = {k: saved[k] for k in sorted(saved)[-KEEP:]}
-    state_dir.mkdir(exist_ok=True)
-    (state_dir / "evening.enc").write_text(crypto.seal(crypto.state_key(), json.dumps(saved, ensure_ascii=False).encode()))
-    return result
-
-
-def write(app: dict, days: list[dict]) -> dict | None:
-    data = facts(app, days)
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        result, note = _call_claude(data, SYSTEM, SHORT)
-    elif os.environ.get("GROQ_API_KEY"):
-        result, note = _call_groq(data, SYSTEM, SHORT, effort="medium")  # "low" writes clumsy Ukrainian
-    else:
-        return None
-    print(f"Evening: {note}")
-    result = _clean(result) if result else None
-    return {"headline": result["headline"], "summary": result["summary"], "focus": tips(app), "by": result["by"]} if result else None
+        return {"wait": True}
+    text = review(app, days)
+    return text and {**text, "at": at.strftime("%H:%M")}

@@ -781,7 +781,7 @@ function eveningCard() {
     ${(E.focus || []).length ? `<div class="cap" style="margin-top:2px">Перед сном</div>
     <ol class="focus">${E.focus.map((f) => `<li><b>${esc(f.title)}</b><span>${esc(f.text)}</span></li>`).join("")}</ol>` : ""}
     ${eveNote()}
-    ${E.at ? `<p style="margin:0;font-size:12px;color:rgba(255,255,255,.7)">За даними на ${esc(E.at)}, від ${esc(E.by || "ШІ")}${E.noted ? NOTED : ""}</p>` : ""}
+    ${E.at ? `<p style="margin:0;font-size:12px;color:rgba(255,255,255,.7)">За даними на ${esc(E.at)}${E.noted ? NOTED : ""}</p>` : ""}
   </div>`;
 }
 
@@ -1488,7 +1488,7 @@ function weekBody(W, sheet) {
     ${marks.length ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.78)">Щоденник. ${esc(marks.join(", "))}.</p>` : ""}
     ${N.length ? `<div class="cap" style="margin-top:2px">Твої нотатки</div>${N.map(noteRow).join("")}` : ""}
     ${T && T.focus.length ? `<div class="cap" style="margin-top:2px">На наступний тиждень</div><div style="display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.5">${T.focus.map((f) => `<b style="font-weight:600">${esc(f.title)}</b><span style="color:rgba(29,33,48,.8)">${esc(f.text)}</span>`).join("")}</div>` : ""}
-    ${T ? `<p class="mut" style="margin:0;font-size:12px">Текст від ${esc(T.by || "ШІ")} за твоїми цифрами${T.noted ? NOTED : ""}</p>` : ""}`;
+    ${T && T.noted ? `<p class="mut" style="margin:0;font-size:12px">Враховано твої нотатки</p>` : ""}`;
 }
 const weekTitle = (W) => (mine("week:" + W.from, W.text) || {}).headline || "Твій тиждень у цифрах";
 // on the Today screen from Sunday evening until the end of Monday
