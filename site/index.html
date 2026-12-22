@@ -96,7 +96,7 @@ button.cd{padding:0;background:rgba(29,33,48,.05);color:var(--ink)}button.cd.gre
 [data-openday]{cursor:pointer}
 .eve{background:linear-gradient(160deg,#2B2850,#4B3F86 70%,#6A5AA8);color:#fff;border-color:rgba(255,255,255,.18)}.eve .cap{color:rgba(255,255,255,.8)}.eve .focus li:before{background:rgba(255,255,255,.2);color:#fff}.eve .focus span{color:rgba(255,255,255,.86)}
 details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;cursor:pointer}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary>svg{transition:transform .2s;flex-shrink:0;color:var(--mut)}details.fold[open]>summary>svg{transform:rotate(180deg)}
-.hc{border:1px solid rgba(29,33,48,.13);background:rgba(255,255,255,.7);border-radius:999px;min-height:44px;padding:0 15px;font-size:14px;font-weight:500;color:var(--ink)}.hc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.hc.add{border-style:dashed;background:transparent;color:var(--mut)}
+.hc{border:1px solid rgba(29,33,48,.13);background:rgba(255,255,255,.7);border-radius:999px;min-height:42px;padding:0 13px;font-size:14px;font-weight:500;color:var(--ink)}.hc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.hcs{display:flex;flex-wrap:wrap;gap:7px}.hc.add{border-style:dashed;background:transparent;color:var(--mut)}
 .tin{flex:1;min-width:0;height:48px;border-radius:16px;border:1px solid rgba(29,33,48,.15);padding:0 14px;font:16px Onest,system-ui,sans-serif;color:var(--ink);background:#fff}
 button.sub:disabled{cursor:default;color:inherit}
 .stp{width:44px;height:44px;border-radius:50%;border:1px solid rgba(29,33,48,.13);background:#fff;font-size:22px;font-weight:500;line-height:1;color:var(--ink)}.stp:disabled{opacity:.3}
@@ -728,7 +728,7 @@ const INFO = {
   load: { t: "Тренувальне навантаження", what: "Скільки навантаження тіло отримало за останні дні. Зелена зона — обсяг, до якого ти звикла: у ній форма зростає без перевантаження. Баланс за 4 тижні показує, яких тренувань вистачає, а яких бракує.", tips: ["Збільшуй навантаження поступово, приблизно на 10% на тиждень.", "Якщо число вище за зелену зону, додай день відпочинку.", "Легке кардіо — коли можеш говорити реченнями, інтенсивне — лише кількома словами."] },
   water: { t: "Вода", what: "Ціль рахує Garmin: базова норма плюс рідина, яку ти втратила з потом на тренуваннях. Випите рахується, лише якщо ти записуєш його в Garmin Connect.", tips: ["Почни ранок зі склянки води.", "Тримай пляшку на видноті.", "Після тренування випий стільки, скільки втратила з потом."] },
   weight: { t: "Вага", what: "Остання вага, записана в Garmin. ІМТ — це співвідношення ваги й зросту: 18,5–24,9 вважається звичайним діапазоном. Він не показує, скільки в тілі м’язів і жиру.", tips: ["Якщо стежиш за вагою, зважуйся в один і той самий час, краще зранку.", "Дивись на зміни за тижні, а не за дні: перед менструацією вага часто тимчасово росте.", "Актуальна вага робить точнішими калорії та ціль води."] },
-  habits: { t: "Звички", what: "Те, що ти відмічаєш у щоденнику, разом із відмітками з Garmin Connect («Спосіб життя»). Апка порівнює ночі після днів зі звичкою та без неї. Відмітки з щоденника зберігаються лише на цьому телефоні.", tips: ["Відмічай щовечора або наступного ранку, це займає 10 секунд.", "Якщо нічого не було, натисни «Нічого з цього»: такі дні потрібні для порівняння.", "Висновок зʼявиться у «Трендах», коли буде 5 днів зі звичкою і 5 без неї."] },
+  habits: { t: "Звички", what: "Те, що ти відмічаєш у щоденнику, разом із відмітками з Garmin Connect («Спосіб життя»). Апка порівнює ночі після днів зі звичкою та без неї, тож вечірні й нічні відмітки став на той день, після якого була ця ніч. Відмітки з щоденника зберігаються лише на цьому телефоні.", tips: ["Відмічай щовечора або наступного ранку, це займає 10 секунд.", "Якщо нічого не було, натисни «Нічого з цього»: такі дні потрібні для порівняння.", "Щоб змінити список, натисни «+ Додати ще».", "Висновок зʼявиться у «Трендах», коли буде 5 днів зі звичкою і 5 без неї."] },
   spo2: { t: "Кисень у крові", what: "Скільки кисню переносить кров. Зазвичай це 95–100%. Браслет вимірює орієнтовно, це не медичний прилад.", tips: ["Носи браслет щільно, але не туго.", "Якщо значення часто нижчі за 90% або важко дихати, звернися до лікаря."] },
   recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV, пульсу у спокої та сну, порівнюючи з твоєю нормою за останні тижні.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Важка вечеря перед сном помітно знижує відновлення наступного ранку."] },
   sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — за 9 годин до сну, екран — за годину.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
@@ -1113,7 +1113,7 @@ function cycleCard(cs) {
 
 function habitsCard() {
   const j = jLoad(), days = Array.from({ length: 7 }, (_, i) => jShift(jToday(), i - 6)), names = new Map(jList(j));
-  for (const d of days) for (const k of Object.keys(jGarmin(d))) if (k.startsWith("g:")) names.set(k, k.slice(2));
+  for (const d of days) for (const k of Object.keys(jGarmin(d))) names.set(k, jName(k));
   const h = { days, rows: [...names].map(([k, name]) => ({ name, v: days.map((d) => jVal(j, d, k)) })).filter((r) => r.v.includes(true)) };
   if (!h.rows.length) return "";
   const wd = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], cell = (v) => (v === true ? '<i class="hbt y" role="img" aria-label="так"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>' : v === false ? '<i class="hbt n" role="img" aria-label="ні"></i>' : '<i class="hbt" role="img" aria-label="не відмічено"></i>');
@@ -1135,37 +1135,56 @@ function viewBody() {
 
 /* ---------- habit journal: kept only on this phone, marks from Garmin Connect are added to it ---------- */
 const JKEY = "cirqa-journal", MIN_DAYS = 5;
-const HAB = [["caf", "Пізня кава"], ["alc", "Алкоголь"], ["late", "Пізня вечеря"], ["heavy", "Важка їжа"], ["stress", "Нервовий день"], ["screen", "Телефон у ліжку"],
-  ["sick", "Нездужання"], ["walk", "Прогулянка"], ["stretch", "Розтяжка"], ["breath", "Дихання, медитація"], ["shower", "Теплий душ"], ["read", "Книжка перед сном"]];
-const FROM_GARMIN = { "Пізня кава": "caf", "Алкоголь": "alc", "Пізня їжа": "late", "Важка їжа": "heavy", "Хвороба": "sick", "Медитація": "breath" };
+// [key, name, group, on from the start, Garmin's name if it differs]; the names from Garmin are translated in pipeline/extras.py
+const HGROUPS = [["food", "Їжа й напої"], ["care", "Для себе"], ["night", "Вечір і ніч"], ["state", "Самопочуття й обставини"], ["heal", "Процедури"], ["own", "Свої"]];
+const HAB = [["mcaf", "Кава зранку", "food"], ["caf", "Пізня кава", "food", 1], ["alc", "Алкоголь", "food", 1], ["good", "Здорова їжа", "food"], ["heavy", "Важка їжа", "food", 1], ["late", "Пізня вечеря", "food", 1, "Пізня їжа"], ["fast", "Голодування", "food", 0, "Інтервальне голодування"],
+  ["walk", "Прогулянка", "care", 1], ["stretch", "Розтяжка", "care", 1], ["breath", "Дихання, медитація", "care", 1, "Медитація"], ["cold", "Холодний душ", "care"], ["sauna", "Сауна", "care"], ["sun", "Сонячне світло", "care"], ["write", "Записи в щоденник", "care"],
+  ["shower", "Теплий душ", "night", 1], ["read", "Книжка перед сном", "night", 1], ["screen", "Телефон у ліжку", "night", 1, "Екрани перед сном"], ["shared", "Спільне ліжко", "night"], ["pet", "Тварина в спальні", "night"], ["sound", "Звуки для сну", "night"], ["plugs", "Беруші чи навушники", "night"], ["mask", "Маска для очей", "night"], ["humid", "Зволожувач повітря", "night"], ["nose", "Пластир для носа", "night"], ["cpap", "Апарат CPAP", "night"], ["over", "Задовгий сон", "night"],
+  ["stress", "Нервовий день", "state", 1], ["sick", "Нездужання", "state", 1, "Хвороба"], ["period", "День місячних", "state"], ["migr", "Мігрень", "state"], ["allerg", "Алергія", "state"], ["injury", "Травма", "state"], ["travel", "Подорож", "state"], ["alt", "Високо в горах", "state"], ["carer", "Догляд за близькими", "state"], ["infant", "Немовля вдома", "state"], ["feed", "Грудне годування", "state"],
+  ["mass", "Масаж", "heal"], ["physio", "Фізіотерапія", "heal"], ["acup", "Голковколювання", "heal"], ["chiro", "Хіропрактик", "heal"], ["press", "Компресійна терапія", "heal"], ["cups", "Масаж банками", "heal"], ["light", "Світлотерапія", "heal"]];
+const HBY = new Map(HAB.map((h) => [h[0], h])), FROM_GARMIN = Object.fromEntries(HAB.map((h) => [h[4] || h[1], h[0]]));
+const gKey = (n) => FROM_GARMIN[n] || "g:" + n, jAuto = (k) => k.startsWith("g:") && k.includes("тренування"); // Garmin marks workouts by itself
+const jName = (k) => (HBY.has(k) ? HBY.get(k)[1] : k.slice(2)), jGroup = (k) => (HBY.has(k) ? HBY.get(k)[2] : "own");
 let jBack = null; // which day the card on the Today screen shows: 0 today, 1 yesterday, null = choose
 
 function jLoad() {
-  try { const j = JSON.parse(localStorage.getItem(JKEY)); if (j && j.days) return { days: j.days, own: j.own || [] }; } catch (e) { /* start empty */ }
-  return { days: {}, own: [] };
+  try { const j = JSON.parse(localStorage.getItem(JKEY)); if (j && j.days) return { days: j.days, own: j.own || [], pick: j.pick || {} }; } catch (e) { /* start empty */ }
+  return { days: {}, own: [], pick: {} };
 }
 function jSave(j) {
-  try { localStorage.setItem(JKEY, JSON.stringify(j)); return true; } catch (e) { alert("Не вдалося зберегти: на телефоні бракує місця для апки."); return false; }
+  try { localStorage.setItem(JKEY, JSON.stringify({ days: j.days, own: j.own, pick: j.pick })); return true; } catch (e) { alert("Не вдалося зберегти: на телефоні бракує місця для апки."); return false; }
 }
-const jList = (j) => [...HAB, ...j.own.map((n) => ["o:" + n, n])];
+// marks switched on in Garmin Connect join the journal by themselves; what she picks in Cirqa comes first
+const jTracked = () => { const L = (live.body || {}).habits; return (Array.isArray(L) ? L : []).map(gKey).filter((k) => !jAuto(k)); };
+function jList(j) {
+  const own = new Set(j.own.map((n) => n.toLowerCase())), g = new Set(jTracked());
+  const on = (k, first) => (j.pick[k] != null ? j.pick[k] === 1 : !!first || g.has(k)) && !own.has(jName(k).toLowerCase());
+  return [...HAB.filter((h) => on(h[0], h[3])).map((h) => h[0]), ...[...g].filter((k) => !HBY.has(k) && on(k)), ...j.own.map((n) => "o:" + n)].map((k) => [k, jName(k)]);
+}
 // the evening lasts until 06:00, the same as on the Today screen
 function jToday() { const n = new Date(); if (n.getHours() < 6) n.setDate(n.getDate() - 1); return dIso(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }
 const jShift = (iso, k) => dIso(dUtc(iso) + k * DAY);
 function jGarmin(iso) {
   const g = ((live.body || {}).habit_log || {})[iso] || {};
-  return Object.fromEntries(Object.entries(g).map(([n, v]) => [FROM_GARMIN[n] || "g:" + n, v]));
+  return Object.fromEntries(Object.entries(g).map(([n, v]) => [gKey(n), v]));
 }
 const jFilled = (j, iso) => { const e = j.days[iso]; return !!e && Object.values(e).some((v) => v === 1); };
+// a mark added later says nothing about the days before its first "yes"
+function jSince(j, k) {
+  if (HBY.has(k) && HBY.get(k)[3]) return "";
+  const m = j.since || (j.since = {});
+  if (m[k] == null) m[k] = [...Object.keys(j.days).filter((d) => j.days[d][k] === 1), ...Object.keys((live.body || {}).habit_log || {}).filter((d) => jGarmin(d)[k])].sort()[0] || "9";
+  return m[k];
+}
 // true / false / null = not known for that day
 function jVal(j, iso, k) {
   const e = j.days[iso] || {};
   if (e[k] != null) return e[k] === 1;
   const g = jGarmin(iso)[k];
   if (g != null) return g;
-  if (!k.startsWith("g:")) return jFilled(j, iso) ? false : null;
-  // Garmin marks workouts by itself and only as "yes", so a finished day without the mark means there was none
-  const first = Object.keys((live.body || {}).habit_log || {}).sort()[0];
-  return /тренування$/.test(k) && first && iso >= first && iso < jToday() ? false : null;
+  if (iso < jSince(j, k)) return null;
+  // Garmin puts only "yes" on workouts, so a finished day without the mark means there was none
+  return (jAuto(k) ? iso < jToday() : jFilled(j, iso)) ? false : null;
 }
 
 const jEvening = () => { const h = new Date().getHours(); return !data.isPast && (h >= 18 || h < 6); };
@@ -1176,13 +1195,16 @@ function jDay() {
 }
 
 function journalCard() {
-  const j = jLoad(), iso = jDay(), none = (j.days[iso] || {})._ === 1;
+  const j = jLoad(), iso = jDay(), none = (j.days[iso] || {})._ === 1, shown = jList(j).map((x) => x[0]);
+  // a mark that is no longer in the list still shows on the day it was made
+  const keys = [...shown, ...Object.keys({ ...jGarmin(iso), ...j.days[iso] }).filter((k) => k !== "_" && !jAuto(k) && !shown.includes(k) && jVal(j, iso, k) === true)];
   const chip = (k, n, on) => `<button type="button" class="hc" data-habit="${esc(k)}" aria-pressed="${on}">${esc(n)}</button>`;
   return `<div class="glass card" id="journal" data-jday="${iso}" style="gap:14px">
     <div class="row"><div style="display:flex;align-items:center;gap:4px"><h2>Щоденник</h2>${infoBtn("habits")}</div>
       ${data.isPast ? `<span class="mut" style="font-size:12px">${dText(dUtc(iso))}</span>` : `<div class="seg mini" role="group" aria-label="День">${[[1, "Учора"], [0, "Сьогодні"]].map(([b, t]) => `<button type="button" data-jback="${b}" aria-pressed="${jBack === b}">${t}</button>`).join("")}</div>`}</div>
     <p class="mut" style="margin:0;font-size:14px;line-height:1.45">${data.isPast || jBack ? "Що було того дня та ввечері?" : "Що було сьогодні? Відмічай увечері або завтра зранку."}</p>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${jList(j).map(([k, n]) => chip(k, n, jVal(j, iso, k) === true)).join("")}${chip("_", "Нічого з цього", none)}<button type="button" class="hc add" data-own>+ Своя</button></div>
+    ${HGROUPS.map(([g, t]) => { const L = keys.filter((k) => jGroup(k) === g); return L.length ? `<div role="group" aria-label="${t}"><div class="mut" style="font-size:12px;font-weight:600;margin-bottom:8px">${t}</div><div class="hcs">${L.map((k) => chip(k, jName(k), jVal(j, iso, k) === true)).join("")}</div></div>` : ""; }).join("")}
+    <div class="hcs" style="border-top:1px solid var(--line);padding-top:14px">${chip("_", "Нічого з цього", none)}<button type="button" class="hc add" data-own>+ Додати ще</button></div>
   </div>`;
 }
 
@@ -1191,7 +1213,7 @@ function jToggle(k) {
   if (k === "_") {
     const on = e._ !== 1;
     for (const x of Object.keys(e)) delete e[x];
-    if (on) { e._ = 1; for (const [x, v] of Object.entries(jGarmin(iso))) if (v && !x.startsWith("g:")) e[x] = 0; }
+    if (on) { e._ = 1; for (const [x, v] of Object.entries(jGarmin(iso))) if (v && !jAuto(x)) e[x] = 0; }
   } else {
     e[k] = jVal(j, iso, k) === true ? 0 : 1;
     delete e._;
@@ -1208,7 +1230,12 @@ function jRedraw(k) {
 
 function openOwn() {
   const j = jLoad(), n = Object.keys(j.days).length;
-  document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Свої звички</h2>
+  const on = new Set(jList(j).map((x) => x[0])), own = new Set(j.own.map((x) => x.toLowerCase())), all = [...HAB.map((h) => h[0]), ...jTracked().filter((k) => !HBY.has(k))].filter((k) => !own.has(jName(k).toLowerCase()));
+  document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Що відмічати</h2>
+    <p style="margin:0;font-size:15px;line-height:1.5">Темні вже є у щоденнику. Торкнись, щоб додати чи прибрати. Те, що ти вмикаєш у Garmin Connect, зʼявляється тут саме.</p>
+    ${HGROUPS.map(([g, t]) => { const L = all.filter((k) => jGroup(k) === g); return L.length ? `<div role="group" aria-label="${t}"><div class="cap" style="margin-bottom:10px">${g === "own" ? "Свої з Garmin" : t}</div><div class="hcs">${L.map((k) => `<button type="button" class="hc" data-pickh="${esc(k)}" aria-pressed="${on.has(k)}">${esc(jName(k))}</button>`).join("")}</div></div>` : ""; }).join("")}
+    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">Тренування відмічати не треба: їх Garmin записує сам.</p>
+    <div class="cap">Своя звичка</div>
     <div style="display:flex;gap:8px"><input id="ownin" class="tin" maxlength="28" placeholder="Наприклад, магній" aria-label="Назва звички" autocomplete="off"><button type="button" class="btn" data-ownadd>Додати</button></div>
     ${j.own.length ? `<div class="list">${j.own.map((o) => `<div><span style="font-size:15px">${esc(o)}</span><button type="button" class="back" style="background:rgba(29,33,48,.07);color:var(--ink)" data-owndel="${esc(o)}">Прибрати</button></div>`).join("")}</div><p class="mut" style="margin:0;font-size:12px;line-height:1.45">Якщо прибрати звичку, а потім додати з тією самою назвою, старі відмітки повернуться.</p>` : ""}
     <div><div class="cap" style="margin-bottom:6px">Копія щоденника</div><p style="margin:0 0 12px;font-size:15px;line-height:1.5">Відмітки (${n} ${plur(n, "день", "дні", "днів")}) і нотатки з чату є лише на цьому телефоні. Якщо видалити апку, вони зникнуть, тож інколи зберігай копію у «Файли».</p>
@@ -1227,15 +1254,16 @@ async function jImport(file) {
   const j = jLoad(), days = {};
   for (const [d, e] of Object.entries(c.days)) if (/^\d{4}-\d\d-\d\d$/.test(d) && e && typeof e === "object") days[d] = Object.fromEntries(Object.entries(e).filter(([, v]) => v === 0 || v === 1));
   const own = (Array.isArray(c.own) ? c.own : []).filter((x) => typeof x === "string").map((x) => x.slice(0, 28));
+  const pick = Object.fromEntries(Object.entries(c.pick && typeof c.pick === "object" ? c.pick : {}).filter(([, v]) => v === 0 || v === 1));
   const have = notes(), more = (Array.isArray(c.notes) ? c.notes : []).filter((n) => goodNote(n) && !have.some((x) => x.id === n.id))
     .map((n) => ({ id: n.id.slice(0, 40), from: n.from, to: n.to, text: n.text.slice(0, 160), at: String(n.at || "") }));
-  if (jSave({ days: { ...days, ...j.days }, own: [...new Set([...j.own, ...own])] }) && (!more.length || store(NKEY, [...have, ...more].slice(0, 300)))) { openOwn(); render(); }
+  if (jSave({ days: { ...days, ...j.days }, own: [...new Set([...j.own, ...own])], pick: { ...pick, ...j.pick } }) && (!more.length || store(NKEY, [...have, ...more].slice(0, 300)))) { openOwn(); render(); }
 }
 
 // a habit marked on one day is compared with the night after it
 function habitEffects() {
   const j = jLoad(), nights = (live.nights || []).filter((n) => n.s != null), keys = new Map(jList(j));
-  for (const n of nights) for (const k of Object.keys(jGarmin(jShift(n.d, -1)))) if (k.startsWith("g:")) keys.set(k, k.slice(2));
+  for (const n of nights) for (const k of Object.keys(jGarmin(jShift(n.d, -1)))) if (jAuto(k)) keys.set(k, jName(k));
   const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
   const vr = (a, m) => a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1);
   return [...keys].map(([k, name]) => {
@@ -1637,8 +1665,16 @@ $info.addEventListener("click", (e) => {
   const pd = e.target.closest("[data-openday]"); if (pd) { $info.close(); openDay(pd.dataset.openday); return; }
   if (e.target.closest("[data-ownadd]")) {
     const n = document.getElementById("ownin").value.trim().replace(/\s+/g, " "), j = jLoad();
-    if (n && !jList(j).some((x) => x[1].toLowerCase() === n.toLowerCase())) { j.own.push(n); if (jSave(j)) jRedraw(); }
+    const same = HAB.find((h) => h[1].toLowerCase() === n.toLowerCase());
+    if (same) j.pick[same[0]] = 1; else if (n && !jList(j).some((x) => x[1].toLowerCase() === n.toLowerCase())) j.own.push(n);
+    if (n && jSave(j)) jRedraw();
     openOwn(); return;
+  }
+  const ph = e.target.closest("[data-pickh]"); if (ph) {
+    const j = jLoad(), k = ph.dataset.pickh, on = ph.getAttribute("aria-pressed") !== "true";
+    j.pick[k] = on ? 1 : 0;
+    if (jSave(j)) { ph.setAttribute("aria-pressed", on); jRedraw(); }
+    return;
   }
   const od = e.target.closest("[data-owndel]"); if (od) { const j = jLoad(); j.own = j.own.filter((x) => x !== od.dataset.owndel); if (jSave(j)) jRedraw(); openOwn(); return; }
   const ao = e.target.closest("[data-askon]"); if (ao) { saveAsk(ao); return; }

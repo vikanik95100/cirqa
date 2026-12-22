@@ -14,11 +14,24 @@ from .model import MONTHS_SHORT, fnum, g, num
 HEALTH = (("HRV", "HRV", "мс", "hrv"), ("HR", "Пульс уві сні", "уд/хв", "rhr"),
           ("RESPIRATION", "Дихання", "вд/хв", "resp"), ("SKIN_TEMP_C", "Температура шкіри", "°C", "temp"),
           ("SPO2", "Кисень у крові", "%", "spo2"))
-HABITS = {"Alcohol": "Алкоголь", "Caffeine": "Кофеїн", "Light Exercise": "Легке тренування",
-          "Moderate Exercise": "Помірне тренування", "Vigorous Exercise": "Інтенсивне тренування",
-          "Heavy Meals": "Важка їжа", "Late Meals": "Пізня їжа", "Intermittent Fasting": "Інтервальне голодування",
-          "Morning Caffeine": "Кава зранку", "Late Caffeine": "Пізня кава", "Illness": "Хвороба",
-          "Meditation": "Медитація", "Travel": "Подорож", "Healthy Meals": "Здорова їжа"}
+# every mark of Garmin's "Lifestyle logging"; site/index.html knows them by these Ukrainian names
+HABITS = {
+    "Alcohol": "Алкоголь", "Caffeine": "Кофеїн", "Morning Caffeine": "Кава зранку", "Late Caffeine": "Пізня кава",
+    "Healthy Meals": "Здорова їжа", "Heavy Meals": "Важка їжа", "Late Meals": "Пізня їжа", "Intermittent Fasting": "Інтервальне голодування",
+    "Light Exercise": "Легке тренування", "Moderate Exercise": "Помірне тренування", "Vigorous Exercise": "Інтенсивне тренування",
+    "Light Exercise Before Bed": "Легке тренування перед сном", "Moderate Exercise Before Bed": "Помірне тренування перед сном",
+    "Vigorous Exercise Before Bed": "Інтенсивне тренування перед сном",
+    "Cold Showers/Baths": "Холодний душ", "Journaling": "Записи в щоденник", "Sauna/Steam Room": "Сауна", "Stretching": "Розтяжка",
+    "Sunlight": "Сонячне світло", "Meditation": "Медитація",
+    "Acupuncture": "Голковколювання", "Chiropractor": "Хіропрактик", "Compression Therapy": "Компресійна терапія", "Cupping": "Масаж банками",
+    "Light Therapy": "Світлотерапія", "Massage Therapy": "Масаж", "Physical Therapy": "Фізіотерапія",
+    "CPAP Machine": "Апарат CPAP", "Ear Plugs/Headphones": "Беруші чи навушники", "Eye Mask": "Маска для очей",
+    "Humidifier Use": "Зволожувач повітря", "Nasal Strips": "Пластир для носа", "Oversleeping": "Задовгий сон", "Pet in Bedroom": "Тварина в спальні",
+    "Reading in Bed": "Книжка перед сном", "Screens Before Bed": "Екрани перед сном", "Shared Bed": "Спільне ліжко", "Sleep Sounds": "Звуки для сну",
+    "Allergy Symptoms": "Алергія", "Breastfeeding": "Грудне годування", "Caregiving": "Догляд за близькими", "High Altitude": "Високо в горах",
+    "Illness": "Хвороба", "Infant at Home": "Немовля вдома", "Injured": "Травма", "Migraines": "Мігрень", "Period Day": "День місячних",
+    "Travel": "Подорож", "Traveling/Vacation": "Подорож",
+}
 BALANCE_NOTE = {
     "AEROBIC_HIGH_SHORTAGE": "Бракує інтенсивного кардіо: додай швидку ходьбу вгору, біг або інтервали.",
     "AEROBIC_LOW_SHORTAGE": "Бракує легкого кардіо: додай спокійні довгі прогулянки.",
@@ -111,16 +124,9 @@ def habit_log(old, raws):
     return {d: log[d] for d in sorted(log)[-90:]}
 
 
-def p_habits(raws):
-    """Last 7 days as a grid. True = yes, False = no, None = not logged in Garmin Connect."""
-    days = sorted(raws)
-    names = {}
-    for d in days:
-        for r in (raws[d] or {}).get("dailyLogsReport") or []:
-            names.setdefault(r.get("name"), {})[d] = {"YES": True, "NO": False}.get(r.get("logStatus"))
-    if not names:
-        return None
-    return {"days": days, "rows": [{"name": HABITS.get(n, n), "v": [v.get(d) for d in days]} for n, v in names.items() if n]}
+def p_habits(raw):
+    """Names of the marks switched on in Garmin Connect today, so the journal shows the same ones."""
+    return [HABITS.get(r["name"], r["name"]) for r in (raw or {}).get("dailyLogsReport") or [] if r.get("name")] or None
 
 
 def p_water(raw):
@@ -199,7 +205,7 @@ def fetch_extras(api, state_dir, today=None) -> dict:
         "cycle": lambda: p_cycle(call("get_menstrual_calendar_data", iso(-31), iso(60))),
         "load": lambda: p_load(g(status(), "mostRecentTrainingStatus"), g(status(), "mostRecentTrainingLoadBalance")),
         "vo2": lambda: num(g(status(), "mostRecentVO2Max", "generic", "vo2MaxPreciseValue")),
-        "habits": lambda: p_habits({d: r for d, r in lifestyle().items() if d > iso(-7)}),
+        "habits": lambda: p_habits(lifestyle()[t]),
         "habit_log": lambda: habit_log(out.get("habit_log"), lifestyle()),
         "water": lambda: p_water(call("get_hydration_data", t)),
         "weight": lambda: p_weight(call("get_weigh_ins", iso(-180), t)),

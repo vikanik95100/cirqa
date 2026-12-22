@@ -169,7 +169,7 @@ def periods(rows: list[str]) -> str:
 
 def habits(marks: dict | None) -> str:
     """What she ticked in Garmin Connect that day. The marks made in Cirqa itself stay on the phone."""
-    return ", ".join(n for n, v in (marks or {}).items() if v and not n.endswith("тренування")) or "—"
+    return ", ".join(n for n, v in (marks or {}).items() if v and "тренування" not in n) or "—"
 
 
 def table(app: dict, days: list[dict]) -> str:
