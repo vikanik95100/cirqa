@@ -522,9 +522,9 @@ const SEA = { morning: ["Ранок", "-14%", "#687897"], day: ["День", "-9%
 const BGKEY = "cirqa-bg2", BGOLD = "cirqa-bg", VKEY = "cirqa-view";
 const seaNow = () => { const h = new Date().getHours(); return h >= 5 && h < 10 ? "morning" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 22 ? "evening" : "night"; };
 const seaPick = () => { const v = localStorage.getItem(VKEY); return SEA[v] || (v === "own" && localStorage.getItem(BGKEY)) ? v : "auto"; };
-const TABSEA = { sleep: "night", trends: "evening", move: "day", body: "morning" };
+// the photo is the same on every screen: it changes only with the hour or by her choice
 function paintSea() {
-  const p = seaPick(), k = tab !== "today" ? TABSEA[tab] : p === "auto" ? seaNow() : p, box = document.getElementById("sea");
+  const p = seaPick(), k = p === "auto" ? seaNow() : p, box = document.getElementById("sea");
   let im = box.querySelector(`[data-k="${k}"]`);
   const src = k === "own" ? localStorage.getItem(BGKEY) : `img/${k}.jpg`;
   if (!im) {
