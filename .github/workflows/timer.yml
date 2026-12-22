@@ -1,0 +1,44 @@
+name: Hourly timer
+
+# Replaces the Mac as the clock: GitHub's own schedule runs only a few times a
+# day. The job waits in the "timer" environment (Settings > Environments, wait
+# timer 50 minutes; waiting uses no machine), then starts the data update and
+# the next round of itself. If the chain ever breaks, the schedule restarts it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/timer.yml"]
+  schedule:
+    - cron: "41 * * * *"
+
+permissions:
+  actions: write
+
+concurrency:
+  group: cirqa-timer
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    environment: timer
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start the update and the next round
+        run: |
+          age() { echo $(( ($(date +%s) - $(date -d "$1" +%s)) / 60 )); }
+          waited=$(age "$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at)")
+          hour=$(TZ=Europe/Kyiv date +%-H)
+          last=$(gh api "repos/$GH_REPO/actions/workflows/update.yml/runs?per_page=1" --jq '.workflow_runs[0].created_at // empty')
+          since=$([ -n "$last" ] && age "$last" || echo 999)
+          echo "waited $waited min, Kyiv hour $hour, last update $since min ago"
+          if [ "$hour" -ge 3 ] && [ "$hour" -lt 9 ]; then echo "night, no update"
+          elif [ "$since" -lt 35 ]; then echo "fresh, no update"
+          else gh workflow run update.yml --ref main; fi
+          # Without the wait timer this would restart itself nonstop, so stop here instead.
+          if [ "$waited" -ge 20 ]; then gh workflow run timer.yml --ref main
+          else echo "::warning::The wait timer of the 'timer' environment is off, the chain stops"; fi
