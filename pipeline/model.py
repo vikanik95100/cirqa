@@ -335,24 +335,29 @@ def avg(xs):
     return mean(xs) if xs else None
 
 
-def recovery(day, prior):
-    """Own Oura/Whoop-style score from HRV, resting HR, sleep and Body Battery."""
+def recovery_parts(day, prior):
+    """(name, weight, score 0-100) of everything the recovery score is made of."""
     parts = []
     base_hrv = avg([d["hrv"] for d in prior[-28:]]) or day.get("hrv_week")
     if day.get("hrv") and base_hrv:
-        parts.append((0.35, clamp(60 + 40 * (day["hrv"] - base_hrv) / (0.2 * base_hrv))))
+        parts.append(("hrv", 0.35, clamp(60 + 40 * (day["hrv"] - base_hrv) / (0.2 * base_hrv))))
     base_rhr = avg([d["rhr"] for d in prior[-28:]])
     if day.get("rhr") and base_rhr:
-        parts.append((0.2, clamp(60 + 40 * (base_rhr - day["rhr"]) / (0.08 * base_rhr))))
+        parts.append(("rhr", 0.2, clamp(60 + 40 * (base_rhr - day["rhr"]) / (0.08 * base_rhr))))
     if day["sleep"].get("score"):
-        parts.append((0.3, day["sleep"]["score"]))
+        parts.append(("sleep", 0.3, day["sleep"]["score"]))
     bb = day.get("bb_wake") or day.get("bb_high")
     if bb:
-        parts.append((0.15, bb))
+        parts.append(("bb", 0.15, bb))
+    return parts
+
+
+def recovery(day, prior):
+    """Own Oura/Whoop-style score from HRV, resting HR, sleep and Body Battery."""
+    parts = recovery_parts(day, prior)
     if not parts:
         return day.get("readiness")
-    w = sum(p[0] for p in parts)
-    return round(sum(p[0] * p[1] for p in parts) / w)
+    return round(sum(w * s for _, w, s in parts) / sum(w for _, w, _ in parts))
 
 
 def worn(day) -> bool:

@@ -7,7 +7,9 @@ site/past.enc, which the app downloads only when an earlier day is opened.
 import copy
 from datetime import date
 
+from .advice import advice
 from .model import MONTHS_SHORT, build_app, strain, strain_word, worn
+from .plan import plan
 
 SHOW = 30
 
@@ -17,7 +19,7 @@ def day_index(days: list[dict]) -> list[dict]:
     return [{"d": d["date"], "r": d.get("recovery"), "s": d["sleep"].get("score")} for d in days[-SHOW:] if worn(d)]
 
 
-def past_views(days: list[dict], ai_past: dict, evenings: dict) -> dict:
+def past_views(days: list[dict], evenings: dict) -> dict:
     out = {}
     start = max(0, len(days) - SHOW)
     for i in range(start, len(days) - 1):  # the last day is the live one
@@ -27,6 +29,8 @@ def past_views(days: list[dict], ai_past: dict, evenings: dict) -> dict:
         day = sub[-1]
         a = build_app(sub, "")
         t, m, w = a["today"], a["more"], a["trends"]["7"]
+        a["plan"] = plan(a, sub)
+        text = advice(a, sub, past=True) if day["sleep"].get("total") and t.get("recovery") is not None else None
         t["strain"] = strain(day)  # that day's own load, not the day before it
         t["strain_word"] = strain_word(t["strain"])
         dd = date.fromisoformat(day["date"])
@@ -39,7 +43,7 @@ def past_views(days: list[dict], ai_past: dict, evenings: dict) -> dict:
         out[day["date"]] = {
             **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep")},
             "week": {k: w[k] for k in ("labels", "steps", "steps_avg", "sleep_avg", "rhr_avg", "stress_avg")},
-            "ai": ai_past.get(day["date"]),
+            "ai": text and {k: text[k] for k in ("headline", "summary", "focus")},
             "evening": evenings.get(day["date"]),
         }
     return out
