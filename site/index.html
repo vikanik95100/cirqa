@@ -5,135 +5,132 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#F6F2EC">
+<meta name="theme-color" content="#0A1019">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cirqa">
 <title>Cirqa</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@62.5,400&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F6F2EC;--ink:#1D2130;--mut:rgba(29,33,48,.66);--line:rgba(29,33,48,.07);--sage:#4FA884;--sage-d:#2F7D5E;--lav:#6F58C9;--lav-l:#B3A2F5;--apr:#C46F30;--sky:#3A7DC0;--peach:#F2B79E}
+:root{color-scheme:dark;--bg:#0A1019;--ink:#fff;--on:#fff;--ont:#14202F;--mut:rgba(255,255,255,.72);--line:rgba(255,255,255,.13);--fill:rgba(255,255,255,.08);--sage:#7FD1B0;--sage-d:#9BE0C5;--lav:#C3BBFF;--lav-l:#C3BBFF;--apr:#FFC9B0;--sky:#A9CBFF;--peach:#FFC9B0;--sheet:#141C29;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;--serif:"Noto Serif Display",Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 body{min-height:100dvh;overflow-x:hidden}
-button{font:inherit;color:inherit;cursor:pointer}
-.glow{position:fixed;pointer-events:none;border-radius:50%;z-index:0}
-main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 112px);display:flex;flex-direction:column;gap:14px}
-.glass{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid rgba(255,255,255,.95);box-shadow:0 1px 2px rgba(60,50,90,.04),0 14px 34px rgba(90,70,130,.09)}
-.num{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.02em;line-height:1}
-.cap{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#sea,#shade,#dim{position:fixed;left:0;right:0;top:0;height:100lvh;pointer-events:none;z-index:0;overflow:hidden}
+#sea img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s}#sea img.in.on{opacity:1}#sea [data-k=morning]{filter:brightness(.9) saturate(1.1)}#sea [data-k=day]{filter:brightness(.88) saturate(1.1)}#sea [data-k=evening]{filter:brightness(.95)}#sea [data-k=own]{filter:brightness(.8)}
+#shade{background:linear-gradient(rgba(10,20,40,.38),rgba(10,20,40,.28) 20%,rgba(10,20,40,.12) 32%,rgba(10,16,28,.3) 44%,rgba(10,16,26,.62) 66%,#0A1019 84%)}
+#dim{background:#0A1019;opacity:0}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 112px);display:flex;flex-direction:column;gap:12px}
+.glass{background:rgba(26,35,50,.62);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border:0}
+.gl{background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border:0}
+.num{font-weight:300;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums}
+.cap{font-size:14px;font-weight:600;color:var(--mut)}
 .mut{color:var(--mut)}
-h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-.03em}
-h2{margin:0;font-size:15px;font-weight:600}
-.card{border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.row{display:flex;justify-content:space-between;align-items:center}
-.pill{font-size:12px;font-weight:600;border-radius:999px;padding:5px 12px;align-self:flex-start}
-.chip{font-size:12px;font-weight:500;padding:6px 10px;border-radius:999px}
-.good{background:rgba(79,168,132,.14);color:var(--sage-d)}.sleep{background:rgba(130,108,220,.12);color:var(--lav)}.warn{background:rgba(224,162,58,.16);color:#8A5A12}
+h1{margin:6px 0 0;font:400 42px/1.08 var(--serif);font-stretch:62.5%;letter-spacing:-.015em;text-wrap:balance}
+h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.ser{font:400 28px/1.14 var(--serif);font-stretch:62.5%;letter-spacing:-.01em;text-wrap:balance}
+.top{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center}.top .gl{width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center}.top .gl:disabled{opacity:.35}.top b,.dt{font-size:16px;font-weight:600}.dt{border:0;background:transparent;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 6px}.top{text-shadow:0 0 3px rgba(10,16,28,.35),0 1px 12px rgba(10,16,28,.5)}
+.sc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px -16px 0;padding:0 16px}.sc::-webkit-scrollbar{display:none}
+.sc button{flex:0 0 78px;border:0;background:transparent;padding:3px 0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:rgba(255,255,255,.94);text-shadow:0 0 3px rgba(10,16,28,.45),0 1px 12px rgba(10,16,28,.6)}.sc i{width:68px;height:68px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-style:normal;transition:background .3s}.sc b{font-size:19px;font-weight:500;line-height:1.05;letter-spacing:-.03em}
+.sc [aria-pressed=true]{font-weight:600}.sc [aria-pressed=true] i{background:rgba(255,255,255,.93);color:var(--ont);text-shadow:none}
+.he{text-align:center;padding:clamp(110px,calc(100svh - 610px),262px) 0 28px}.he.first{padding-top:clamp(56px,calc(100svh - 714px),150px)}.he.head{padding-top:clamp(120px,calc(100svh - 560px),280px);text-shadow:0 1px 16px rgba(12,20,28,.4)}.he.head .seg{display:inline-flex;margin-top:18px;text-shadow:none}
+.arc{margin:0 6px}.arc svg{display:block;width:100%;overflow:visible}.arc text{font:14px var(--sans);fill:rgba(255,255,255,.88)}
+#pr{transition:stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1)}
+.cn{margin-top:-62px;text-shadow:0 0 3px rgba(12,20,28,.3),0 1px 18px rgba(12,20,28,.6)}.cn .lb{border:0;background:transparent;min-height:36px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:500;text-shadow:inherit}.cn .n{display:block;font-size:68px;font-weight:300;line-height:1.02;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.he p{color:rgba(255,255,255,.9);font-size:16px;line-height:1.45;margin:8px auto 0;max-width:320px;text-wrap:balance}
+.bt{margin-top:18px;min-height:44px;padding:0 22px;border-radius:22px;font-size:15px;font-weight:600}
+.sheet{display:flex;flex-direction:column;gap:12px}
+.card{border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trio{border-radius:26px;padding:18px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 18px}.trio div{display:flex;flex-direction:column;gap:3px}.trio span{font-size:14px;color:var(--mut)}.trio b{font-size:17px;font-weight:500;white-space:nowrap}
+.pill{font-size:13px;font-weight:600;border-radius:999px;padding:5px 12px;align-self:flex-start}
+.chip{font-size:13px;font-weight:500;padding:6px 11px;border-radius:999px}
+.good{background:rgba(127,209,176,.18);color:#B4EBD5}.sleep{background:rgba(195,187,255,.18);color:#D9D3FF}.warn{background:rgba(245,207,142,.18);color:#FFDFA8}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .bar{height:5px;border-radius:3px;background:var(--line)}.bar>i{display:block;height:5px;border-radius:3px}
 .list>div{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border-bottom:0}
 .val{display:flex;align-items:baseline;gap:8px}
-nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(400px,calc(100% - 24px));height:64px;border-radius:32px;padding:6px;display:flex;gap:4px;background:rgba(255,255,255,.82)}
-nav button{flex:1;border:0;border-radius:26px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--mut)}
-nav button[aria-current=page]{background:var(--ink);color:#fff;font-weight:600}
-.seg{display:flex;border-radius:999px;padding:4px}.seg button{border:0;border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600;background:transparent;color:rgba(29,33,48,.7)}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(420px,calc(100% - 28px));height:66px;border-radius:33px;padding:5px;display:flex}
+nav.glass{background:rgba(30,40,56,.74);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+nav button{flex:1;min-width:0;border:0;border-radius:28px;padding:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:500;color:var(--mut)}
+nav button[aria-current=page]{background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.seg{display:flex;border-radius:999px;padding:4px}.seg button{border:0;border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;font-weight:500;background:transparent;color:rgba(255,255,255,.82)}.seg button[aria-pressed=true]{background:var(--on);color:var(--ont);font-weight:600}
 .bars{display:flex;align-items:flex-end}.bars>i{flex:1;min-width:0;display:block}
-.hyp{position:relative;flex:1;min-width:0}.hyp>i{position:absolute;height:22px;border-radius:7px;display:block}
+.hyp{position:relative;flex:1;min-width:0}.hyp>i{position:absolute;height:18px;border-radius:6px;display:block}
 .lock{min-height:80dvh;justify-content:center}
-textarea{width:100%;min-height:84px;border-radius:16px;border:1px solid rgba(29,33,48,.15);padding:12px;font:14px/1.4 ui-monospace,monospace;background:#fff;color:var(--ink)}
-.btn{border:0;border-radius:999px;min-height:48px;padding:0 20px;background:var(--ink);color:#fff;font-weight:600;font-size:15px}
-.icon-btn{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;border:0}
+textarea{width:100%;min-height:84px;border-radius:16px;border:1px solid rgba(255,255,255,.18);padding:12px;font:14px/1.4 ui-monospace,monospace;background:var(--fill);color:var(--ink)}
+.btn{border:0;border-radius:999px;min-height:48px;padding:0 20px;background:var(--on);color:var(--ont);font-weight:600;font-size:15px}
 .spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-#toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);width:min(400px,calc(100% - 24px));padding:14px 16px;border-radius:20px;background:#1D2130;color:#fff;font-size:14px;line-height:1.45;box-shadow:0 12px 40px rgba(30,20,60,.3)}
-#toast button{display:block;width:100%;margin-top:12px;min-height:44px;border:0;border-radius:999px;background:#fff;color:#1D2130;font-weight:600;font-size:14px}
-.link{border:0;background:transparent;color:rgba(29,33,48,.75);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 12px;align-self:center}
-.hero{position:relative;margin:calc(-1*(env(safe-area-inset-top) + 18px)) -18px 0;min-height:620px;height:76dvh;color:#fff;overflow:hidden;display:flex;flex-direction:column}
-.hero .bg{position:absolute;inset:0}.hero .bg svg,.hero .bg img{width:100%;height:100%;object-fit:cover;display:block}
-.hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,16,30,.42) 0%,rgba(14,16,30,.06) 32%,rgba(14,16,30,.10) 55%,rgba(14,16,30,.48) 100%)}
-.hero-in{position:relative;flex:1;display:flex;flex-direction:column;gap:18px;padding:calc(env(safe-area-inset-top) + 16px) 18px 56px}
-.hb{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;display:flex;align-items:center;justify-content:center}
-.scores{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 14px}.scores::-webkit-scrollbar{display:none}
-.score{flex:0 0 auto;min-width:68px;min-height:44px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 8px;border-radius:18px;text-shadow:0 1px 8px rgba(0,0,0,.3)}
-.score b{font-size:21px;font-weight:500;letter-spacing:-.01em}.score span{font-size:11px;opacity:.92}
-.score[aria-pressed=true]{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.gauge{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;text-align:center}
-.sheet{position:relative;margin:-42px -18px 0;padding:22px 18px 0;background:var(--bg);border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:14px}
-dialog{border:0;border-radius:24px;padding:20px;max-width:320px;width:calc(100% - 48px);background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(30,20,60,.25)}dialog::backdrop{background:rgba(20,20,40,.35)}
-.btn2{border:0;border-radius:999px;min-height:46px;width:100%;font-weight:600;font-size:15px;background:rgba(29,33,48,.06);color:var(--ink)}
+#toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);width:min(400px,calc(100% - 24px));padding:14px 16px;border-radius:20px;background:#26334A;color:#fff;font-size:15px;line-height:1.45;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#toast button{display:block;width:100%;margin-top:12px;min-height:44px;border:0;border-radius:999px;background:#fff;color:var(--ont);font-weight:600;font-size:15px}
+.link{border:0;background:transparent;color:rgba(255,255,255,.8);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 12px;align-self:center}
+dialog{border:0;border-radius:24px;padding:20px;max-width:320px;width:calc(100% - 48px);background:var(--sheet);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}dialog::backdrop{background:rgba(5,9,16,.6)}
+.btn2{border:0;border-radius:999px;min-height:46px;width:100%;font-weight:600;font-size:15px;background:rgba(255,255,255,.11);color:var(--ink)}
 [hidden]{display:none!important}
-.ib{border:0;background:transparent;color:var(--mut);width:32px;height:32px;margin:-6px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
-.seg.mini{padding:2px;background:rgba(29,33,48,.05)}.seg.mini button{min-height:30px;padding:0 10px;font-size:12px}
-.mix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:13px}.mix>div{display:flex;justify-content:space-between;color:rgba(29,33,48,.78)}.mix b{color:var(--ink);font-weight:600}
-.focus{margin:0;padding:0;list-style:none;counter-reset:f;display:flex;flex-direction:column;gap:12px}.focus li{counter-increment:f;display:grid;grid-template-columns:26px 1fr;gap:2px 10px;font-size:15px;line-height:1.45}.focus li:before{content:counter(f);grid-row:span 2;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}.focus b{font-weight:600}.focus span{color:rgba(29,33,48,.78)}
-.tile{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;border:1px solid rgba(255,255,255,.95);color:var(--ink)}
-.tl{font-size:13px;font-weight:600;color:rgba(29,33,48,.7)}
-.sub{border:0;border-radius:18px;background:rgba(29,33,48,.04);padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;justify-content:space-between;align-items:flex-start}.sub.row{align-items:center}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats>div{background:rgba(29,33,48,.04);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.stats span{font-size:12px;color:var(--mut)}.stats b{font-size:17px;font-weight:600}.stats small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
-.zone{display:flex;align-items:center;gap:10px;font-size:13px;padding:4px 0}.zone>span{width:56px;color:var(--mut)}.zone>b{width:64px;text-align:right;font-weight:600}
-.acti{width:40px;height:40px;border-radius:14px;background:rgba(58,125,192,.1);color:var(--sky);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ib{border:0;background:transparent;color:var(--mut);width:32px;height:32px;margin:-6px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.seg.mini{padding:3px;background:var(--fill)}.seg.mini button{min-height:34px;padding:0 11px;font-size:13px}
+.mix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:14px}.mix>div{display:flex;justify-content:space-between;color:rgba(255,255,255,.82)}.mix b{color:var(--ink);font-weight:600}
+.focus{margin:0;padding:0;list-style:none;counter-reset:f;display:flex;flex-direction:column;gap:14px}.focus li{counter-increment:f;display:grid;grid-template-columns:26px 1fr;gap:2px 10px;font-size:16px;line-height:1.45}.focus li:before{content:counter(f);grid-row:span 2;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}.focus b{font-weight:600}.focus span{color:rgba(255,255,255,.84)}
+.tile{border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:7px;text-align:left;color:var(--ink)}
+.tl{font-size:14px;font-weight:500;color:rgba(255,255,255,.78)}
+.sub{border:0;border-radius:18px;background:var(--fill);padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;justify-content:space-between;align-items:flex-start}.sub.row{align-items:center}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats>div{background:var(--fill);border-radius:16px;padding:11px 13px;display:flex;flex-direction:column;gap:3px}.stats span{font-size:13px;color:var(--mut)}.stats b{font-size:18px;font-weight:500}.stats small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.zone{display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0}.zone>span{width:56px;color:var(--mut)}.zone>b{width:64px;text-align:right;font-weight:600}
+.acti{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .list>.actrow{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;display:flex;align-items:center;gap:12px;padding:12px 0;justify-content:flex-start}.list>.actrow:last-child{border-bottom:0}
-.lk{font-size:14px;color:rgba(29,33,48,.75)}.list b{font-size:15px;font-weight:600}
-dialog.info{margin:auto auto 0;max-width:480px;width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 20px)}
+.lk{font-size:15px;color:rgba(255,255,255,.8)}.list b{font-size:16px;font-weight:500}
+dialog.info{margin:auto auto 0;max-width:480px;width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:24px 20px calc(env(safe-area-inset-bottom) + 20px)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;justify-items:center}
-.cd{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;border:1.5px solid transparent}
-.cd.p{background:#C24B63;color:#fff;font-weight:600}.cd.pf{border:1.5px dashed #C24B63;color:#A23A50}.cd.f{background:rgba(130,108,220,.16);color:#5B45B0}.cd.now{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink);font-weight:700}
+.cd{width:37px;height:37px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;border:1.5px solid transparent}
+.cd.p{background:#FF9DB4;color:#3A0F1C;font-weight:600}.cd.pf{border:1.5px dashed #FF9DB4;color:#FFC4D2}.cd.f{background:rgba(195,187,255,.26);color:#E4DFFF}.cd.now{box-shadow:0 0 0 2px #1B2535,0 0 0 4px #fff;font-weight:700}
 .lg{display:inline-flex;align-items:center;gap:6px}.lg .cd{width:14px;height:14px}
 .hab{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,26px);gap:10px 4px;align-items:center;justify-items:center}.hab .lk{justify-self:start}
-.hbt{width:20px;height:20px;border-radius:50%;border:1.5px dashed rgba(29,33,48,.22);display:inline-flex;align-items:center;justify-content:center}.hbt.y{background:#3C8A6B;border:0}.hbt.n{background:rgba(29,33,48,.16);border:0}.lg .hbt{width:16px;height:16px}
-.rng{position:relative;height:14px;border-radius:7px;background:var(--line)}.rng>i{position:absolute;top:0;bottom:0;border-radius:7px;background:rgba(79,168,132,.35)}.rng>b{position:absolute;top:-3px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:var(--ink)}
-.rng.thin{height:10px}.rng.thin>u{position:absolute;left:0;top:3px;height:4px;border-radius:2px;background:var(--ink)}
+.hbt{width:20px;height:20px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.32);display:inline-flex;align-items:center;justify-content:center}.hbt.y{background:#fff;border:0}.hbt.y svg path{stroke:#14202F}.hbt.n{background:rgba(255,255,255,.2);border:0}.lg .hbt{width:16px;height:16px}
+.rng{position:relative;height:14px;border-radius:7px;background:var(--line)}.rng>i{position:absolute;top:0;bottom:0;border-radius:7px;background:rgba(127,209,176,.5)}.rng>b{position:absolute;top:-3px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:#fff}
+.rng.thin{height:10px}.rng.thin>u{position:absolute;left:0;top:3px;height:4px;border-radius:2px;background:#fff}
 .ib:disabled{opacity:.25}
-.dnav{display:inline-flex;align-items:center;margin-left:-10px;color:var(--mut)}.dnav button{border:0;background:transparent;color:inherit;height:40px;min-width:36px;padding:0;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-shadow:inherit}.dnav button:disabled{opacity:.3}
-.hero .dnav{color:#fff}
-.back{border:0;border-radius:999px;min-height:40px;padding:0 14px;font-size:13px;font-weight:600;background:var(--ink);color:#fff;white-space:nowrap}.hero .back{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-span.cd.green{background:#BFE8D5}span.cd.yellow{background:#F8E2B0}span.cd.red{background:#F6C4C2}button.cd{padding:0;background:rgba(29,33,48,.05);color:var(--ink)}button.cd.green{background:#BFE8D5}button.cd.yellow{background:#F8E2B0}button.cd.red{background:#F6C4C2}.lg .cd.green{background:#BFE8D5}.lg .cd.yellow{background:#F8E2B0}.lg .cd.red{background:#F6C4C2}
+.back{border:0;border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;font-weight:600;background:var(--on);color:var(--ont);white-space:nowrap}
+button.cd{padding:0;background:var(--fill);color:#fff}.cd.green,button.cd.green{background:rgba(255,255,255,.93);color:var(--ont)}.cd.yellow,button.cd.yellow{background:rgba(147,169,208,.55);color:#fff}.cd.red,button.cd.red{background:rgba(255,201,176,.2);border-color:#FFC9B0;color:#FFE1D4}
 [data-openday]{cursor:pointer}
-.eve{background:linear-gradient(160deg,#2B2850,#4B3F86 70%,#6A5AA8);color:#fff;border-color:rgba(255,255,255,.18)}.eve .cap{color:rgba(255,255,255,.8)}.eve .focus li:before{background:rgba(255,255,255,.2);color:#fff}.eve .focus span{color:rgba(255,255,255,.86)}
+.eve{background:rgba(44,44,84,.72)}.eve .cap{color:rgba(255,255,255,.82)}
 details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;cursor:pointer}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary>svg{transition:transform .2s;flex-shrink:0;color:var(--mut)}details.fold[open]>summary>svg{transform:rotate(180deg)}
-.hc{border:1px solid rgba(29,33,48,.13);background:rgba(255,255,255,.7);border-radius:999px;min-height:42px;padding:0 13px;font-size:14px;font-weight:500;color:var(--ink)}.hc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.hcs{display:flex;flex-wrap:wrap;gap:7px}.hc.add{border-style:dashed;background:transparent;color:var(--mut)}
-.tin{flex:1;min-width:0;height:48px;border-radius:16px;border:1px solid rgba(29,33,48,.15);padding:0 14px;font:16px Onest,system-ui,sans-serif;color:var(--ink);background:#fff}
+.hc{border:1px solid transparent;background:rgba(255,255,255,.11);border-radius:999px;min-height:44px;padding:0 15px;font-size:15px;font-weight:400;color:var(--ink)}.hc[aria-pressed=true]{background:var(--on);color:var(--ont);font-weight:500}.hcs{display:flex;flex-wrap:wrap;gap:8px}.hc.add{border:1px dashed rgba(255,255,255,.34);background:transparent;color:rgba(255,255,255,.82)}
+.tin{flex:1;min-width:0;height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.2);padding:0 14px;font:16px var(--sans);color:var(--ink);background:var(--fill)}::placeholder{color:rgba(255,255,255,.6)}
 button.sub:disabled{cursor:default;color:inherit}
-.stp{width:44px;height:44px;border-radius:50%;border:1px solid rgba(29,33,48,.13);background:#fff;font-size:22px;font-weight:500;line-height:1;color:var(--ink)}.stp:disabled{opacity:.3}
-.lnk{border:0;background:transparent;min-height:32px;padding:0;font-size:13px;font-weight:600;color:var(--lav)}
+.stp{width:44px;height:44px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.14);font-size:22px;font-weight:400;line-height:1;color:var(--ink)}.stp:disabled{opacity:.3}
+.lnk{border:0;background:transparent;min-height:32px;padding:0;font-size:14px;font-weight:500;color:var(--lav)}
+.vw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.vw button{border:0;background:transparent;padding:0;font-size:14px;color:var(--mut)}.vw img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;margin-bottom:7px;opacity:.82}.vw [aria-pressed=true]{color:#fff;font-weight:600}.vw [aria-pressed=true] img{opacity:1;box-shadow:0 0 0 2px #fff}
 #infobody{display:flex;flex-direction:column;gap:18px}
-dialog.chat{margin:auto auto 0;max-width:480px;width:100%;height:92dvh;max-height:none;padding:0;border-radius:28px 28px 0 0;overflow:hidden;background:var(--bg)}dialog.chat[open]{display:flex;flex-direction:column}
+dialog.chat{margin:auto auto 0;max-width:480px;width:100%;height:92dvh;max-height:none;padding:0;border-radius:28px 28px 0 0;overflow:hidden;background:var(--sheet)}dialog.chat[open]{display:flex;flex-direction:column}
 .chat-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 12px 10px 20px;border-bottom:1px solid var(--line)}
 .msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 8px;display:flex;flex-direction:column;gap:10px}.msgs>:first-child{margin-top:auto}
-.msg{max-width:86%;padding:11px 15px;border-radius:20px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}.msg.ai{align-self:flex-start;background:#fff;border-bottom-left-radius:6px}
-.memo{align-self:flex-start;max-width:86%;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 14px;border-radius:16px;background:rgba(79,168,132,.14);color:#245F48;font-size:13px;line-height:1.4}
-.memo button{border:0;background:transparent;min-height:44px;padding:0 10px;font-size:13px;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;flex-shrink:0}
+.msg{max-width:86%;padding:11px 15px;border-radius:20px;font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--on);color:var(--ont);border-bottom-right-radius:6px}.msg.ai{align-self:flex-start;background:rgba(255,255,255,.1);border-bottom-left-radius:6px}
+.memo{align-self:flex-start;max-width:86%;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 14px;border-radius:16px;background:rgba(127,209,176,.16);color:#C5F0DF;font-size:14px;line-height:1.4}
+.memo button{border:0;background:transparent;min-height:44px;padding:0 10px;font-size:14px;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;flex-shrink:0}
 .dots{display:inline-flex;gap:5px;padding:5px 0}.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:dt 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dt{0%,60%,100%{opacity:.25}30%{opacity:1}}
-.cform{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line);background:var(--bg)}
-.cform textarea{flex:1;min-width:0;min-height:48px;height:48px;max-height:132px;border-radius:24px;padding:12px 16px;font:16px/1.4 Onest,system-ui,sans-serif;resize:none}
-.cform button{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}.cform button:disabled{opacity:.35}
-.askin{border:1px solid rgba(29,33,48,.15);background:#fff;border-radius:999px;min-height:48px;padding:0 18px;text-align:left;font-size:15px;color:var(--mut);width:100%}
+.cform{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line);background:var(--sheet)}
+.cform textarea{flex:1;min-width:0;min-height:48px;height:48px;max-height:132px;border-radius:24px;padding:12px 16px;font:16px/1.4 var(--sans);resize:none}
+.cform button{width:48px;height:48px;border-radius:50%;border:0;padding:0;background:var(--on);color:var(--ont);display:flex;align-items:center;justify-content:center;flex-shrink:0}.cform button:disabled{opacity:.35}
+.askin{border:0;background:rgba(255,255,255,.11);border-radius:999px;min-height:48px;padding:0 18px;text-align:left;font-size:16px;color:var(--mut);width:100%}
+@media(max-width:350px){.cn .n{font-size:58px}h1{font-size:36px}nav button{font-size:12px}.card{padding:18px 16px}.stats>div{padding:11px 9px}.stats span{font-size:12px;letter-spacing:-.03em}.list>.actrow{gap:7px;letter-spacing:-.03em}.list>.actrow span span{font-size:12px!important}.cd{width:33px;height:33px}.hab{grid-template-columns:minmax(0,1fr) repeat(7,22px)}#app .actrow b{overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="glow" id="g1" style="left:-80px;top:-60px;width:550px;height:520px"></div>
-<div class="glow" style="right:-180px;top:-140px;width:480px;height:460px;background:radial-gradient(closest-side,rgba(255,208,186,.75),rgba(246,242,236,0))"></div>
-<div class="glow" style="right:-160px;top:520px;width:420px;height:420px;background:radial-gradient(closest-side,rgba(208,194,255,.6),rgba(246,242,236,0))"></div>
+<div id="sea" aria-hidden="true"></div><div id="shade" aria-hidden="true"></div><div id="dim" aria-hidden="true"></div>
 
 <main id="app" aria-live="polite"></main>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="bgfile" accept="image/*" hidden>
 <input type="file" id="jfile" accept=".json,application/json" hidden>
-<dialog id="bgdlg" aria-labelledby="bgdlgt">
-  <h2 id="bgdlgt" style="font-size:17px;margin:0 0 6px">Фон головного екрана</h2>
-  <p class="mut" style="margin:0 0 14px;font-size:14px;line-height:1.45">Фото зберігається лише на цьому телефоні.</p>
-  <div style="display:flex;flex-direction:column;gap:8px">
-    <button class="btn" type="button" id="bgnew">Обрати фото</button>
-    <button class="btn2" type="button" id="bgreset">Мальований пейзаж</button>
-    <button class="btn2" type="button" id="bgcancel">Скасувати</button>
-  </div>
-</dialog>
 <dialog id="info" class="info" aria-label="Розшифровка">
   <div id="infobody" tabindex="-1" autofocus style="outline:0"></div>
   <button class="btn2" type="button" id="infoclose" style="margin-top:18px">Закрити</button>
@@ -143,10 +140,9 @@ dialog.chat{margin:auto auto 0;max-width:480px;width:100%;height:92dvh;max-heigh
   <div id="msgs" class="msgs" role="log" aria-live="polite"></div>
   <form id="cform" class="cform"><textarea id="cin" rows="1" maxlength="1500" enterkeyhint="send" aria-label="Повідомлення"></textarea><button type="submit" id="csend" aria-label="Надіслати"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></form>
 </dialog>
-<script src="scene.js"></script>
 
 <nav class="glass" id="nav" hidden aria-label="Розділи">
-  <button data-tab="today" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>Сьогодні</button>
+  <button data-tab="today" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>Сьогодні</button>
   <button data-tab="sleep"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Сон</button>
   <button data-tab="trends"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M6 15l4-5 3 3 5-7"/></svg>Тренди</button>
   <button data-tab="move"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v4M9 12l2-4 4 1 2 3M11 8l-2 5"/></svg>Рух</button>
@@ -158,12 +154,12 @@ dialog.chat{margin:auto auto 0;max-width:480px;width:100%;height:92dvh;max-heigh
 const $app = document.getElementById("app"), $nav = document.getElementById("nav");
 const KEY = "cirqa-k";
 const BAND = {
-  green: { a: "#4FA884", b: "#B9E8D3", glow: "rgba(170,228,204,.8)", label: "Добре відновилася", text: "Тіло готове до навантаження. Можна тренуватися у звичному або інтенсивнішому темпі." },
-  yellow: { a: "#E0A23A", b: "#F7DDA4", glow: "rgba(255,214,150,.75)", label: "Помірно", text: "Відновлення неповне. Краще помірне тренування й раніше лягти спати." },
-  red: { a: "#E06A62", b: "#F6C1BD", glow: "rgba(255,180,178,.75)", label: "Потрібен відпочинок", text: "Організм ще не відпочив. Сьогодні краще прогулянка, розтяжка й більше сну." },
+  green: { a: "#7FD1B0", b: "#B9E8D3", glow: "rgba(170,228,204,.8)", label: "Добре відновилася", text: "Тіло готове до навантаження. Можна тренуватися у звичному або інтенсивнішому темпі." },
+  yellow: { a: "#F2C46D", b: "#F7DDA4", glow: "rgba(255,214,150,.75)", label: "Помірно", text: "Відновлення неповне. Краще помірне тренування й раніше лягти спати." },
+  red: { a: "#FF8F86", b: "#F6C1BD", glow: "rgba(255,180,178,.75)", label: "Потрібен відпочинок", text: "Організм ще не відпочив. Сьогодні краще прогулянка, розтяжка й більше сну." },
   none: { a: "#B8BAC2", b: "#E4E5EA", glow: "rgba(220,220,230,.6)", label: "Немає даних", text: "Браслет ще не передав дані за ніч. Відкрий Garmin Connect на телефоні, щоб синхронізувати." }
 };
-const STAGE = { W: ["#F2B79E", 2], R: ["#7DB8EE", 30], L: ["#A897FF", 58], D: ["#6B4EE6", 86] };
+const STAGE = { W: ["#FFC9B0", 2], R: ["#B9C9FF", 30], L: ["#7F92D6", 58], D: ["#FFFFFF", 86] };
 let data = null, tab = "today", range = "7";
 // live = the newest data; day = an earlier date that is open now (null = today); pastData = its screens
 let live = null, day = null, pastData = null, past = null, pastFor = "";
@@ -299,7 +295,7 @@ function openAsk(form) {
         <li><b>Встав його сюди</b><span>Апка одразу перевірить, чи він працює.</span></li>
       </ol>
       <input id="ghin" class="tin" style="flex:none" type="password" placeholder="github_pat_…" aria-label="Ключ GitHub" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p id="gherr" role="alert" style="margin:0;color:#A3402F;font-weight:600;font-size:14px;line-height:1.45" hidden></p>
+      <p id="gherr" role="alert" style="margin:0;color:#FFB0A0;font-weight:600;font-size:14px;line-height:1.45" hidden></p>
       <button type="button" class="btn" data-askon>Зберегти й перевірити</button>`);
   openSheet();
 }
@@ -328,7 +324,7 @@ function renderLock(msg) {
       <span class="cap">Cirqa</span>
       <h1>Апка зачинена</h1>
       <p class="mut" style="margin:0;line-height:1.5">Твої дані зашифровані. Відкрий своє приватне посилання з Mac на цьому телефоні або встав сюди ключ (усе, що після <b>#k=</b>).</p>
-      ${msg ? `<p style="margin:0;color:#A3402F;font-weight:600">${esc(msg)}</p>` : ""}
+      ${msg ? `<p style="margin:0;color:#FFB0A0;font-weight:600">${esc(msg)}</p>` : ""}
       <label for="kin" class="mut" style="font-size:13px">Ключ</label>
       <textarea id="kin" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
       <button class="btn" id="kgo" type="button">Відкрити</button>
@@ -343,14 +339,10 @@ function renderError() {
   $app.innerHTML = `<div class="glass card"><h1>Немає звʼязку</h1><p class="mut" style="margin:0">Не вдалося завантажити дані. Перевір інтернет і спробуй ще раз.</p><button class="btn" type="button" onclick="load(true)">Спробувати ще</button></div>`;
 }
 
-function header(capText, title, withSync) {
-  return `<div class="row" style="padding:0 4px">
-    <div style="display:flex;flex-direction:column;gap:4px"><span class="cap">${esc(capText)}</span><h1>${esc(title)}</h1></div>
-    ${withSync ? `<button class="glass icon-btn" id="sync" type="button" aria-label="Оновити дані"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4"/></svg><span style="position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--sage)"></span></button>` : ""}
-  </div>`;
-}
+const SYNC = '<button class="gl" id="sync" type="button" aria-label="Оновити дані"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4"/></svg></button>';
+// the bar on top of a screen without days: Trends and Body
+const plainTop = (t) => `<div class="top"><span></span><b>${esc(t)}</b>${SYNC}</div>`;
 
-/* ---------- earlier days ---------- */
 const WEEK = ["Неділя", "Понеділок", "Вівторок", "Середа", "Четвер", "Пʼятниця", "Субота"];
 const dayList = () => [...(live.days || []).map((x) => x.d).filter((d) => d < live.date), live.date];
 const shownDate = () => day || live.date;
@@ -383,16 +375,15 @@ function cycleOn(iso) {
   return { day: c.n, phase, to_next: null, length: next ? Math.round((dUtc(next.start) - dUtc(cur.start)) / DAY) : null };
 }
 
-function dayNav(label) {
+// the bar on top of a screen that shows one day: earlier day, date (opens the calendar), later day or refresh
+function dayTop(label) {
   const L = dayList(), i = L.indexOf(shownDate());
-  const arr = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  return `<div class="dnav"><button type="button" data-openday="${i > 0 ? L[i - 1] : ""}" aria-label="Попередній день" ${i > 0 ? "" : "disabled"}>${arr("M15 5l-7 7 7 7")}</button><button type="button" data-pick aria-label="Обрати день, зараз ${esc(label)}">${esc(label)}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" data-openday="${i < L.length - 1 ? L[i + 1] : ""}" aria-label="Наступний день" ${i < L.length - 1 ? "" : "disabled"}>${arr("M9 5l7 7-7 7")}</button></div>`;
+  const arr = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  return `<div class="top"><button type="button" class="gl" data-openday="${i > 0 ? L[i - 1] : ""}" aria-label="Попередній день" ${i > 0 ? "" : "disabled"}>${arr("M14.5 6l-6 6 6 6")}</button>
+    <button type="button" class="dt" data-pick aria-label="Обрати день, зараз ${esc(label)}">${esc(label)}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    ${data.isPast ? `<button type="button" class="gl" data-openday="${L[i + 1] || ""}" aria-label="Наступний день">${arr("M9.5 6l6 6-6 6")}</button>` : SYNC}</div>`;
 }
-const backBtn = () => `<button type="button" class="back" data-openday="${live.date}">До сьогодні</button>`;
-
-function dayHeader(label, title) {
-  return `<div class="row" style="padding:0 4px;align-items:flex-end"><div style="display:flex;flex-direction:column">${dayNav(label)}<h1>${esc(title)}</h1></div>${data.isPast ? backBtn() : ""}</div>`;
-}
+const backBtn = () => (data.isPast ? `<button type="button" class="gl bt" data-openday="${live.date}">До сьогодні</button>` : "");
 
 /* ---------- month card in Trends: one month, a colour for each day ---------- */
 let monMet = "r", monOff = 0;
@@ -418,10 +409,10 @@ function monthCard() {
   return `<div class="glass card" id="month" style="gap:14px">
     <div class="row"><h2>${MON[m]} ${y}</h2>${first < last ? `<div style="display:flex">${arr(-1, now <= first, "M15 5l-7 7 7 7", "Попередній місяць")}${arr(1, now >= last, "M9 5l7 7-7 7", "Наступний місяць")}</div>` : ""}</div>
     <div class="seg mini" role="group" aria-label="Показник" style="align-self:stretch">${Object.entries(MONM).map(([k, x]) => `<button type="button" style="flex:1 1 auto;padding:0 6px" data-mmet="${k}" aria-pressed="${k === monMet}">${x.t}</button>`).join("")}</div>
-    <div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((w) => `<span class="mut" style="font-size:11px">${w}</span>`).join("")}${"<span></span>".repeat(pad)}${c.join("")}</div>
-    <div class="mut" style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px">${["green", "yellow", "red"].map((t, i) => `<span class="lg"><i class="cd ${t}"></i>${M.leg[i]}</span>`).join("")}</div>
-    ${all.length ? `<p style="margin:0;font-size:14px;line-height:1.45;color:rgba(29,33,48,.78)">Днів, коли ${M.good}: ${good} із ${all.length}. У середньому ${n0(avg)}${monMet === "k" ? " " + plur(Math.round(avg), "крок", "кроки", "кроків") : ""}.</p>` : ""}
-    <span class="mut" style="font-size:12px">Натисни на день, щоб відкрити його.</span></div>`;
+    <div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((w) => `<span class="mut" style="font-size:12px">${w}</span>`).join("")}${"<span></span>".repeat(pad)}${c.join("")}</div>
+    <div class="mut" style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px">${["green", "yellow", "red"].map((t, i) => `<span class="lg"><i class="cd ${t}"></i>${M.leg[i]}</span>`).join("")}</div>
+    ${all.length ? `<p style="margin:0;font-size:14px;line-height:1.45;color:rgba(255,255,255,.82)">Днів, коли ${M.good}: ${good} із ${all.length}. У середньому ${n0(avg)}${monMet === "k" ? " " + plur(Math.round(avg), "крок", "кроки", "кроків") : ""}.</p>` : ""}
+    <span class="mut" style="font-size:13px">Натисни на день, щоб відкрити його.</span></div>`;
 }
 
 function openPicker() {
@@ -435,10 +426,10 @@ function openPicker() {
       const iso = dIso(Date.UTC(y, m, d)), x = idx[iso], on = L.includes(iso), r = x && x.r;
       c.push(on ? `<button type="button" class="cd ${tone(r)}${iso === sel ? " now" : ""}" data-openday="${iso}" aria-label="${d} ${MON_G[m]}${r != null ? ", відновлення " + r : ""}"${iso === sel ? ' aria-current="date"' : ""}>${d}</button>` : `<span class="cd" style="opacity:.3">${d}</span>`);
     }
-    return `<div><div style="font-size:15px;font-weight:600;margin-bottom:10px">${MON[m]} ${y}</div><div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((w) => `<span class="mut" style="font-size:11px">${w}</span>`).join("")}${"<span></span>".repeat(pad)}${c.join("")}</div></div>`;
+    return `<div><div style="font-size:15px;font-weight:600;margin-bottom:10px">${MON[m]} ${y}</div><div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((w) => `<span class="mut" style="font-size:12px">${w}</span>`).join("")}${"<span></span>".repeat(pad)}${c.join("")}</div></div>`;
   };
   document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Обери день</h2>${months.map(grid).join("")}
-    <div class="mut" style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px"><span>Відновлення:</span><span class="lg"><i class="cd green"></i>добре</span><span class="lg"><i class="cd yellow"></i>помірне</span><span class="lg"><i class="cd red"></i>низьке</span></div>`;
+    <div class="mut" style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px"><span>Відновлення:</span><span class="lg"><i class="cd green"></i>добре</span><span class="lg"><i class="cd yellow"></i>помірне</span><span class="lg"><i class="cd red"></i>низьке</span></div>`;
   openSheet();
 }
 
@@ -464,27 +455,21 @@ const STALE_H = 3;
 const isStale = () => !data.isPast && !!live.synced && Date.now() - syncedAt() > STALE_H * 36e5;
 function staleCard() {
   if (!isStale()) return "";
-  return `<div class="glass card" id="stale" style="gap:8px;background:#FFF6E6;border-color:#F3DDB0">
+  return `<div class="glass card" id="stale" style="gap:8px;background:rgba(96,66,58,.72)">
     <h2 style="font-size:16px">Браслет мовчить: дані станом на ${esc(syncText())}</h2>
-    <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.85)">Новіших кроків, пульсу й сну Garmin ще не має. Відкрий Garmin Connect на телефоні й дочекайся синхронізації. ${localStorage.getItem(GH) ? "Потім натисни ↻ угорі екрана «Сьогодні»." : "Сюди вони прийдуть з наступним оновленням: воно щогодини, коли Mac увімкнений."}</p>
+    <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.9)">Новіших кроків, пульсу й сну Garmin ще не має. Відкрий Garmin Connect на телефоні й дочекайся синхронізації. ${localStorage.getItem(GH) ? "Потім натисни ↻ угорі екрана «Сьогодні»." : "Сюди вони прийдуть з наступним оновленням: воно приходить приблизно щогодини з 9:00 до 3:00."}</p>
   </div>`;
 }
 const stepsLabel = () => (data.isPast ? "Кроки" : isStale() ? "Кроки станом на " + syncText() : "Кроки сьогодні");
 
-const pastTitle = () => (dUtc(live.date) - dUtc(day) === DAY ? "Учора" : WEEK[new Date(dUtc(day)).getUTCDay()]);
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 ? "Доброї ночі" : h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора";
-}
-
 const ICON = {
-  rec: '<path d="M12 21c-4-3-8-6.5-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 4.5-4 8-8 11z"/>',
+  rec: '<path d="M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 11c0-4 3-7 8-7 0 5-3 7-8 7z"/>',
   sleep: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   act: '<path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.6.7-2.7 1.5-3.5.2 1.5 1 2.3 2 2.5C11 8 11 5.5 12 3z"/>',
   cycle: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="4.5" r="1.6" fill="currentColor"/>',
   temp: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 10v7"/>',
-  heart: '<path d="M3 12h4l2-4 3 8 2-4h7"/>'
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.3a4.1 4.1 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20z"/>',
+  stress: '<path d="M3 13c2 0 2-5 4.5-5s2.5 9 5 9 2.5-7 4.5-7 2 3 4 3"/>'
 };
 const ico = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const fmtT = (t) => (t == null ? "—" : (t > 0 ? "+" : t < 0 ? "−" : "") + Math.abs(t).toFixed(2).replace(".", ",") + "°");
@@ -493,13 +478,14 @@ let gaugeMode = "rec";
 function scoreItems() {
   const t = data.today, x = data.extra || {};
   const items = [
-    { k: "rec", v: n0(t.recovery), l: "Відновлення" },
+    { k: "rec", v: n0(t.recovery), l: "Сили", a: "Відновлення" },
     { k: "sleep", v: n0(t.sleep_score), l: "Сон" },
-    { k: "act", v: n0(x.activity), l: "Активність" }
+    { k: "act", v: n0(x.activity), l: "Рух", a: "Активність" }
   ];
-  if (x.cycle && x.cycle.day) items.push({ k: "cycle", v: x.cycle.day, l: "День циклу" });
-  if (x.temp && x.temp.today != null) items.push({ k: "temp", v: fmtT(x.temp.today), l: "Темп." });
-  items.push({ k: "heart", v: n0(t.rhr), l: "Пульс" });
+  if (x.cycle && x.cycle.day) items.push({ k: "cycle", v: x.cycle.day, l: "Цикл", a: "День циклу" });
+  if (t.stress != null) items.push({ k: "stress", v: n0(t.stress), l: "Стрес" });
+  if (x.temp && x.temp.today != null) items.push({ k: "temp", v: fmtT(x.temp.today).replace(/(,\d)\d°/, "$1°"), l: "Темп.", a: "Температура шкіри " + fmtT(x.temp.today) });
+  items.push({ k: "heart", v: n0(t.rhr), l: "Пульс", a: "Пульс у спокої" });
   return items;
 }
 
@@ -513,36 +499,79 @@ function gaugeModel(k) {
     }
     case "cycle": {
       const c = x.cycle;
-      return { f: c.length ? Math.min(1, c.day / c.length) : 0, label: "Цикл", big: "День " + c.day, cap: c.phase || "", sub: c.to_next != null ? c.to_next + " дн. до наступної фази" : "", ends: ["1", c.length ? String(c.length) : ""] };
+      return { f: c.length ? Math.min(1, c.day / c.length) : 0, label: "День циклу", big: String(c.day), cap: c.phase || "Твій цикл", sub: c.to_next != null ? c.to_next + " дн. до наступної фази" : "", ends: ["1", c.length ? String(c.length) : ""] };
     }
-    case "temp": return { f: Math.max(0, Math.min(1, ((x.temp.today || 0) + 1) / 2)), label: "Температура шкіри", big: fmtT(x.temp.today), cap: "від твоєї норми", sub: x.temp.shift ? "Підйом після овуляції" : "Вночі, за даними браслета", ends: ["−1°", "+1°"] };
-    case "heart": return { f: Math.max(0, Math.min(1, ((t.rhr || 40) - 40) / 60)), label: "Пульс у спокої", big: n0(t.rhr), cap: "уд/хв", sub: t.rhr_base ? "Твоя норма " + n0(t.rhr_base) : "", ends: ["40", "100"] };
+    case "temp": {
+      const d = x.temp.today || 0;
+      return { f: Math.max(0, Math.min(1, (d + 1) / 2)), label: "Температура шкіри", big: fmtT(x.temp.today), cap: Math.abs(d) < 0.15 ? "Як зазвичай" : d > 0 ? "Тепліше, ніж зазвичай" : "Прохолодніше, ніж зазвичай", sub: (x.temp.shift ? "Підйом після овуляції. " : "") + "Різниця з твоєю нічною нормою.", ends: ["−1°", "+1°"] };
+    }
+    case "stress": {
+      const v = t.stress || 0;
+      return { f: v / 100, label: "Стрес", big: n0(t.stress), cap: v <= 25 ? "День без напруги" : v <= 50 ? "Стрес низький" : v <= 75 ? "Напружений день" : "Дуже напружений день", sub: data.isPast ? "Середній рівень за день." : "Середній рівень за сьогодні.", ends: ["0", "100"] };
+    }
+    case "heart": {
+      const d = t.rhr != null && t.rhr_base ? t.rhr - t.rhr_base : null;
+      return { f: Math.max(0, Math.min(1, ((t.rhr || 40) - 40) / 60)), label: "Пульс у спокої", big: n0(t.rhr), cap: d == null ? "Ударів за хвилину" : Math.abs(d) < 3 ? "Як зазвичай" : d > 0 ? "Вищий, ніж зазвичай" : "Нижчий, ніж зазвичай", sub: d == null ? "" : "Ударів за хвилину. Твоя норма " + n0(t.rhr_base) + ".", ends: ["40", "100"] };
+    }
     default: return { f: (t.recovery || 0) / 100, label: "Відновлення", big: n0(t.recovery), cap: B.label, sub: data.isPast ? "" : B.text, ends: ["0", "100"] };
   }
 }
 
-function heroBg() {
-  const photo = localStorage.getItem("cirqa-bg");
-  return photo ? `<img src="${photo}" alt="">` : window.cirqaScene(new Date().getHours());
+/* ---------- the sea: one photo for each part of the day ---------- */
+const SEA = { morning: ["Ранок", "-14%", "#687897"], day: ["День", "-9%", "#64798D"], evening: ["Вечір", "-14%", "#646890"], night: ["Ніч", "-12%", "#093442"] }; // name, shift, colour on top
+const BGKEY = "cirqa-bg2", BGOLD = "cirqa-bg", VKEY = "cirqa-view";
+const seaNow = () => { const h = new Date().getHours(); return h >= 5 && h < 10 ? "morning" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 22 ? "evening" : "night"; };
+const seaPick = () => { const v = localStorage.getItem(VKEY); return SEA[v] || (v === "own" && localStorage.getItem(BGKEY)) ? v : "auto"; };
+const TABSEA = { sleep: "night", trends: "evening", move: "day", body: "morning" };
+function paintSea() {
+  const p = seaPick(), k = tab !== "today" ? TABSEA[tab] : p === "auto" ? seaNow() : p, box = document.getElementById("sea");
+  let im = box.querySelector(`[data-k="${k}"]`);
+  const src = k === "own" ? localStorage.getItem(BGKEY) : `img/${k}.jpg`;
+  if (!im) {
+    im = document.createElement("img"); im.alt = ""; im.dataset.k = k;
+    if (k !== "own") im.style.top = SEA[k][1];
+    im.onload = () => im.classList.add("in"); box.append(im);
+  }
+  if (im.getAttribute("src") !== src) im.src = src;
+  box.querySelectorAll("img").forEach((x) => x.classList.toggle("on", x === im));
+  document.querySelector("meta[name=theme-color]").content = k === "own" ? "#0A1019" : SEA[k][2];
+}
+function seaCard() {
+  const p = seaPick(), own = localStorage.getItem(BGKEY), old = !own && localStorage.getItem(BGOLD);
+  return `<div class="glass card" id="seacard" style="gap:14px"><h2>Краєвид</h2>
+    <div class="vw">${Object.entries(SEA).map(([k, v]) => `<button type="button" data-view="${k}" aria-pressed="${k === p}"><img src="img/${k}-s.jpg" alt="" loading="lazy">${v[0]}</button>`).join("")}</div>
+    <div class="hcs"><button type="button" class="hc" data-view="auto" aria-pressed="${p === "auto"}">За часом доби</button>${own ? `<button type="button" class="hc" data-view="own" aria-pressed="${p === "own"}">Моє фото</button>` : ""}${old ? `<button type="button" class="hc" data-view="old" aria-pressed="false">Моє попереднє фото</button>` : ""}<button type="button" class="hc add" data-view="new">${own ? "Інше фото" : "Обрати своє фото"}</button></div>
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">Своє фото зберігається лише на цьому телефоні.</p></div>`;
+}
+function setView(v) {
+  if (v === "new") { $file.click(); return; }
+  try {
+    if (v === "old") { const was = localStorage.getItem(BGOLD); localStorage.removeItem(BGOLD); localStorage.setItem(BGKEY, was); v = "own"; /* moved, not copied: two copies may not fit */ }
+    localStorage.setItem(VKEY, v);
+  } catch (e) { return; }
+  render(); scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function gaugeSvg(f) {
-  const cx = 170, cy = 260, R = 230, a0 = 130.7, span = 81.4;
-  const pt = (fr) => { const a = ((a0 - fr * span) * Math.PI) / 180; return [cx + R * Math.cos(a), cy - R * Math.sin(a)]; };
-  const [hx, hy] = pt(Math.max(0, Math.min(1, f)));
-  const dots = [0.25, 0.5, 0.75].map((fr) => { const [x, y] = pt(fr); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#fff" opacity=".75"/>`; }).join("");
-  return `<svg viewBox="0 0 340 120" width="100%" style="max-width:420px;overflow:visible" aria-hidden="true">
-    <path d="M20 85.6 A230 230 0 0 1 320 85.6" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
-    <path d="M20 85.6 A230 230 0 0 1 320 85.6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${(f * 100).toFixed(1)} 100"/>
-    ${dots}
-    <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7" fill="#fff" style="filter:drop-shadow(0 0 8px rgba(255,255,255,.8))"/>
-  </svg>`;
+/* ---------- the arc with one large number ---------- */
+let arcWas = 0;
+function hero(k, first) {
+  const G = gaugeModel(k), f = Math.max(0, Math.min(1, G.f || 0));
+  let dots = "";
+  for (let i = 1; i < 6; i++) { const a = ((-139 + (98 * i) / 6) * Math.PI) / 180; dots += `<circle cx="${(170 + 218 * Math.cos(a)).toFixed(1)}" cy="${(222 + 218 * Math.sin(a)).toFixed(1)}" r="1.8" fill="#fff" opacity=".7"/>`; }
+  return `<section class="he${first ? " first" : ""}"><div class="arc"><svg viewBox="0 0 340 96" aria-hidden="true"><defs><linearGradient id="ag"><stop stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>${dots}<path d="M15.8 90A204 204 0 0 1 324.2 90" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"/>${f > 0.005 ? `<path id="pr" data-f="${f.toFixed(3)}" pathLength="100" d="M15.8 90A204 204 0 0 1 324.2 90" fill="none" stroke="url(#ag)" stroke-width="5" stroke-linecap="round" stroke-dasharray="100 300" stroke-dashoffset="${(100 * (1 - arcWas)).toFixed(1)}"/>` : ""}<text x="16" y="117" text-anchor="middle">${esc(G.ends[0])}</text><text x="324" y="117" text-anchor="middle">${esc(G.ends[1])}</text></svg></div>
+    <div class="cn"><button type="button" class="lb" data-info="${GAUGE_INFO[k] || k}">${esc(G.label)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+      <strong class="n">${esc(G.big)}</strong><h1>${esc(G.cap)}</h1>${G.sub && tab !== "sleep" ? `<p>${esc(G.sub)}</p>` : ""}${backBtn()}</div></section>`;
+}
+function drawArc() {
+  const p = document.getElementById("pr"); if (!p) { arcWas = 0; return; }
+  const f = +p.dataset.f; p.getBoundingClientRect(); // the old length is drawn first, so the line moves to the new one
+  p.style.strokeDashoffset = 100 * (1 - f); arcWas = f;
 }
 
 function tempCard() {
   const T = data.extra && data.extra.temp;
   if (!T || !T.series || !T.series.some((p) => p.t != null)) {
-    return `<div class="glass card"><div style="display:flex;align-items:center;gap:8px;color:#C4572E">${ico("temp")}<h2>Температура шкіри</h2></div><p class="mut" style="margin:0;font-size:14px;line-height:1.5">${esc((T && T.note) || "Браслет ще не передав температуру. Потрібно кілька ночей, щоб визначити твою норму.")}</p></div>`;
+    return `<div class="glass card"><div style="display:flex;align-items:center;gap:8px;color:#FF8C66">${ico("temp")}<h2>Температура шкіри</h2></div><p class="mut" style="margin:0;font-size:14px;line-height:1.5">${esc((T && T.note) || "Браслет ще не передав температуру. Потрібно кілька ночей, щоб визначити твою норму.")}</p></div>`;
   }
   const first = T.series.findIndex((p) => p.t != null);
   const s = T.series.slice(first), n = s.length, vals = s.map((p) => p.t).filter((v) => v != null);
@@ -550,21 +579,21 @@ function tempCard() {
   const young = vals.length < 14 ? `Браслет збирає температуру лише ${vals.length} ${vals.length === 1 ? "ніч" : vals.length < 5 ? "ночі" : "ночей"}. Щоб помітити овуляцію, потрібен хоча б один повний цикл.` : "";
   const X = (i) => (6 + (i / Math.max(1, n - 1)) * 298).toFixed(1), Y = (v) => (100 - ((v - lo) / (hi - lo)) * 92 - 4).toFixed(1);
   const pts = s.map((p, i) => (p.t == null ? null : `${X(i)},${Y(p.t)}`)).filter(Boolean).join(" ");
-  const dots = s.map((p, i) => (p.t == null ? "" : `<circle cx="${X(i)}" cy="${Y(p.t)}" r="${i === n - 1 ? 4.5 : 2.6}" fill="${p.t > 0 ? "#E0794F" : "#7DB8EE"}" ${i === n - 1 ? 'stroke="#fff" stroke-width="2"' : ""}/>`)).join("");
+  const dots = s.map((p, i) => (p.t == null ? "" : `<circle cx="${X(i)}" cy="${Y(p.t)}" r="${i === n - 1 ? 4.5 : 2.6}" fill="${p.t > 0 ? "#FFA07C" : "#A9D0FF"}" ${i === n - 1 ? 'stroke="#fff" stroke-width="2"' : ""}/>`)).join("");
   const si = T.shift ? s.findIndex((p) => p.date === T.shift.from) : -1;
   return `<div class="glass card">
-    <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#C4572E">${ico("temp")}<h2 style="color:var(--ink)">Температура шкіри</h2>${infoBtn("temp")}</div><span class="mut" style="font-size:12px">${n} ${n === 1 ? "ніч" : n < 5 ? "ночі" : "ночей"}</span></div>
-    <div class="val"><span class="num" style="font-size:52px;color:${(T.today || 0) > 0 ? "#C4572E" : "var(--sky)"}">${fmtT(T.today)}C</span><span class="mut" style="font-size:13px">від твоєї норми</span></div>
+    <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#FF8C66">${ico("temp")}<h2 style="color:var(--ink)">Температура шкіри</h2>${infoBtn("temp")}</div><span class="mut" style="font-size:13px">${n} ${n === 1 ? "ніч" : n < 5 ? "ночі" : "ночей"}</span></div>
+    <div class="val"><span class="num" style="font-size:52px">${fmtT(T.today)}C</span><span class="mut" style="font-size:13px">від твоєї норми</span></div>
     <svg width="100%" height="104" viewBox="0 0 310 104" preserveAspectRatio="none" role="img" aria-label="Температура шкіри за ${n} ночей">
       ${si > 0 ? `<rect x="${X(si)}" y="0" width="${(310 - X(si)).toFixed(1)}" height="104" fill="rgba(224,121,79,.08)"/>` : ""}
-      <line x1="0" x2="310" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(29,33,48,.25)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
+      <line x1="0" x2="310" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.34)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
       ${T.shift ? `<line x1="0" x2="310" y1="${Y(T.shift.cover)}" y2="${Y(T.shift.cover)}" stroke="rgba(196,87,46,.45)" vector-effect="non-scaling-stroke"/>` : ""}
-      <polyline points="${pts}" fill="none" stroke="rgba(29,33,48,.35)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+      <polyline points="${pts}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
       ${dots}
     </svg>
-    <div class="row mut" style="font-size:11px"><span>${esc(dayLabel(s[0].date))}</span><span>${data.isPast ? esc(dayLabel(s[n - 1].date)) : "сьогодні"}</span></div>
-    <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(29,33,48,.85)">${esc(data.isPast ? (young ? "Синя точка — прохолодніше за твою норму, помаранчева — тепліше." : T.note) : young || T.note)}</p>
-    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">Оцінка орієнтовна: вона не підходить як метод контрацепції.</p>
+    <div class="row mut" style="font-size:12px"><span>${esc(dayLabel(s[0].date))}</span><span>${data.isPast ? esc(dayLabel(s[n - 1].date)) : "сьогодні"}</span></div>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)">${esc(data.isPast ? (young ? "Синя точка — прохолодніше за твою норму, помаранчева — тепліше." : T.note) : young || T.note)}</p>
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">Оцінка орієнтовна: вона не підходить як метод контрацепції.</p>
   </div>`;
 }
 
@@ -575,44 +604,19 @@ function dayLabel(iso) {
 
 function viewToday() {
   const t = data.today, x = data.extra || {}, m = data.more || {}, B = BAND[t.band] || BAND.none;
-  document.getElementById("g1").style.background = `radial-gradient(closest-side, ${B.glow}, rgba(246,242,236,0))`;
   const items = scoreItems();
   if (!items.some((i) => i.k === gaugeMode)) gaugeMode = "rec";
-  const G = gaugeModel(gaugeMode);
   const stepsPct = Math.min(100, Math.round((100 * (t.steps || 0)) / (t.step_goal || 8000)));
   const delta = (v, base, lowerIsGood) => {
     if (v == null || base == null) return "";
     const up = v > base, good = lowerIsGood ? !up : up;
-    return `<span style="font-size:12px;font-weight:600;color:${good ? "var(--sage-d)" : "#8A5A12"}">${up ? "↑" : "↓"} норма ${n0(base)}</span>`;
+    return `<span style="font-size:13px;font-weight:600;color:${good ? "var(--sage-d)" : "#F5CF8E"}">${up ? "↑" : "↓"} норма ${n0(base)}</span>`;
   };
   const y = x.yesterday;
   const c = x.cycle;
-  return `<section class="hero">
-    <div class="bg">${heroBg()}</div><div class="shade"></div>
-    <div class="hero-in">
-      <div class="row">
-        <div style="display:flex;flex-direction:column;text-shadow:0 1px 10px rgba(0,0,0,.25)">${dayNav(data.date_label)}<h1 style="color:#fff">${data.isPast ? pastTitle() : greeting()}</h1></div>
-        ${data.isPast ? backBtn() : `<div style="display:flex;gap:8px">
-          <button class="hb" id="bgbtn" type="button" aria-label="Змінити фон"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></button>
-          <button class="hb" id="sync" type="button" aria-label="Оновити дані"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4"/></svg></button>
-        </div>`}
-      </div>
-      <div class="scores" role="group" aria-label="Показники">
-        ${items.map((i) => `<button type="button" class="score" data-gauge="${i.k}" aria-pressed="${i.k === gaugeMode}">${ico(i.k)}<b>${esc(i.v)}</b><span>${esc(i.l)}</span></button>`).join("")}
-      </div>
-      <div class="gauge">
-        ${gaugeSvg(G.f)}
-        <div class="row" style="margin:-22px 2px 0;font-size:12px;opacity:.85"><span>${esc(G.ends[0])}</span><span>${esc(G.ends[1])}</span></div>
-        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px;text-shadow:0 1px 12px rgba(0,0,0,.3)">
-          ${ico(gaugeMode, 20)}
-          <button type="button" data-info="${GAUGE_INFO[gaugeMode] || gaugeMode}" style="border:0;background:transparent;color:#fff;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;min-height:32px">${esc(G.label)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
-          <span style="font-size:58px;font-weight:300;letter-spacing:-.03em;line-height:1">${esc(G.big)}</span>
-          <span class="num" style="font-size:32px">${esc(G.cap)}</span>
-          ${G.sub ? `<span style="font-size:13px;opacity:.9;max-width:300px;line-height:1.45">${esc(G.sub)}</span>` : ""}
-        </div>
-      </div>
-    </div>
-  </section>
+  return `${dayTop(data.date_label)}
+  <div class="sc" role="group" aria-label="Показники">${items.map((i) => `<button type="button" data-gauge="${i.k}" aria-pressed="${i.k === gaugeMode}" aria-label="${esc(i.a || i.l)}: ${esc(i.v)}"><i class="gl">${ico(i.k, 17)}<b>${esc(i.v)}</b></i>${esc(i.l)}</button>`).join("")}</div>
+  ${hero(gaugeMode, true)}
   <section class="sheet">
     ${data.evening && data.evening.wait ? "" : staleCard()}
     ${eveningCard()}
@@ -624,71 +628,69 @@ function viewToday() {
     ${dayCard()}
     ${tempCard()}
     ${c && c.day ? `<div class="glass card">
-      <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#C2508A">${ico("cycle")}<h2 style="color:var(--ink)">Менструальний цикл</h2>${infoBtn("cycle")}</div><span class="mut" style="font-size:12px">${c.length ? "цикл ~" + c.length + " дн." : ""}</span></div>
-      <div class="val"><span class="num" style="font-size:52px;color:#B04A7E">День ${c.day}</span></div>
-      <div class="bar" style="height:8px"><i style="height:8px;width:${c.length ? Math.min(100, (100 * c.day) / c.length) : 0}%;background:linear-gradient(90deg,#F2A5C6,#C2508A)"></i></div>
+      <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#FF9CCB">${ico("cycle")}<h2 style="color:var(--ink)">Менструальний цикл</h2>${infoBtn("cycle")}</div><span class="mut" style="font-size:13px;white-space:nowrap">${c.length ? "~" + c.length + " дн." : ""}</span></div>
+      <div class="val"><span class="num" style="font-size:52px">День ${c.day}</span></div>
+      <div class="bar" style="height:8px"><i style="height:8px;width:${c.length ? Math.min(100, (100 * c.day) / c.length) : 0}%;background:linear-gradient(90deg,#FFC7E0,#FF9CCB)"></i></div>
       <span style="font-size:15px">${esc(c.phase || "")}${c.to_next != null ? ` · <span class="mut">${c.to_next} дн. до наступної фази</span>` : ""}</span>
     </div>` : ""}
     <div class="grid2">
-      <button type="button" data-go="sleep" class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;border:1px solid rgba(255,255,255,.95)">
-        <span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Сон</span><span class="num" style="font-size:44px;color:var(--lav)">${n0(t.sleep_score)}</span><span class="mut" style="font-size:12px">${esc(t.sleep_total)}</span></button>
-      <button type="button" data-info="energy" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Енергія</span><span class="num" style="font-size:44px;color:var(--sky)">${n0(t.energy)}</span><div class="bar"><i style="width:${t.energy || 0}%;background:linear-gradient(90deg,#4FA8FF,#BFE3FF)"></i></div><span class="mut" style="font-size:12px">${data.isPast ? "на кінець дня" : "Body Battery"}</span></button>
-      <button type="button" data-info="strain" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Навантаження</span><span class="num" style="font-size:44px;color:var(--apr)">${n0(t.strain)}</span><span class="mut" style="font-size:12px">${data.isPast ? esc(t.strain_word || "за день") : "вчора" + (t.strain_word ? ", " + esc(t.strain_word) : "")}</span></button>
-      <button type="button" data-info="vo2" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Макс. VO₂</span><span class="num" style="font-size:44px;color:#3C8A6B">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:12px">мл/кг/хв</span></button>
-      <button type="button" data-info="stress" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Стрес</span><span class="num" style="font-size:44px;color:#C4572E">${n0(t.stress)}</span><span class="mut" style="font-size:12px">${data.isPast ? "за день" : "сьогодні"}, з 100</span></button>
-      ${m.g_ready != null ? `<button type="button" data-info="readiness" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Готовність</span><span class="num" style="font-size:44px;color:#3C8A6B">${n0(m.g_ready)}</span><span class="mut" style="font-size:12px">Garmin${m.g_ready_level ? ", " + esc(m.g_ready_level.toLowerCase()) : ""}</span></button>` : `<button type="button" data-go="move" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(29,33,48,.7)">Тренування</span><span class="num" style="font-size:44px;color:var(--sky)">${(m.week || {}).n || 0}</span><span class="mut" style="font-size:12px">за 7 днів</span></button>`}
+      <button type="button" data-go="sleep" class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left">
+        <span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Сон</span><span class="num" style="font-size:44px">${n0(t.sleep_score)}</span><span class="mut" style="font-size:13px">${esc(t.sleep_total)}</span></button>
+      <button type="button" data-info="energy" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Енергія</span><span class="num" style="font-size:44px">${n0(t.energy)}</span><div class="bar"><i style="width:${t.energy || 0}%;background:linear-gradient(90deg,#8FBEFF,#D5E8FF)"></i></div><span class="mut" style="font-size:13px">${data.isPast ? "на кінець дня" : "Body Battery"}</span></button>
+      <button type="button" data-info="strain" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Навантаження</span><span class="num" style="font-size:44px">${n0(t.strain)}</span><span class="mut" style="font-size:13px">${data.isPast ? esc(t.strain_word || "за день") : "вчора" + (t.strain_word ? ", " + esc(t.strain_word) : "")}</span></button>
+      <button type="button" data-info="vo2" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Макс. VO₂</span><span class="num" style="font-size:44px">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:13px">мл/кг/хв</span></button>
+      <button type="button" data-info="stress" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Стрес</span><span class="num" style="font-size:44px">${n0(t.stress)}</span><span class="mut" style="font-size:13px">${data.isPast ? "за день" : "сьогодні"}, з 100</span></button>
+      ${m.g_ready != null ? `<button type="button" data-info="readiness" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Готовність</span><span class="num" style="font-size:44px">${n0(m.g_ready)}</span><span class="mut" style="font-size:13px">Garmin${m.g_ready_level ? ", " + esc(m.g_ready_level.toLowerCase()) : ""}</span></button>` : `<button type="button" data-go="move" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Тренування</span><span class="num" style="font-size:44px">${(m.week || {}).n || 0}</span><span class="mut" style="font-size:13px">за 7 днів</span></button>`}
     </div>
     <h2 style="font-size:17px;padding:6px 4px 0">${data.isPast ? "Вночі" : "Сьогодні вночі"}</h2>
     <div class="glass list" style="border-radius:28px;padding:6px 18px">
-      <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:12px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
-      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:12px">уд/хв</span>${delta(t.rhr, t.rhr_base, true)}</span></div>
-      ${x.spo2 ? `<div><span style="font-size:14px;color:rgba(29,33,48,.75)">Кисень у крові</span><span class="val"><span class="num" style="font-size:28px">${n0(x.spo2)}</span><span class="mut" style="font-size:12px">%</span></span></div>` : ""}
-      <div style="flex-direction:column;align-items:stretch;gap:8px"><div class="row"><span style="font-size:14px;color:rgba(29,33,48,.75)">${esc(stepsLabel())}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.steps)}</span><span class="mut" style="font-size:12px">/ ${n0(t.step_goal)}</span></span></div><div class="bar"><i style="width:${stepsPct}%;background:linear-gradient(90deg,#4FA8FF,#BFE3FF)"></i></div></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:13px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:13px">уд/хв</span>${delta(t.rhr, t.rhr_base, true)}</span></div>
+      ${x.spo2 ? `<div><span style="font-size:14px;color:rgba(255,255,255,.78)">Кисень у крові</span><span class="val"><span class="num" style="font-size:28px">${n0(x.spo2)}</span><span class="mut" style="font-size:13px">%</span></span></div>` : ""}
+      <div style="flex-direction:column;align-items:stretch;gap:8px"><div class="row"><span style="font-size:14px;color:rgba(255,255,255,.78)">${esc(stepsLabel())}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.steps)}</span><span class="mut" style="font-size:13px">/ ${n0(t.step_goal)}</span></span></div><div class="bar"><i style="width:${stepsPct}%;background:linear-gradient(90deg,#8FBEFF,#D5E8FF)"></i></div></div>
     </div>
     ${y ? `<h2 style="font-size:17px;padding:6px 4px 0">Вчора</h2>
     <div class="glass list" style="border-radius:28px;padding:6px 18px">
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Показники сну</span><span style="font-size:15px;font-weight:600">${esc(y.sleep)}</span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Body Battery</span><span style="font-size:15px;font-weight:600">${esc(y.bb)}</span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Кроки</span><span style="font-size:15px;font-weight:600">${n0(y.steps)}</span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Частота пульсу</span><span style="font-size:15px;font-weight:600">${esc(y.hr)}</span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Спалено калорій</span><span style="font-size:15px;font-weight:600">${n0(y.kcal)}</span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Варіабельність ЧСС</span><span style="font-size:15px;font-weight:600;text-align:right">${n0(x.hrv_week)} мс за 7 днів<br><span class="mut" style="font-size:12px;font-weight:500">${esc(x.hrv_status)}</span></span></div>
-      <div><span style="font-size:14px;color:rgba(29,33,48,.75)">Стрес</span><span style="font-size:15px;font-weight:600">${n0(y.stress)}</span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Показники сну</span><span style="font-size:15px;font-weight:600">${esc(y.sleep)}</span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Body Battery</span><span style="font-size:15px;font-weight:600">${esc(y.bb)}</span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Кроки</span><span style="font-size:15px;font-weight:600">${n0(y.steps)}</span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Частота пульсу</span><span style="font-size:15px;font-weight:600">${esc(y.hr)}</span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Спалено калорій</span><span style="font-size:15px;font-weight:600">${n0(y.kcal)}</span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Варіабельність ЧСС</span><span style="font-size:15px;font-weight:600;text-align:right">${n0(x.hrv_week)} мс за 7 днів<br><span class="mut" style="font-size:13px;font-weight:500">${esc(x.hrv_status)}</span></span></div>
+      <div><span style="font-size:14px;color:rgba(255,255,255,.78)">Стрес</span><span style="font-size:15px;font-weight:600">${n0(y.stress)}</span></div>
     </div>` : ""}
-    <p class="mut" style="margin:2px 0 0;font-size:11px;text-align:center">${data.isPast ? "" : esc(updatedText())}</p>
+    ${data.isPast ? "" : seaCard()}
+    <p class="mut" style="margin:2px 0 0;font-size:12px;text-align:center">${data.isPast ? "" : esc(updatedText())}</p>
     ${data.isPast ? "" : `<button type="button" class="link" data-ask>Миттєва перевірка Garmin: ${localStorage.getItem(GH) ? "увімкнено" : "увімкнути"}</button>`}
   </section>`;
 }
 
 function viewSleep() {
   const s = data.sleep;
-  document.getElementById("g1").style.background = "radial-gradient(closest-side, rgba(208,194,255,.75), rgba(246,242,236,0))";
   const total = (s.stages || []).reduce((a, x) => a + x[1], 0);
   let acc = 0;
   const segs = (s.stages || []).map(([k, m]) => { const left = (100 * acc) / total; acc += m; return `<i style="left:${left.toFixed(2)}%;width:${Math.max(0.6, (100 * m) / total - 0.4).toFixed(2)}%;top:${STAGE[k][1]}px;background:${STAGE[k][0]};box-shadow:0 0 12px ${STAGE[k][0]}66"></i>`; }).join("");
   const [st, en] = (s.window || " – ").split(" – ");
   const rows = (s.rows || []).map((r) => `<div class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${STAGE[r.k][0]}"></span><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.75)">${esc(r.name)}</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${STAGE[r.k][0]}"></span><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.78)">${esc(r.name)}</span></div>
       <span class="num" style="font-size:34px">${esc(r.time)}</span>
       <div class="bar" style="height:4px"><i style="height:4px;width:${r.pct}%;background:${STAGE[r.k][0]}"></i></div>
-      <span class="mut" style="font-size:12px">${r.pct}% ночі</span></div>`).join("");
-  return `${dayHeader(data.night_label, "Сон")}
-  <div class="glass" style="border-radius:32px;padding:22px;display:flex;justify-content:space-between;gap:16px">
-    <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)">Оцінка</span><span class="num" style="font-size:96px;color:var(--lav)">${n0(s.score)}</span><span class="pill" style="background:var(--lav-l);color:var(--ink)">${esc(s.label)}</span></div>
-    <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:10px;text-align:right"><div><div class="mut" style="font-size:12px">Тривалість</div><div style="font-size:22px;font-weight:600;letter-spacing:-.02em">${esc(s.total)}</div></div><div><div class="mut" style="font-size:12px">У ліжку</div><div style="font-size:14px;font-weight:500">${esc(s.window || "—")}</div></div>${s.need ? `<div><div class="mut" style="font-size:12px">Твоя потреба</div><div style="font-size:14px;font-weight:500">${esc(s.need)}</div></div>` : ""}</div>
-  </div>
+      <span class="mut" style="font-size:13px">${r.pct}% ночі</span></div>`).join("");
+  return `${dayTop(data.night_label)}
+  ${hero("sleep")}
+  <div class="glass trio"><div><span>Тривалість</span><b>${esc(s.total || "—")}</b></div><div><span>У ліжку</span><b>${esc(s.window || "—")}</b></div>${s.need ? `<div><span>Потреба</span><b>${esc(s.need)}</b></div>` : ""}</div>
   ${total ? `<div class="glass card"><h2>Фази сну</h2>
-    <div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;justify-content:space-between;height:108px;width:56px;flex-shrink:0;padding:4px 0;font-size:10px;font-weight:500;color:var(--mut)"><span>Неспання</span><span>REM</span><span>Легкий</span><span>Глибокий</span></div><div class="hyp" style="height:108px">${segs}</div></div>
-    <div class="row mut" style="font-size:11px;padding-left:66px"><span>${esc(st)}</span><span>${esc(en)}</span></div></div>` : ""}
+    <div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;justify-content:space-between;height:108px;width:56px;flex-shrink:0;padding:4px 0;font-size:12px;font-weight:500;color:var(--mut)"><span>Неспання</span><span>REM</span><span>Легкий</span><span>Глибокий</span></div><div class="hyp" style="height:108px">${segs}</div></div>
+    <div class="row mut" style="font-size:12px;padding-left:66px"><span>${esc(st)}</span><span>${esc(en)}</span></div></div>` : ""}
   ${rows ? `<div class="grid2">${rows}</div>` : ""}
   <div class="glass" style="border-radius:28px;padding:16px 6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px" data-info="hrv" role="button" tabindex="0"><span class="mut" style="font-size:12px">HRV ⓘ</span><span class="num" style="font-size:32px">${n0(s.hrv)}</span><span class="mut" style="font-size:11px">мс, середній</span></div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid var(--line);border-right:1px solid var(--line)"><span class="mut" style="font-size:12px">Мін. пульс</span><span class="num" style="font-size:32px">${n0(s.min_hr)}</span><span class="mut" style="font-size:11px">уд/хв</span></div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut" style="font-size:12px" data-info="resp" role="button" tabindex="0">Дихання ⓘ</span><span class="num" style="font-size:32px">${s.resp == null ? "—" : s.resp.toFixed(1).replace(".", ",")}</span><span class="mut" style="font-size:11px">вдихів/хв</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px" data-info="hrv" role="button" tabindex="0"><span class="mut" style="font-size:13px">HRV ⓘ</span><span class="num" style="font-size:32px">${n0(s.hrv)}</span><span class="mut" style="font-size:12px">мс, середній</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid var(--line);border-right:1px solid var(--line)"><span class="mut" style="font-size:13px">Мін. пульс</span><span class="num" style="font-size:32px">${n0(s.min_hr)}</span><span class="mut" style="font-size:12px">уд/хв</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut" style="font-size:13px" data-info="resp" role="button" tabindex="0">Дихання ⓘ</span><span class="num" style="font-size:32px">${s.resp == null ? "—" : s.resp.toFixed(1).replace(".", ",")}</span><span class="mut" style="font-size:12px">вдихів/хв</span></div>
   </div>
   ${sleepMore()}
-  <div class="glass card"><div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#B3A2F5,#7DB8EE)"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span><h2 style="font-size:13px">Що вплинуло</h2></div>
-    <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(29,33,48,.88)">${esc(s.insight)}</p></div>`;
+  <div class="glass card"><div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16)"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span><h2 style="font-size:13px">Що вплинуло</h2></div>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.93)">${esc(s.insight)}</p></div>`;
 }
 
 function tempTrend(n) {
@@ -699,20 +701,19 @@ function tempTrend(n) {
   const lo = Math.min(-0.35, ...vals) - 0.03, hi = Math.max(0.35, ...vals) + 0.03, gap = n === 7 ? 12 : 3;
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
   return `<div class="glass card" style="gap:14px">
-      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.7)">Температура шкіри, середня</span><span class="num" style="font-size:44px;color:#C4572E">${fmtT(avg)}</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">Температура шкіри, середня</span><span class="num" style="font-size:44px">${fmtT(avg)}</span></div>
       <div style="position:relative;height:180px;display:flex;flex-direction:column">
-        <div style="flex:${hi.toFixed(2)};display:flex;align-items:flex-end;gap:${gap}px" class="bars">${s.map((p) => p.t != null && p.t > 0 ? `<i style="height:${(p.t / hi * 100).toFixed(0)}%;border-radius:${n === 7 ? 8 : 3}px ${n === 7 ? 8 : 3}px 2px 2px;background:linear-gradient(180deg,#F4B79A,#E0794F)"></i>` : `<i style="height:0"></i>`).join("")}</div>
-        <div style="border-top:1px dashed rgba(29,33,48,.25)"></div>
-        <div style="flex:${(-lo).toFixed(2)};display:flex;align-items:flex-start;gap:${gap}px" class="bars">${s.map((p) => p.t != null && p.t < 0 ? `<i style="height:${(p.t / lo * 100).toFixed(0)}%;border-radius:2px 2px ${n === 7 ? 8 : 3}px ${n === 7 ? 8 : 3}px;background:linear-gradient(0deg,#CFE3F6,#7DB8EE)"></i>` : `<i style="height:0"></i>`).join("")}</div>
+        <div style="flex:${hi.toFixed(2)};display:flex;align-items:flex-end;gap:${gap}px" class="bars">${s.map((p) => p.t != null && p.t > 0 ? `<i style="height:${(p.t / hi * 100).toFixed(0)}%;border-radius:${n === 7 ? 8 : 3}px ${n === 7 ? 8 : 3}px 2px 2px;background:linear-gradient(180deg,#FFDCCB,#FFA07C)"></i>` : `<i style="height:0"></i>`).join("")}</div>
+        <div style="border-top:1px dashed rgba(255,255,255,.34)"></div>
+        <div style="flex:${(-lo).toFixed(2)};display:flex;align-items:flex-start;gap:${gap}px" class="bars">${s.map((p) => p.t != null && p.t < 0 ? `<i style="height:${(p.t / lo * 100).toFixed(0)}%;border-radius:2px 2px ${n === 7 ? 8 : 3}px ${n === 7 ? 8 : 3}px;background:linear-gradient(0deg,#D5E8FF,#A9D0FF)"></i>` : `<i style="height:0"></i>`).join("")}</div>
       </div>
-      <span style="font-size:14px;line-height:1.45;color:rgba(29,33,48,.78)">Вище пунктиру — тепліше за твою норму. ${esc(T.note)}</span>
+      <span style="font-size:14px;line-height:1.45;color:rgba(255,255,255,.82)">Вище пунктиру — тепліше за твою норму. ${esc(T.note)}</span>
     </div>`;
 }
 
 function viewTrends() {
   const w = data.trends[range], n = w.rec.length, gap = range === "7" ? 12 : 3, r = range === "7" ? 10 : 4;
-  document.getElementById("g1").style.background = "radial-gradient(closest-side, rgba(170,228,204,.7), rgba(246,242,236,0))";
-  const tone = (v) => (v >= 67 ? ["#BFE8D5", "#4FA884"] : v >= 34 ? ["#F8E2B0", "#E0A23A"] : ["#F6C4C2", "#E06A62"]);
+  const tone = (v) => (v >= 67 ? ["#FFFFFF", "#DCE6F8"] : v >= 34 ? ["#93A9D0", "#6F86B3"] : ["#FFC9B0", "#D99A80"]);
   const dOf = (i) => dIso(dUtc(data.date) - (n - 1 - i) * DAY), can = new Set(range === "7" ? dayList() : []), od = (i) => (can.has(dOf(i)) ? ` data-openday="${dOf(i)}"` : "");
   const rec = w.rec.map((v, i) => v == null ? `<i style="height:4px;border-radius:2px;background:var(--line)"></i>` : `<i${od(i)} style="height:${Math.round(v * 1.1)}px;border-radius:${r}px;background:linear-gradient(180deg,${tone(v)[0]},${tone(v)[1]});opacity:${i === n - 1 ? 1 : 0.8}"></i>`).join("");
   const hv = w.hrv.map((v, i) => [i, v]).filter((p) => p[1] != null);
@@ -720,34 +721,32 @@ function viewTrends() {
   const y = (v) => (96 - ((v - lo) / (hi - lo)) * 84 - 6).toFixed(1), x = (i) => ((i / Math.max(1, n - 1)) * 310).toFixed(1);
   const pts = hv.map(([i, v]) => `${x(i)},${y(v)}`).join(" ");
   const base = data.today.hrv_base;
-  const sl = w.sleep.map((m) => `<i style="height:${m ? Math.round((m / 540) * 90) : 3}px;border-radius:${r}px;background:${m ? "linear-gradient(180deg,#DDD4FB,#9580E8)" : "var(--line)"}"></i>`).join("");
-  return `<div class="row" style="padding:0 4px;align-items:flex-end">
-      <div style="display:flex;flex-direction:column;gap:4px"><span class="cap">${esc(w.label)}</span><h1>Тренди</h1></div>
-      <div class="glass seg" role="group" aria-label="Період"><button type="button" data-range="7" aria-pressed="${range === "7"}">7 днів</button><button type="button" data-range="30" aria-pressed="${range === "30"}">30 днів</button></div>
-    </div>
+  const sl = w.sleep.map((m) => `<i style="height:${m ? Math.round((m / 540) * 90) : 3}px;border-radius:${r}px;background:${m ? "linear-gradient(180deg,#DDD4FB,#9D92E8)" : "var(--line)"}"></i>`).join("");
+  return `${plainTop(w.label)}
+    <section class="he head"><h1>Тренди</h1><p>${esc(w.rec_note)}</p>
+      <div class="gl seg" role="group" aria-label="Період"><button type="button" data-range="7" aria-pressed="${range === "7"}">7 днів</button><button type="button" data-range="30" aria-pressed="${range === "30"}">30 днів</button></div></section>
     ${monthCard()}
     ${weeksCard()}
     ${effectsCard()}
     <div class="glass card" style="gap:14px">
-      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.7)">Відновлення, середнє</span><span class="num" style="font-size:52px;color:#3C8A6B">${n0(w.rec_avg)}</span></div>${w.rec_delta ? `<span class="chip ${w.rec_delta.startsWith("−") ? "warn" : "good"}">${esc(w.rec_delta)}</span>` : ""}</div>
+      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">Відновлення, середнє</span><span class="num" style="font-size:52px">${n0(w.rec_avg)}</span></div>${w.rec_delta ? `<span class="chip ${w.rec_delta.startsWith("−") ? "warn" : "good"}">${esc(w.rec_delta)}</span>` : ""}</div>
       <div class="bars" style="height:110px;gap:${gap}px">${rec}</div>
-      <div style="display:flex;font-size:11px" class="mut">${w.labels.map((l) => `<span style="flex:1;text-align:center">${esc(l)}</span>`).join("")}</div>
-      <span style="font-size:14px;line-height:1.45;color:rgba(29,33,48,.78)">${esc(w.rec_note)}</span>
-      ${can.size > 1 ? `<span class="mut" style="font-size:12px">Натисни на стовпчик, щоб відкрити той день.</span>` : ""}
+      <div style="display:flex;font-size:12px" class="mut">${w.labels.map((l) => `<span style="flex:1;text-align:center">${esc(l)}</span>`).join("")}</div>
+      ${can.size > 1 ? `<span class="mut" style="font-size:13px">Натисни на стовпчик, щоб відкрити той день.</span>` : ""}
     </div>
     <div class="glass card" style="gap:14px">
-      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.7)">HRV, середній</span><span class="val" style="gap:6px"><span class="num" style="font-size:52px;color:var(--sky)">${n0(w.hrv_avg)}</span><span class="mut" style="font-size:13px">мс</span></span></div>${base ? `<span class="mut" style="font-size:12px;font-weight:500">норма ${n0(base)} мс</span>` : ""}</div>
-      <svg width="100%" height="96" viewBox="0 0 310 96" preserveAspectRatio="none" role="img" aria-label="Графік HRV"><defs><linearGradient id="hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DB8EE" stop-opacity=".3"/><stop offset="1" stop-color="#7DB8EE" stop-opacity="0"/></linearGradient></defs>
+      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">HRV, середній</span><span class="val" style="gap:6px"><span class="num" style="font-size:52px">${n0(w.hrv_avg)}</span><span class="mut" style="font-size:13px">мс</span></span></div>${base ? `<span class="mut" style="font-size:13px;font-weight:500">норма ${n0(base)} мс</span>` : ""}</div>
+      <svg width="100%" height="96" viewBox="0 0 310 96" preserveAspectRatio="none" role="img" aria-label="Графік HRV"><defs><linearGradient id="hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D0FF" stop-opacity=".3"/><stop offset="1" stop-color="#A9D0FF" stop-opacity="0"/></linearGradient></defs>
         ${hv.length > 1 ? `<polygon points="${x(hv[0][0])},96 ${pts} ${x(hv[hv.length - 1][0])},96" fill="url(#hf)"/>` : ""}
-        ${base ? `<line x1="0" x2="310" y1="${y(base)}" y2="${y(base)}" stroke="rgba(29,33,48,.22)" stroke-width="1" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>` : ""}
-        <polyline points="${pts}" fill="none" stroke="#4A8FD6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-      <span class="mut" style="font-size:12px">Пунктир — твоя норма</span>
+        ${base ? `<line x1="0" x2="310" y1="${y(base)}" y2="${y(base)}" stroke="rgba(255,255,255,.32)" stroke-width="1" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>` : ""}
+        <polyline points="${pts}" fill="none" stroke="#8FBEFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <span class="mut" style="font-size:13px">Пунктир — твоя норма</span>
     </div>
     ${tempTrend(+range)}
     <div class="glass card" style="gap:14px">
-      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(29,33,48,.7)">Сон, у середньому</span><span style="font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--lav)">${esc(w.sleep_avg)}</span></div>
-      <div class="bars" style="position:relative;height:90px;gap:${gap}px"><div style="position:absolute;left:0;right:0;bottom:75px;border-top:1px dashed rgba(29,33,48,.22)"></div>${sl}</div>
-      <span style="font-size:14px;line-height:1.45;color:rgba(29,33,48,.78)">${esc(w.sleep_note)} Пунктир — 7 г 30 хв.</span>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">Сон, у середньому</span><span class="num" style="font-size:46px">${esc(w.sleep_avg)}</span></div>
+      <div class="bars" style="position:relative;height:90px;gap:${gap}px"><div style="position:absolute;left:0;right:0;bottom:75px;border-top:1px dashed rgba(255,255,255,.32)"></div>${sl}</div>
+      <span style="font-size:14px;line-height:1.45;color:rgba(255,255,255,.82)">${esc(w.sleep_note)} Пунктир — 7 г 30 хв.</span>
     </div>
     ${trendsMore(w, gap, r)}`;
 }
@@ -784,7 +783,7 @@ const STATUS = { good: ["Добре", "good"], ok: ["Нормально", "sleep
 const aiFor = (k) => (data.ai && data.ai.metrics ? data.ai.metrics.find((m) => m.key === k) : null);
 const hmJ = (m) => { if (m == null) return "—"; const h = Math.floor(Math.round(m) / 60), x = Math.round(m) % 60; return [h ? h + "\u00a0г" : "", x || !h ? x + "\u00a0хв" : ""].filter(Boolean).join("\u00a0"); };
 const dec = (v, d = 1) => (v == null ? "—" : Number(v).toFixed(d).replace(".", ","));
-const SPARK = '<span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4FA884,#9C8CFF);flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>';
+const SPARK = '<span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>';
 const infoBtn = (k) => `<button type="button" class="ib" data-info="${k}" aria-label="Що це означає"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
 
 function openInfo(k) {
@@ -795,9 +794,9 @@ function openInfo(k) {
     <div class="row"><h2 style="font-size:20px">${esc(I.t)}</h2>${st && st[1] ? `<span class="chip ${st[1]}">${st[0]}</span>` : ""}</div>
     ${A && A.now ? `<div style="display:flex;gap:10px;align-items:flex-start">${SPARK}<p style="margin:0;font-size:16px;line-height:1.5">${esc(A.now)}</p></div>` : ""}
     ${infoExtra(k)}
-    <div><div class="cap" style="margin-bottom:6px">Що це</div><p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(I.what)}</p></div>
+    <div><div class="cap" style="margin-bottom:6px">Що це</div><p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)">${esc(I.what)}</p></div>
     <div><div class="cap" style="margin-bottom:6px">${own.length ? "Що тобі допоможе" : "Що допомагає"}</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">${A ? "Розбір складено за твоїми даними. Це не медична порада." : "Загальні поради. Це не медична порада."}</p>`;
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">${A ? "Розбір складено за твоїми даними. Це не медична порада." : "Загальні поради. Це не медична порада."}</p>`;
   openSheet();
 }
 
@@ -807,12 +806,12 @@ function eveningCard() {
   const head = `<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);flex-shrink:0">${ico("sleep", 16)}</span><span class="cap">Вечірній підсумок</span></div>`;
   if (E.wait) return `<div class="glass card eve" style="gap:10px">${head}<p style="margin:0;font-size:15px;line-height:1.5">Браслет ще не передав вечірні дані. Відкрий Garmin Connect на телефоні, і підсумок зʼявиться з наступним оновленням.</p></div>`;
   return `<div class="glass card eve" id="eve" style="gap:14px">${head}
-    <h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(E.headline)}</h2>
+    <h2 class="ser">${esc(E.headline)}</h2>
     <p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)">${esc(E.summary)}</p>
     ${(E.focus || []).length ? `<div class="cap" style="margin-top:2px">Перед сном</div>
     <ol class="focus">${E.focus.map((f) => `<li><b>${esc(f.title)}</b><span>${esc(f.text)}</span></li>`).join("")}</ol>` : ""}
     ${eveNote()}
-    ${E.at ? `<p style="margin:0;font-size:12px;color:rgba(255,255,255,.7)">За даними на ${esc(E.at)}${E.noted ? NOTED : ""}</p>` : ""}
+    ${E.at ? `<p style="margin:0;font-size:13px;color:rgba(255,255,255,.7)">За даними на ${esc(E.at)}${E.noted ? NOTED : ""}</p>` : ""}
   </div>`;
 }
 
@@ -838,15 +837,15 @@ function planCard() {
     : T.forced
       ? `Щоб виспатися до ${hmC(T.wake)}, лягай на ${hmJ(earlier)} раніше, ніж зазвичай. Якщо ляжеш як завжди, о ${hmC(usualBed)}, вийде близько ${sleepH(Math.max(0, T.gets(usualBed)))}, а треба ${hmJ(P.need)}.${earlier > 90 ? " Так рано заснути буває важко, але навіть година раніше вже допоможе." : ""}`
       : `${earlier > 0 ? `На ${hmJ(earlier)} раніше, ніж зазвичай, бо ${why}.` : "Як завжди."} Вийде близько ${sleepH(gets)} сну${gets >= P.need ? `, цього вистачить: треба ${hmJ(P.need)}` : `, а треба ${hmJ(P.need)}`}.`;
-  const cell = (l, v, sub, col) => `<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="tl">${l}</span><span class="num" style="font-size:46px;color:${col}">${v}</span><span class="mut" style="font-size:12px;line-height:1.35">${sub}</span></div>`;
+  const cell = (l, v, sub, col) => `<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="tl">${l}</span><span class="num" style="font-size:46px;color:${col}">${v}</span><span class="mut" style="font-size:13px;line-height:1.35">${sub}</span></div>`;
   const step = (d, t, l, off) => `<button type="button" class="stp" data-wake="${d}" aria-label="${l}" ${off ? "disabled" : ""}>${t}</button>`;
   return `<div class="glass card" id="plan" style="gap:16px">
     <div class="row"><div style="display:flex;align-items:center;gap:4px"><h2>План на ніч</h2>${infoBtn("plan")}</div>${own != null && own !== P.wake ? `<button type="button" class="lnk" data-wake="0">Як зазвичай, ${hmC(P.wake)}</button>` : ""}</div>
     <div class="grid2">
-      ${cell("Лягти о", hmC(T.bed), late ? "вже минуло" : "15 хв на те, щоб заснути", "var(--lav)")}
-      ${cell("Остання кава до", hmC(T.coffee), now > T.coffee ? "сьогодні вже без кави" : "за 9 годин до сну", now > T.coffee ? "var(--mut)" : "var(--apr)")}
+      ${cell("Лягти о", hmC(T.bed), late ? "вже минуло" : "15 хв на те, щоб заснути", "#fff")}
+      ${cell("Остання кава до", hmC(T.coffee), now > T.coffee ? "сьогодні вже без кави" : "за 9 годин до сну", now > T.coffee ? "var(--mut)" : "#fff")}
     </div>
-    <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(29,33,48,.88)" aria-live="polite">${text}</p>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.93)" aria-live="polite">${text}</p>
     <div class="sub row" style="width:100%;flex-direction:row"><span style="font-size:14px;font-weight:500">Підйом</span>
       <span style="display:flex;align-items:center;gap:6px">${step(-15, "−", "Підйом на 15 хвилин раніше", T.wake <= WAKE[0])}<b style="font-size:18px;font-weight:600;min-width:54px;text-align:center">${hmC(T.wake)}</b>${step(15, "+", "Підйом на 15 хвилин пізніше", T.wake >= WAKE[1])}</span></div>
   </div>`;
@@ -870,8 +869,8 @@ function planMore() {
   const D = P.debt, n = P.nights.length;
   const debt = D < 60 ? "Боргу сну майже немає: у середньому ти спала достатньо." : `Борг сну: ${hmJ(D)}. Повертай його потроху: на 30–60 хвилин більше кілька ночей поспіль.`;
   return `<div><div class="cap" style="margin-bottom:12px">Сон за ${n} ${plur(n, "ніч", "ночі", "ночей")}</div>
-    ${barChart(P.nights.map((x) => x.m), ["#D0C2FF", "#6F58C9"], { goal: P.base, h: 100 })}
-    <div style="display:flex;gap:10px;font-size:11px;margin-top:6px" class="mut">${P.nights.map((x) => `<span style="flex:1;text-align:center">${WEEK2[new Date(dUtc(x.d)).getUTCDay()]}<br>${dec(x.m / 60)}</span>`).join("")}</div>
+    ${barChart(P.nights.map((x) => x.m), ["#D0C2FF", "#B7AAFF"], { goal: P.base, h: 100 })}
+    <div style="display:flex;gap:10px;font-size:12px;margin-top:6px" class="mut">${P.nights.map((x) => `<span style="flex:1;text-align:center">${WEEK2[new Date(dUtc(x.d)).getUTCDay()]}<br>${dec(x.m / 60)}</span>`).join("")}</div>
     <p style="margin:12px 0 0;font-size:15px;line-height:1.5">${debt} Пунктир — твоя базова потреба, ${hmJ(P.base)}.</p></div>`;
 }
 const WEEK2 = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
@@ -882,25 +881,25 @@ function aiCard() {
     const chips = (t.tip.chips || []).map((c) => `<span class="chip ${c.tone === "warn" ? "warn" : c.tone === "sleep" ? "sleep" : "good"}">${esc(c.t)}</span>`).join("");
     return `<div class="glass card">
       <div style="display:flex;align-items:center;gap:8px">${SPARK}<h2 style="font-size:13px">${data.isPast ? "Якою була ніч" : "Порада на ранок"}</h2></div>
-      <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(29,33,48,.88)">${esc(t.tip.lead)}${data.isPast ? "" : ` <span style="color:var(--sage-d)">${esc(t.tip.advice)}</span>`}</p>
+      <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.93)">${esc(t.tip.lead)}${data.isPast ? "" : ` <span style="color:var(--sage-d)">${esc(t.tip.advice)}</span>`}</p>
       ${chips ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${chips}</div>` : ""}
     </div>`;
   }
-  const body = `<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(A.summary)}</p>
+  const body = `<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)">${esc(A.summary)}</p>
     ${(A.focus || []).length ? `<div class="cap" style="margin-top:2px">${data.isPast ? "Поради того дня" : "Сьогодні варто"}</div>
     <ol class="focus">${A.focus.map((f) => `<li><b>${esc(f.title)}</b><span>${esc(f.text)}</span></li>`).join("")}</ol>` : ""}
-    <p class="mut" style="margin:0;font-size:12px">Натисни на будь-який показник, щоб побачити розшифровку й поради${A.noted ? NOTED : ""}.</p>`;
+    <p class="mut" style="margin:0;font-size:13px">Натисни на будь-який показник, щоб побачити розшифровку й поради${A.noted ? NOTED : ""}.</p>`;
   const evening = data.evening && !data.evening.wait;
   return `<div class="glass card" style="gap:14px">
     <div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Розбір дня</span></div>
-    ${evening ? `<details class="fold"><summary><h2 style="font-size:17px;line-height:1.3">${esc(A.headline)}</h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:10px">${body}</div></details>` : `<h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(A.headline)}</h2>${body}`}
+    ${evening ? `<details class="fold"><summary><h2 style="font-size:17px;line-height:1.3">${esc(A.headline)}</h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:10px">${body}</div></details>` : `<h2 class="ser">${esc(A.headline)}</h2>${body}`}
   </div>`;
 }
 
 /* ---------- day timeline ---------- */
 let tlMetric = "bb", tlDay = "today";
 const TL = { bb: ["Енергія", "energy"], st: ["Стрес", "stress"], hr: ["Пульс", "rhr"], sp: ["Кроки", "steps"] };
-const stColor = (v) => (v <= 25 ? "#7DB8EE" : v <= 50 ? "#F4B79A" : v <= 75 ? "#E8925E" : "#C4572E");
+const stColor = (v) => (v <= 25 ? "#A9D0FF" : v <= 50 ? "#FFDCCB" : v <= 75 ? "#FFB78F" : "#FF8C66");
 
 function dayCard() {
   const m = data.more || {}, sel = data.isPast ? "today" : tlDay, tl = sel === "today" ? m.tl_today : m.tl_yday;
@@ -915,29 +914,29 @@ function dayCard() {
       const Y = (v) => (H - 4 - ((v - lo) / (hi - lo)) * (H - 10)).toFixed(1);
       let path = "", open = false;
       arr.forEach((v, i) => { if (v == null) { open = false; return; } path += (open ? "L" : "M") + (i * bw + bw / 2).toFixed(1) + " " + Y(v); open = true; });
-      const col = tlMetric === "bb" ? "#4A8FD6" : "#D0586E";
+      const col = tlMetric === "bb" ? "#8FBEFF" : "#FF9DAE";
       chart = `<path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
       foot = tlMetric === "bb" ? `Найвище ${n0(Math.max(...vals))} · найнижче ${n0(Math.min(...vals))}` : `Від ${n0(Math.min(...vals))} до ${n0(Math.max(...vals))} уд/хв`;
     } else {
       const hi = tlMetric === "st" ? 100 : Math.max(...vals, 1);
-      chart = arr.map((v, i) => (v == null || v <= 0 ? "" : `<rect x="${X(i)}" y="${(H - (v / hi) * (H - 6)).toFixed(1)}" width="${(bw * 0.78).toFixed(2)}" height="${((v / hi) * (H - 6)).toFixed(1)}" rx="1" fill="${tlMetric === "st" ? stColor(v) : "#7DB8EE"}"/>`)).join("");
+      chart = arr.map((v, i) => (v == null || v <= 0 ? "" : `<rect x="${X(i)}" y="${(H - (v / hi) * (H - 6)).toFixed(1)}" width="${(bw * 0.78).toFixed(2)}" height="${((v / hi) * (H - 6)).toFixed(1)}" rx="1" fill="${tlMetric === "st" ? stColor(v) : "#A9D0FF"}"/>`)).join("");
       if (tlMetric === "sp") foot = `Усього ${n0(vals.reduce((a, b) => a + b, 0))} кроків`;
     }
   }
   let mix = "";
   if (tlMetric === "st") {
     const sm = sel === "today" ? m.smin_today : m.smin_yday, pc = sel === "today" ? m.mix_today : m.mix_yday;
-    const parts = [["rest", "Відпочинок", "#7DB8EE"], ["low", "Низький", "#F4B79A"], ["medium", "Середній", "#E8925E"], ["high", "Високий", "#C4572E"]];
+    const parts = [["rest", "Відпочинок", "#A9D0FF"], ["low", "Низький", "#FFDCCB"], ["medium", "Середній", "#FFB78F"], ["high", "Високий", "#FF8C66"]];
     if (sm || pc) mix = `<div class="mix">${parts.map(([k, l, c]) => `<div><span style="display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${c}"></i>${l}</span><b>${sm ? hmJ(sm[k]) : Math.round(pc[k] || 0) + "%"}</b></div>`).join("")}</div>`;
   }
   return `<div class="glass card">
     <div class="row"><div style="display:flex;align-items:center;gap:6px"><h2>${data.isPast ? "Як минув день" : "Твій день"}</h2>${infoBtn(TL[tlMetric][1])}</div>
       ${data.isPast ? "" : `<div class="seg mini">${m.tl_yday ? `<button type="button" data-tlday="yday" aria-pressed="${tlDay === "yday"}">Вчора</button>` : ""}<button type="button" data-tlday="today" aria-pressed="${tlDay === "today"}">Сьогодні</button></div>`}</div>
-    <div class="seg" style="background:rgba(29,33,48,.05)" role="group" aria-label="Показник">${Object.entries(TL).map(([k, v]) => `<button type="button" style="flex:1;padding:0 6px" data-tl="${k}" aria-pressed="${k === tlMetric}">${v[0]}</button>`).join("")}</div>
+    <div class="seg" style="background:rgba(255,255,255,.09)" role="group" aria-label="Показник">${Object.entries(TL).map(([k, v]) => `<button type="button" style="flex:1;padding:0 6px" data-tl="${k}" aria-pressed="${k === tlMetric}">${v[0]}</button>`).join("")}</div>
     ${vals.length ? `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${TL[tlMetric][0]} протягом дня">
-      ${[0.25, 0.5, 0.75].map((f) => `<line x1="${W * f}" x2="${W * f}" y1="0" y2="${H}" stroke="rgba(29,33,48,.08)" vector-effect="non-scaling-stroke"/>`).join("")}${chart}</svg>
-    <div class="row mut" style="font-size:11px"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>` : `<p class="mut" style="margin:0;font-size:14px">Даних за цей день ще немає.</p>`}
-    ${foot ? `<span style="font-size:14px;color:rgba(29,33,48,.8)">${foot}</span>` : ""}${mix}
+      ${[0.25, 0.5, 0.75].map((f) => `<line x1="${W * f}" x2="${W * f}" y1="0" y2="${H}" stroke="rgba(255,255,255,.12)" vector-effect="non-scaling-stroke"/>`).join("")}${chart}</svg>
+    <div class="row mut" style="font-size:12px"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>` : `<p class="mut" style="margin:0;font-size:14px">Даних за цей день ще немає.</p>`}
+    ${foot ? `<span style="font-size:14px;color:rgba(255,255,255,.84)">${foot}</span>` : ""}${mix}
   </div>`;
 }
 
@@ -955,7 +954,7 @@ const actName = (a) => (/Секундомір|Активність/.test(a.type)
 const pace = (p) => (p == null ? "—" : Math.floor(p) + ":" + String(Math.round((p % 1) * 60)).padStart(2, "0"));
 const teWord = (v) => (v == null ? "" : v < 1 ? "Без ефекту" : v < 2 ? "Незначний" : v < 3 ? "Підтримує форму" : v < 4 ? "Покращує форму" : v < 5 ? "Значно покращує" : "Надмірний");
 
-const ZC = ["#B8BAC2", "#7DB8EE", "#4FA884", "#E8925E", "#D0586E"], ZN = ["Розминка", "Легка", "Аеробна", "Порогова", "Максимальна"];
+const ZC = ["#B8BAC2", "#A9D0FF", "#7FD1B0", "#FFB78F", "#FF9DAE"], ZN = ["Розминка", "Легка", "Аеробна", "Порогова", "Максимальна"];
 const minSec = (s) => Math.floor(s / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
 const secText = (s) => (s < 60 ? Math.round(s) + "\u00a0с" : s < 600 && Math.round(s) % 60 ? Math.floor(s / 60) + "\u00a0хв " + (Math.round(s) % 60) + "\u00a0с" : hmJ(s / 60));
 
@@ -969,10 +968,10 @@ function actLine(vals, mins, o) {
   const bands = (o.bands || []).map((f, k, F) => { const a = Math.max(lo, f), b = Math.min(hi, F[k + 1] ?? 1e9); return b > a ? `<rect x="0" width="${W}" y="${Y(b).toFixed(1)}" height="${(Y(a) - Y(b)).toFixed(1)}" fill="${ZC[k]}" opacity=".16"/>` : ""; }).join("");
   const px = Math.min(94, Math.max(6, (100 * at) / (v.length - 1)));
   return `<div><div style="position:relative;${o.top ? "padding-top:18px" : ""}">
-      ${o.top ? `<span style="position:absolute;top:0;left:${px.toFixed(1)}%;transform:translateX(-50%);font-size:12px;font-weight:600;color:${o.col}">${o.top}</span>` : ""}
+      ${o.top ? `<span style="position:absolute;top:0;left:${px.toFixed(1)}%;transform:translateX(-50%);font-size:13px;font-weight:600;color:${o.col}">${o.top}</span>` : ""}
       <div style="position:relative;height:${H}px"><svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(o.label)}" style="display:block;border-radius:10px">${bands}<path d="${path}" fill="none" stroke="${o.col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-      ${o.top ? `<i style="position:absolute;left:${((100 * at) / (v.length - 1)).toFixed(1)}%;top:${Y(v[at]).toFixed(1)}px;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:${o.col};border:2px solid #fff"></i>` : ""}</div></div>
-    <div class="row mut" style="font-size:11px;margin-top:4px"><span>початок</span><span>${hmJ(mins / 2)}</span><span>${hmJ(mins)}</span></div></div>`;
+      ${o.top ? `<i style="position:absolute;left:${((100 * at) / (v.length - 1)).toFixed(1)}%;top:${Y(v[at]).toFixed(1)}px;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:${o.col};border:2px solid #141C29"></i>` : ""}</div></div>
+    <div class="row mut" style="font-size:12px;margin-top:4px"><span>початок</span><span>${hmJ(mins / 2)}</span><span>${hmJ(mins)}</span></div></div>`;
 }
 const actPart = (title, body, note, side) => (body ? `<div style="display:flex;flex-direction:column;gap:8px"><div class="row"><span class="cap">${title}</span>${side ? `<span class="mut" style="font-size:13px;white-space:nowrap">${side}</span>` : ""}</div>${body}${note ? `<p class="mut" style="margin:0;font-size:13px;line-height:1.45">${note}</p>` : ""}</div>` : "");
 const actCells = (C) => { const L = C.filter((c) => c[1] != null); return L.length ? `<div class="stats">${L.map(([l, v, s]) => `<div><span>${l}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("")}</div>` : ""; };
@@ -986,16 +985,16 @@ function openAct(i) {
   const top = actCells([["Тривалість", hmJ(a.min), a.whole ? "разом із паузами " + hmJ(a.whole) : a.moving ? "у русі " + hmJ(a.moving) : ""], ["Дистанція", a.km ? dec(a.km, 2) + " км" : null],
     ["Калорії", a.kcal ? n0(a.kcal) : null, a.kcal_act ? n0(a.kcal_act) + " активні" : ""], ["Темп", a.pace ? pace(a.pace) + " /км" : null], ["Навантаження", a.load || null],
     ["Хвилини інтенсивності", a.int_min || null, a.int_vig ? `${a.int_mod ? a.int_mod + " помірних + " : ""}2 × ${a.int_vig} високих` : ""]]);
-  const pulse = L.hr ? actLine(L.hr, a.min, { col: "#D0586E", bands: floors, top: a.hr_max, pad: 4, label: `Пульс протягом тренування, від ${a.hr_min} до ${a.hr_max}` }) : "";
+  const pulse = L.hr ? actLine(L.hr, a.min, { col: "#FF9DAE", bands: floors, top: a.hr_max, pad: 4, label: `Пульс протягом тренування, від ${a.hr_min} до ${a.hr_max}` }) : "";
   const beats = `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["Найнижчий", a.hr_min], ["Середній", a.hr], ["Найвищий", a.hr_max]].filter((c) => c[1]).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
-  const zones = zt > 0 ? Z.map((z, k) => `<div class="zone"><span style="width:92px;line-height:1.25;color:var(--ink)">${ZN[k]}<br><small class="mut" style="font-size:11px">${floors ? (floors[k + 1] ? `${floors[k]}–${floors[k + 1] - 1}` : `від ${floors[k]}`) : "зона " + (k + 1)}</small></span><div class="bar" style="flex:1;height:8px"><i style="height:8px;width:${((100 * z) / Math.max(...Z)).toFixed(0)}%;background:${ZC[k]}"></i></div><b style="width:84px">${z >= 30 ? hmJ(z / 60) : z >= 1 ? Math.round(z) + "\u00a0с" : "0\u00a0хв"} <span class="mut" style="font-weight:500">${Math.round((100 * z) / zt)}%</span></b></div>`).join("") : "";
+  const zones = zt > 0 ? Z.map((z, k) => `<div class="zone"><span style="width:92px;line-height:1.25;color:var(--ink)">${ZN[k]}<br><small class="mut" style="font-size:12px">${floors ? (floors[k + 1] ? `${floors[k]}–${floors[k + 1] - 1}` : `від ${floors[k]}`) : "зона " + (k + 1)}</small></span><div class="bar" style="flex:1;height:8px"><i style="height:8px;width:${((100 * z) / Math.max(...Z)).toFixed(0)}%;background:${ZC[k]}"></i></div><b style="width:84px">${z >= 30 ? hmJ(z / 60) : z >= 1 ? Math.round(z) + "\u00a0с" : "0\u00a0хв"} <span class="mut" style="font-weight:500">${Math.round((100 * z) / zt)}%</span></b></div>`).join("") : "";
   const effect = a.te != null ? actCells([["Аеробний", dec(a.te), teWord(a.te)], ["Анаеробний", dec(a.te_ana), teWord(a.te_ana)]]) + (a.te_label ? `<p style="margin:0;font-size:14px">Основна користь: <b>${esc(a.te_label)}</b></p>` : "") : "";
 
-  const sets = (a.set_list || []).map((s, k) => `<div style="padding:10px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px;font-weight:600">${s.n ? `${k + 1}. ${s.maybe ? "Схоже на: " + esc(s.n.toLowerCase()) : esc(s.n)}` : "Підхід " + (k + 1)}</b><span class="mut" style="font-size:12px">${secText(s.sec)}${s.rest ? ", потім відпочинок " + secText(s.rest) : ""}</span></span><b style="white-space:nowrap">${s.reps ? s.reps + (s.kg ? " × " + dec(s.kg, s.kg % 1 ? 1 : 0) + " кг" : " повт.") : "—"}</b></div>`).join("");
+  const sets = (a.set_list || []).map((s, k) => `<div style="padding:10px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px;font-weight:600">${s.n ? `${k + 1}. ${s.maybe ? "Схоже на: " + esc(s.n.toLowerCase()) : esc(s.n)}` : "Підхід " + (k + 1)}</b><span class="mut" style="font-size:13px">${secText(s.sec)}${s.rest ? ", потім відпочинок " + secText(s.rest) : ""}</span></span><b style="white-space:nowrap">${s.reps ? s.reps + (s.kg ? " × " + dec(s.kg, s.kg % 1 ? 1 : 0) + " кг" : " повт.") : "—"}</b></div>`).join("");
   const setSum = a.sets ? `<p style="margin:0;font-size:14px">Разом: <b>${a.sets} ${plur(a.sets, "підхід", "підходи", "підходів")}${a.reps ? `, ${a.reps} ${plur(a.reps, "повтор", "повтори", "повторів")}` : ""}</b></p>` : "";
 
   const R = a.route, rw = R ? Math.max(...R.map((p) => p[0])) : 0, rh = R ? Math.max(...R.map((p) => p[1])) : 0;
-  const map = R ? `<div style="background:rgba(29,33,48,.04);border-radius:16px;padding:14px"><svg width="100%" height="170" viewBox="-4 -4 ${(rw + 8).toFixed(1)} ${(rh + 8).toFixed(1)}" role="img" aria-label="Форма маршруту"><polyline points="${R.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#4A8FD6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${R[0][0]}" cy="${R[0][1]}" r="${Math.max(rw, rh) / 40}" fill="#4FA884"/><circle cx="${R[R.length - 1][0]}" cy="${R[R.length - 1][1]}" r="${Math.max(rw, rh) / 40}" fill="#D0586E"/></svg></div>` : "";
+  const map = R ? `<div style="background:rgba(255,255,255,.07);border-radius:16px;padding:14px"><svg width="100%" height="170" viewBox="-4 -4 ${(rw + 8).toFixed(1)} ${(rh + 8).toFixed(1)}" role="img" aria-label="Форма маршруту"><polyline points="${R.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#8FBEFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${R[0][0]}" cy="${R[0][1]}" r="${Math.max(rw, rh) / 40}" fill="#7FD1B0"/><circle cx="${R[R.length - 1][0]}" cy="${R[R.length - 1][1]}" r="${Math.max(rw, rh) / 40}" fill="#FF9DAE"/></svg></div>` : "";
   const laps = (a.laps || []).map((l, k) => `<div style="padding:10px 0"><span class="lk">${k + 1}. ${dec(l.km, 2)} км</span><span><b>${minSec(l.sec)}</b> <span class="mut" style="font-size:13px">${kmh(l.kmh)}${l.hr ? ", пульс " + l.hr : ""}</span></span></div>`).join("");
   const S = a.stress, bbTxt = a.bb != null ? (a.bb > 0 ? "+" : a.bb < 0 ? "−" : "") + Math.abs(a.bb) : null;
   const more = [["Час", a.end ? `${a.time}–${a.end}` : null], ["Body Battery", a.bb_from ? `${a.bb_from} → ${a.bb_to}` : bbTxt], ["Втрата рідини", a.water ? `≈ ${a.water} мл` : null], ["Швидкість", a.speed ? `${kmh(a.speed)}${a.speed_max ? ", найвища " + dec(a.speed_max) : ""}` : null],
@@ -1008,15 +1007,15 @@ function openAct(i) {
     <div style="display:flex;align-items:center;gap:12px"><span class="acti">${actIco(a.icon, 22)}</span><div><h2 style="font-size:19px">${esc(actName(a))}</h2><span class="mut" style="font-size:13px">${esc(a.day)}, ${esc(a.time)}${own ? " · " + esc(own) : ""}</span></div></div>
     ${a.sum ? `<div style="background:linear-gradient(135deg,rgba(79,168,132,.12),rgba(156,140,255,.14));border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><span class="cap">Як пройшло</span><b style="font-size:17px;letter-spacing:-.01em">${esc(a.sum.headline)}</b><p style="margin:0;font-size:15px;line-height:1.5">${esc(a.sum.text)}</p></div>` : ""}
     ${top}
-    ${actPart("Стрес, 0–100", S ? (L.st ? actLine(L.st, a.min, { col: "#E8925E", h: 80, pad: 3, label: "Стрес протягом вправи" }) : "") + actCells([["На початку", S[0]], ["Наприкінці", S[1]], ["Середній", S[2]], ["Найвищий", S[3]]]) : "")}
-    ${actPart("Дихання, вдихів за хвилину", a.breath ? (L.rs ? actLine(L.rs, a.min, { col: "#6F58C9", h: 70, pad: 1, label: "Частота дихання протягом вправи" }) : "") + actCells([["Середнє", dec(a.breath)], ["Найчастіше", a.breath_max ? dec(a.breath_max) : null]]) : "")}
+    ${actPart("Стрес, 0–100", S ? (L.st ? actLine(L.st, a.min, { col: "#FFB78F", h: 80, pad: 3, label: "Стрес протягом вправи" }) : "") + actCells([["На початку", S[0]], ["Наприкінці", S[1]], ["Середній", S[2]], ["Найвищий", S[3]]]) : "")}
+    ${actPart("Дихання, вдихів за хвилину", a.breath ? (L.rs ? actLine(L.rs, a.min, { col: "#B7AAFF", h: 70, pad: 1, label: "Частота дихання протягом вправи" }) : "") + actCells([["Середнє", dec(a.breath)], ["Найчастіше", a.breath_max ? dec(a.breath_max) : null]]) : "")}
     ${a.hr ? actPart("Пульс, уд/хв", pulse + beats, pulse && floors ? "Кольори на графіку — твої пульсові зони, такі самі, як нижче." : "") : ""}
     ${actPart("Час у пульсових зонах", zones, "Розминка й легка зона будують витривалість. Порогова й максимальна — це важка робота, вона підвищує VO₂ max.")}
     ${actPart("Тренувальний ефект", effect, "Шкала від 0 до 5. Від 2 до 4 — тренування підтримує або покращує форму.")}
     ${actPart("Підходи й вправи", sets ? `<div class="list">${sets}</div>${setSum}` : setSum, "Вправи, підходи й повтори браслет визначає сам, тому частину може пропустити. Виправити їх можна в Garmin Connect.")}
-    ${actPart("Маршрут", map, "Зелена точка — початок, червона — кінець.")}
-    ${actPart("Швидкість, км/год", L.sp ? actLine(L.sp, a.min, { col: "#4A8FD6", h: 70, zero: true, pad: 0.4, label: "Швидкість протягом тренування" }) : "", "", a.speed ? "у середньому " + dec(a.speed) : "")}
-    ${actPart("Висота, м", L.el ? actLine(L.el, a.min, { col: "#4FA884", h: 60, pad: 2, label: "Висота протягом тренування" }) : "", "", a.alt ? `${a.alt[0]}–${a.alt[1]}` : "")}
+    ${actPart("Маршрут", map, "Зелена точка — початок, рожева — кінець.")}
+    ${actPart("Швидкість, км/год", L.sp ? actLine(L.sp, a.min, { col: "#8FBEFF", h: 70, zero: true, pad: 0.4, label: "Швидкість протягом тренування" }) : "", "", a.speed ? "у середньому " + dec(a.speed) : "")}
+    ${actPart("Висота, м", L.el ? actLine(L.el, a.min, { col: "#7FD1B0", h: 60, pad: 2, label: "Висота протягом тренування" }) : "", "", a.alt ? `${a.alt[0]}–${a.alt[1]}` : "")}
     ${actPart("Відрізки", laps ? `<div class="list">${laps}</div>` : "")}
     ${actPart("Ще цифри", `<div class="list">${more.map(([l, v]) => `<div style="padding:11px 0;gap:12px"><span class="lk">${l}</span><b style="text-align:right">${esc(v)}</b></div>`).join("")}</div>`)}`;
   openSheet();
@@ -1024,37 +1023,37 @@ function openAct(i) {
 
 function barChart(vals, colors, opts = {}) {
   const max = Math.max(opts.goal || 0, ...vals.map((v) => v || 0), 1) * 1.08, gap = opts.gap || 10, h = opts.h || 110;
-  return `<div class="bars" style="position:relative;height:${h}px;gap:${gap}px">${opts.goal ? `<div style="position:absolute;left:0;right:0;bottom:${((opts.goal / max) * h).toFixed(0)}px;border-top:1px dashed rgba(29,33,48,.3)"></div>` : ""}${vals.map((v) => `<i style="height:${v ? Math.max(3, Math.round((v / max) * h)) : 3}px;border-radius:${opts.r || 8}px;background:${v ? `linear-gradient(180deg,${colors[0]},${colors[1]})` : "var(--line)"}"></i>`).join("")}</div>`;
+  return `<div class="bars" style="position:relative;height:${h}px;gap:${gap}px">${opts.goal ? `<div style="position:absolute;left:0;right:0;bottom:${((opts.goal / max) * h).toFixed(0)}px;border-top:1px dashed rgba(255,255,255,.38)"></div>` : ""}${vals.map((v) => `<i style="height:${v ? Math.max(3, Math.round((v / max) * h)) : 3}px;border-radius:${opts.r || 8}px;background:${v ? `linear-gradient(180deg,${colors[0]},${colors[1]})` : "var(--line)"}"></i>`).join("")}</div>`;
 }
 
 function viewMove() {
   const m = data.more || {}, t = data.today, w = data.week || data.trends["7"], x = data.extra || {}, P = data.isPast;
-  document.getElementById("g1").style.background = "radial-gradient(closest-side, rgba(190,222,255,.75), rgba(246,242,236,0))";
-  const labels = `<div style="display:flex;font-size:11px" class="mut">${w.labels.map((l) => `<span style="flex:1;text-align:center">${esc(l)}</span>`).join("")}</div>`;
+  const labels = `<div style="display:flex;font-size:12px" class="mut">${w.labels.map((l) => `<span style="flex:1;text-align:center">${esc(l)}</span>`).join("")}</div>`;
   const steps = w.steps || [], total = steps.reduce((a, b) => a + (b || 0), 0);
   const ip = m.int_goal ? Math.min(100, Math.round((100 * (m.int_week || 0)) / m.int_goal)) : 0;
   const rest = m.kcal_total != null && m.kcal_active != null ? m.kcal_total - m.kcal_active : null;
-  const tile = (k, l, v, u, col, extra = "") => `<button type="button" class="glass tile" data-info="${k}"><span class="tl">${l}</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px;color:${col}">${v}</span><span class="mut" style="font-size:12px">${u}</span></span>${extra}</button>`;
+  const tile = (k, l, v, u, col, extra = "") => `<button type="button" class="glass tile" data-info="${k}"><span class="tl">${l}</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px">${v}</span><span class="mut" style="font-size:13px">${u}</span></span>${extra}</button>`;
   const acts = m.acts || [], wk = m.week || {};
-  return `${dayHeader(data.date_label, "Рух")}
+  return `${dayTop(data.date_label)}
+  ${hero("act")}
   ${staleCard()}
-  <button type="button" class="glass card" data-info="steps" style="text-align:left;border:1px solid rgba(255,255,255,.95)">
-    <div class="row" style="width:100%;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="tl">${esc(stepsLabel())}</span><span class="val" style="gap:6px"><span class="num" style="font-size:52px;color:var(--sky)">${n0(t.steps)}</span><span class="mut" style="font-size:13px">/ ${n0(t.step_goal)}</span></span></div>
-      <span class="mut" style="font-size:12px;text-align:right">за 7 днів ${n0(total)}<br>в середньому ${n0(w.steps_avg)}</span></div>
-    <div style="width:100%">${barChart(steps, ["#BFE3FF", "#4A8FD6"], { goal: t.step_goal })}</div><div style="width:100%">${labels}</div>
-    <span class="mut" style="font-size:12px">Пунктир — ціль на ${P ? "цей день" : "сьогодні"}</span>
+  <button type="button" class="glass card" data-info="steps" style="text-align:left">
+    <div class="row" style="width:100%;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="tl">Кроки за 7 днів</span><span class="num" style="font-size:46px">${n0(total)}</span></div>
+      <span class="mut" style="font-size:14px;text-align:right">у середньому<br>${n0(w.steps_avg)} на день</span></div>
+    <div style="width:100%">${barChart(steps, ["#D5E8FF", "#8FBEFF"], { goal: t.step_goal })}</div><div style="width:100%">${labels}</div>
+    <span class="mut" style="font-size:13px">Пунктир — ціль на ${P ? "цей день" : "сьогодні"}</span>
   </button>
   <div class="grid2">
     ${tile("steps", "Дистанція", m.dist_km != null ? dec(m.dist_km, 1) : "—", "км", "var(--sky)")}
     ${tile("activity", "Активний час", n0(m.active_min), "хв", "var(--apr)")}
-    ${tile("kcal", "Калорії", n0(m.kcal_total), "ккал", "#C4572E", rest != null ? `<span class="mut" style="font-size:12px">${n0(m.kcal_active)} активні · ${n0(rest)} у спокої</span>` : "")}
-    ${tile("intensity", "Інтенсивність", n0(m.int_week), "/ " + n0(m.int_goal) + " хв", "#3C8A6B", `<div class="bar" style="width:100%"><i style="width:${ip}%;background:linear-gradient(90deg,#9FDCC0,#4FA884)"></i></div><span class="mut" style="font-size:12px">${P ? "за той тиждень" : "за цей тиждень"}</span>`)}
+    ${tile("kcal", "Калорії", n0(m.kcal_total), "ккал", "#FF8C66", rest != null ? `<span class="mut" style="font-size:13px">${n0(m.kcal_active)} активні · ${n0(rest)} у спокої</span>` : "")}
+    ${tile("intensity", "Інтенсивність", n0(m.int_week), "/ " + n0(m.int_goal) + " хв", "#9BE0C5", `<div class="bar" style="width:100%"><i style="width:${ip}%;background:linear-gradient(90deg,#9FDCC0,#7FD1B0)"></i></div><span class="mut" style="font-size:13px">${P ? "за той тиждень" : "за цей тиждень"}</span>`)}
   </div>
   ${P && !x.vo2 && !m.fit_age && m.g_ready == null ? "" : `<div class="glass card">
     <div class="row"><h2>Форма</h2>${infoBtn("vo2")}</div>
     ${P && !x.vo2 && !m.fit_age ? "" : `<div class="grid2" style="gap:10px">
-      <button type="button" class="sub" data-info="vo2"><span class="tl">Макс. VO₂</span><span class="num" style="font-size:40px;color:#3C8A6B">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:12px">мл/кг/хв</span></button>
-      <button type="button" class="sub" data-info="fit_age"><span class="tl">Фітнес-вік</span><span class="num" style="font-size:40px;color:var(--lav)">${m.fit_age ? dec(m.fit_age) : "—"}</span><span class="mut" style="font-size:12px">${m.age ? "тобі " + Math.round(m.age) : ""}${m.fit_age_goal ? ", можна " + dec(m.fit_age_goal) : ""}</span></button>
+      <button type="button" class="sub" data-info="vo2"><span class="tl">Макс. VO₂</span><span class="num" style="font-size:40px">${x.vo2 ? Math.round(x.vo2) : "—"}</span><span class="mut" style="font-size:13px">мл/кг/хв</span></button>
+      <button type="button" class="sub" data-info="fit_age"><span class="tl">Фітнес-вік</span><span class="num" style="font-size:40px">${m.fit_age ? dec(m.fit_age) : "—"}</span><span class="mut" style="font-size:13px">${m.age ? "тобі " + Math.round(m.age) : ""}${m.fit_age_goal ? ", можна " + dec(m.fit_age_goal) : ""}</span></button>
     </div>`}
     ${m.g_ready != null ? `<button type="button" class="sub row" data-info="readiness" style="flex-direction:row"><span class="tl">Готовність до тренувань (Garmin)</span><span><b style="font-size:18px">${n0(m.g_ready)}</b> <span class="mut" style="font-size:13px">${esc(m.g_ready_level || "")}</span></span></button>` : ""}
   </div>`}
@@ -1062,8 +1061,8 @@ function viewMove() {
   <h2 style="font-size:17px;padding:6px 4px 0">Тренування</h2>
   ${acts.length ? `<div class="glass list" style="border-radius:28px;padding:4px 14px">${acts.map((a, i) => `<button type="button" class="actrow" data-act="${i}">
       <span class="acti">${actIco(a.icon)}</span>
-      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b style="font-size:15px;font-weight:600">${esc(actName(a))}</b><span class="mut" style="font-size:12px">${esc(a.day)}, ${esc(a.time)}</span></span>
-      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:15px;font-weight:600">${a.km ? dec(a.km, 2) + " км" : hmJ(a.min)}</b><span class="mut" style="font-size:12px">${[a.km ? hmJ(a.min) : null, a.hr ? "♥ " + a.hr : null, a.kcal ? a.kcal + " ккал" : null].filter(Boolean).join(" · ")}</span></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b style="font-size:15px;font-weight:600">${esc(actName(a))}</b><span class="mut" style="font-size:13px">${esc(a.day)}, ${esc(a.time)}</span></span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:15px;font-weight:600">${a.km ? dec(a.km, 2) + " км" : hmJ(a.min)}</b><span class="mut" style="font-size:13px">${[a.km ? hmJ(a.min) : null, a.hr ? "♥ " + a.hr : null, a.kcal ? a.kcal + " ккал" : null].filter(Boolean).join(" · ")}</span></span>
     </button>`).join("")}</div>` : `<div class="glass card"><p class="mut" style="margin:0">${P ? "Цього дня тренувань не записано." : "За останні два тижні тренувань не записано."}</p></div>`}
   <h2 style="font-size:17px;padding:6px 4px 0">${P ? "7 днів до цього дня" : "Останні 7 днів"}</h2>
   <div class="glass list" style="border-radius:28px;padding:6px 18px">
@@ -1076,7 +1075,7 @@ function viewMove() {
     ${wk.kcal ? `<div><span class="lk">Калорії в середньому</span><b>${n0(wk.kcal)} ккал</b></div>` : ""}
   </div>
   ${recordsCard((data.body || {}).records)}${badgesCard((data.body || {}).badges)}
-  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Нові тренування записуй у Garmin Connect: Cirqa їх лише показує.</p>`;
+  <p class="mut" style="margin:0 8px;font-size:13px;line-height:1.45;text-align:center">Нові тренування записуй у Garmin Connect: Cirqa їх лише показує.</p>`;
 }
 
 /* ---------- body tab: health status, cycle calendar, habits, water, weight ---------- */
@@ -1098,12 +1097,12 @@ function sparkSvg(vals, col, range) {
 
 function healthCard(h) {
   if (!h || !h.rows || !h.rows.length) return "";
-  const COL = { hrv: "#4A8FD6", rhr: "#D0586E", resp: "#3C8A6B", temp: "#C46F30", spo2: "#6F58C9" };
+  const COL = { hrv: "#8FBEFF", rhr: "#FF9DAE", resp: "#9BE0C5", temp: "#FFC9B0", spo2: "#B7AAFF" };
   const f = (r, v) => (r.key === "temp" ? signed(v) : r.key === "resp" ? dec(v) : n0(v));
   const rows = h.rows.map((r) => {
     const out = r.range && r.value != null && (r.value < r.range[0] || r.value > r.range[1]);
     const st = r.value == null ? "немає даних" : !r.range ? "норма ще визначається" : out ? (r.value > r.range[1] ? "вище норми" : "нижче норми") + ` ${f(r, r.range[0])}…${f(r, r.range[1])}` : `у нормі ${f(r, r.range[0])}…${f(r, r.range[1])}`;
-    return `<button type="button" class="actrow" data-info="${r.key}"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b>${esc(r.name)}</b><span style="font-size:12px;color:${out ? "#8A5A12" : "var(--mut)"}">${esc(st)}</span></span>${sparkSvg(r.series, COL[r.key], r.range)}<span style="min-width:62px;text-align:right"><b style="font-size:17px">${f(r, r.value)}</b><br><span class="mut" style="font-size:11px">${esc(r.unit)}</span></span></button>`;
+    return `<button type="button" class="actrow" data-info="${r.key}"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b>${esc(r.name)}</b><span style="font-size:13px;color:${out ? "#F5CF8E" : "var(--mut)"}">${esc(st)}</span></span>${sparkSvg(r.series, COL[r.key], r.range)}<span style="min-width:62px;text-align:right"><b style="font-size:17px">${f(r, r.value)}</b><br><span class="mut" style="font-size:12px">${esc(r.unit)}</span></span></button>`;
   }).join("");
   const n = h.outliers || 0;
   const msg = h.learning ? "Garmin ще вивчає твою норму, для цього потрібно близько трьох тижнів ночей із браслетом. Потім тут буде видно, що вийшло за межі." : n ? `Поза твоєю нормою: ${n} ${plur(n, "показник", "показники", "показників")}. Якщо так кілька днів і ти погано почуваєшся, дай собі відпочинок або звернися до лікаря.` : "Усі нічні показники в межах твоєї норми.";
@@ -1136,10 +1135,10 @@ function cycleCard(cs) {
   const nav = (o, l, p, dis) => `<button type="button" class="ib" style="width:44px;height:44px;margin:-8px" data-cal="${o}" aria-label="${l}"${dis ? " disabled" : ""}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
   return `<div class="glass card" id="cycle"><div class="row"><h2>Календар циклу</h2>${infoBtn("cycle")}</div>
     <div class="row">${nav(-1, "Попередній місяць", "M15 5l-7 7 7 7", calOff <= -1)}<b style="font-size:15px;font-weight:600">${MON[m]} ${y}</b>${nav(1, "Наступний місяць", "M9 5l7 7-7 7", calOff >= 2)}</div>
-    <div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((d) => `<span class="mut" style="font-size:11px;text-align:center">${d}</span>`).join("")}${cells.join("")}</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px" class="mut"><span class="lg"><i class="cd p"></i>Менструація</span><span class="lg"><i class="cd pf"></i>Прогноз менструації</span><span class="lg"><i class="cd f"></i>Фертильне вікно (прогноз)</span></div>
+    <div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((d) => `<span class="mut" style="font-size:12px;text-align:center">${d}</span>`).join("")}${cells.join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px" class="mut"><span class="lg"><i class="cd p"></i>Менструація</span><span class="lg"><i class="cd pf"></i>Прогноз менструації</span><span class="lg"><i class="cd f"></i>Фертильне вікно (прогноз)</span></div>
     <div class="list">${facts.map(([a, b]) => `<div style="padding:11px 0;gap:12px"><span class="lk">${a}</span><b style="text-align:right">${b}</b></div>`).join("")}</div>
-    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">Це прогноз Garmin за попередніми циклами, а не метод контрацепції.</p></div>`;
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">Це прогноз Garmin за попередніми циклами, а не метод контрацепції.</p></div>`;
 }
 
 function habitsCard() {
@@ -1149,19 +1148,19 @@ function habitsCard() {
   if (!h.rows.length) return "";
   const wd = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], cell = (v) => (v === true ? '<i class="hbt y" role="img" aria-label="так"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>' : v === false ? '<i class="hbt n" role="img" aria-label="ні"></i>' : '<i class="hbt" role="img" aria-label="не відмічено"></i>');
   return `<div class="glass card"><div class="row"><h2>Звички за 7 днів</h2>${infoBtn("habits")}</div>
-    <div class="hab"><span></span>${h.days.map((d) => `<span class="mut" style="font-size:11px;text-align:center">${wd[new Date(dUtc(d)).getUTCDay()]}</span>`).join("")}${h.rows.map((r) => `<span class="lk" style="font-size:13px">${esc(r.name)}</span>${r.v.map(cell).join("")}`).join("")}</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px" class="mut"><span class="lg">${cell(true)}так</span><span class="lg">${cell(false)}ні</span><span class="lg">${cell(null)}не відмічено</span></div></div>`;
+    <div class="hab"><span></span>${h.days.map((d) => `<span class="mut" style="font-size:12px;text-align:center">${wd[new Date(dUtc(d)).getUTCDay()]}</span>`).join("")}${h.rows.map((r) => `<span class="lk" style="font-size:13px">${esc(r.name)}</span>${r.v.map(cell).join("")}`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px" class="mut"><span class="lg">${cell(true)}так</span><span class="lg">${cell(false)}ні</span><span class="lg">${cell(null)}не відмічено</span></div></div>`;
 }
 
 function viewBody() {
   const b = data.body || {}, w = b.water, ws = b.weight || [], kg = ws[ws.length - 1];
-  document.getElementById("g1").style.background = "radial-gradient(closest-side, rgba(255,205,212,.75), rgba(246,242,236,0))";
   const p = w ? Math.min(100, Math.round((100 * w.ml) / w.goal)) : 0;
-  const water = w ? `<button type="button" class="glass tile" data-info="water"><span class="tl">Вода сьогодні</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px;color:var(--sky)">${dec(w.ml / 1000)}</span><span class="mut" style="font-size:12px">/ ${dec(w.goal / 1000)} л</span></span><div class="bar" style="width:100%"><i style="width:${p}%;background:#4A8FD6"></i></div><span class="mut" style="font-size:12px">${w.sweat ? "втрата з потом " + n0(w.sweat) + " мл" : "ціль на день"}</span></button>` : "";
-  const weight = kg ? `<button type="button" class="glass tile" data-info="weight"><span class="tl">Вага</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px">${dec(kg.kg)}</span><span class="mut" style="font-size:12px">кг</span></span>${ws.length > 1 ? sparkSvg(ws.map((x) => x.kg), "#6F58C9") : ""}<span class="mut" style="font-size:12px">${kg.bmi ? "ІМТ " + dec(kg.bmi) + " · " : ""}${dText(dUtc(kg.date))}</span></button>` : "";
+  const water = w ? `<button type="button" class="glass tile" data-info="water"><span class="tl">Вода сьогодні</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px">${dec(w.ml / 1000)}</span><span class="mut" style="font-size:13px">/ ${dec(w.goal / 1000)} л</span></span><div class="bar" style="width:100%"><i style="width:${p}%;background:#8FBEFF"></i></div><span class="mut" style="font-size:13px">${w.sweat ? "втрата з потом " + n0(w.sweat) + " мл" : "ціль на день"}</span></button>` : "";
+  const weight = kg ? `<button type="button" class="glass tile" data-info="weight"><span class="tl">Вага</span><span class="val" style="gap:5px"><span class="num" style="font-size:38px">${dec(kg.kg)}</span><span class="mut" style="font-size:13px">кг</span></span>${ws.length > 1 ? sparkSvg(ws.map((x) => x.kg), "#B7AAFF") : ""}<span class="mut" style="font-size:13px">${kg.bmi ? "ІМТ " + dec(kg.bmi) + " · " : ""}${dText(dUtc(kg.date))}</span></button>` : "";
   const body = healthCard(b.health) + cycleCard(b.cycle) + habitsCard() + (water || weight ? `<div class="grid2">${water}${weight}</div>` : "");
-  return `${header("Здоров’я і цикл", "Тіло", false)}${body || `<div class="glass card"><p class="mut" style="margin:0">Ці дані з’являться після наступного оновлення.</p></div>`}
-  <p class="mut" style="margin:0 8px;font-size:12px;line-height:1.45;text-align:center">Звички відмічай у щоденнику на екрані «Сьогодні», а воду, вагу й симптоми — у Garmin Connect: Cirqa покаже їх після наступного оновлення.</p>`;
+  const c = (data.extra || {}).cycle;
+  return `${plainTop("Тіло")}${c && c.day ? hero("cycle") : `<section class="he head"><h1>Здоров’я і цикл</h1></section>`}${body || `<div class="glass card"><p class="mut" style="margin:0">Ці дані з’являться після наступного оновлення.</p></div>`}
+  <p class="mut" style="margin:0 8px;font-size:13px;line-height:1.45;text-align:center">Звички відмічай у щоденнику на екрані «Сьогодні», а воду, вагу й симптоми — у Garmin Connect: Cirqa покаже їх після наступного оновлення.</p>`;
 }
 
 /* ---------- habit journal: kept only on this phone, marks from Garmin Connect are added to it ---------- */
@@ -1238,9 +1237,9 @@ function journalCard() {
   const some = long ? [] : keys.filter((k) => top.has(k) || jVal(j, iso, k) === true);
   return `<div class="glass card" id="journal" data-jday="${iso}" style="gap:14px">
     <div class="row"><div style="display:flex;align-items:center;gap:4px"><h2>Щоденник</h2>${infoBtn("habits")}</div>
-      ${data.isPast ? `<span class="mut" style="font-size:12px">${dText(dUtc(iso))}</span>` : `<div class="seg mini" role="group" aria-label="День">${[[1, "Учора"], [0, "Сьогодні"]].map(([b, t]) => `<button type="button" data-jback="${b}" aria-pressed="${jBack === b}">${t}</button>`).join("")}</div>`}</div>
+      ${data.isPast ? `<span class="mut" style="font-size:13px">${dText(dUtc(iso))}</span>` : `<div class="seg mini" role="group" aria-label="День">${[[1, "Учора"], [0, "Сьогодні"]].map(([b, t]) => `<button type="button" data-jback="${b}" aria-pressed="${jBack === b}">${t}</button>`).join("")}</div>`}</div>
     <p class="mut" style="margin:0;font-size:14px;line-height:1.45">${data.isPast || jBack ? "Що було того дня та ввечері?" : "Що було сьогодні? Відмічай увечері або завтра зранку."}</p>
-    ${!long ? `<div class="hcs">${some.map((k) => chip(k, jName(k), jVal(j, iso, k) === true)).join("")}</div>` : HGROUPS.map(([g, t]) => { const L = keys.filter((k) => jGroup(k) === g); return L.length ? `<div role="group" aria-label="${t}"><div class="mut" style="font-size:12px;font-weight:600;margin-bottom:8px">${t}</div><div class="hcs">${L.map((k) => chip(k, jName(k), jVal(j, iso, k) === true)).join("")}</div></div>` : ""; }).join("")}
+    ${!long ? `<div class="hcs">${some.map((k) => chip(k, jName(k), jVal(j, iso, k) === true)).join("")}</div>` : HGROUPS.map(([g, t]) => { const L = keys.filter((k) => jGroup(k) === g); return L.length ? `<div role="group" aria-label="${t}"><div class="mut" style="font-size:13px;font-weight:600;margin-bottom:8px">${t}</div><div class="hcs">${L.map((k) => chip(k, jName(k), jVal(j, iso, k) === true)).join("")}</div></div>` : ""; }).join("")}
     <div class="hcs" style="border-top:1px solid var(--line);padding-top:14px">${chip("_", "Нічого з цього", none)}${cut ? `<button type="button" class="hc add" data-jmore aria-expanded="${long}">${long ? "Згорнути" : `Показати всі (${keys.length})`}</button>` : ""}${long ? `<button type="button" class="hc add" data-own>+ Додати ще</button>` : ""}</div>
   </div>`;
 }
@@ -1269,12 +1268,12 @@ function openOwn() {
   const j = jLoad(), n = Object.keys(j.days).length;
   const on = new Set(jList(j).map((x) => x[0])), own = new Set(j.own.map((x) => x.toLowerCase())), all = [...HAB.map((h) => h[0]), ...jTracked().filter((k) => !HBY.has(k))].filter((k) => !own.has(jName(k).toLowerCase()));
   document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Що відмічати</h2>
-    <p style="margin:0;font-size:15px;line-height:1.5">Темні вже є у щоденнику. Торкнись, щоб додати чи прибрати. Те, що ти вмикаєш у Garmin Connect, зʼявляється тут саме.</p>
+    <p style="margin:0;font-size:15px;line-height:1.5">Світлі вже є у щоденнику. Торкнись, щоб додати чи прибрати. Те, що ти вмикаєш у Garmin Connect, зʼявляється тут саме.</p>
     ${HGROUPS.map(([g, t]) => { const L = all.filter((k) => jGroup(k) === g); return L.length ? `<div role="group" aria-label="${t}"><div class="cap" style="margin-bottom:10px">${g === "own" ? "Свої з Garmin" : t}</div><div class="hcs">${L.map((k) => `<button type="button" class="hc" data-pickh="${esc(k)}" aria-pressed="${on.has(k)}">${esc(jName(k))}</button>`).join("")}</div></div>` : ""; }).join("")}
-    <p class="mut" style="margin:0;font-size:12px;line-height:1.45">Тренування відмічати не треба: їх Garmin записує сам.</p>
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">Тренування відмічати не треба: їх Garmin записує сам.</p>
     <div class="cap">Своя звичка</div>
     <div style="display:flex;gap:8px"><input id="ownin" class="tin" maxlength="28" placeholder="Наприклад, магній" aria-label="Назва звички" autocomplete="off"><button type="button" class="btn" data-ownadd>Додати</button></div>
-    ${j.own.length ? `<div class="list">${j.own.map((o) => `<div><span style="font-size:15px">${esc(o)}</span><button type="button" class="back" style="background:rgba(29,33,48,.07);color:var(--ink)" data-owndel="${esc(o)}">Прибрати</button></div>`).join("")}</div><p class="mut" style="margin:0;font-size:12px;line-height:1.45">Якщо прибрати звичку, а потім додати з тією самою назвою, старі відмітки повернуться.</p>` : ""}
+    ${j.own.length ? `<div class="list">${j.own.map((o) => `<div><span style="font-size:15px">${esc(o)}</span><button type="button" class="back" style="background:rgba(255,255,255,.13);color:var(--ink)" data-owndel="${esc(o)}">Прибрати</button></div>`).join("")}</div><p class="mut" style="margin:0;font-size:13px;line-height:1.45">Якщо прибрати звичку, а потім додати з тією самою назвою, старі відмітки повернуться.</p>` : ""}
     <div><div class="cap" style="margin-bottom:6px">Копія щоденника</div><p style="margin:0 0 12px;font-size:15px;line-height:1.5">Відмітки (${n} ${plur(n, "день", "дні", "днів")}) і нотатки з чату є лише на цьому телефоні. Якщо видалити апку, вони зникнуть, тож інколи зберігай копію у «Файли».</p>
       <div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn2" data-jexport>Зберегти копію</button><button type="button" class="btn2" data-jimport>Відновити з копії</button></div></div>`;
   if (!$info.open) openSheet();
@@ -1320,12 +1319,12 @@ function effectsCard() {
   const E = habitEffects(), ready = E.filter((r) => r.ready).sort((x, y) => y.sure - x.sure || Math.abs(y.a - y.b) - Math.abs(x.a - x.b));
   const prog = (r) => Math.min(MIN_DAYS, r.yes) + Math.min(MIN_DAYS, r.no);
   const wait = E.filter((r) => !r.ready && r.yes).sort((x, y) => prog(y) - prog(x)).slice(0, 3);
-  const row = (r) => { const d = r.a - r.b; return `<div style="flex-direction:column;align-items:stretch;gap:6px"><div class="row"><b>${esc(r.name)}</b><span class="chip ${r.sure ? (d > 0 ? "good" : "warn") : ""}" style="${r.sure ? "" : "background:rgba(29,33,48,.05)"}">${r.sure ? `сон ${signed(d, 0)}` : "різниці не видно"}</span></div>
+  const row = (r) => { const d = r.a - r.b; return `<div style="flex-direction:column;align-items:stretch;gap:6px"><div class="row"><b>${esc(r.name)}</b><span class="chip ${r.sure ? (d > 0 ? "good" : "warn") : ""}" style="${r.sure ? "" : "background:rgba(255,255,255,.09)"}">${r.sure ? `сон ${signed(d, 0)}` : "різниці не видно"}</span></div>
     <span class="mut" style="font-size:13px;line-height:1.45">Оцінка сну ${r.a} після такого дня, ${r.b} без цього.${r.ha != null && r.hb != null ? ` HRV ${r.ha} і ${r.hb} мс.` : ""} Днів: ${r.yes} і ${r.no}.</span></div>`; };
   return `<div class="glass card"><div class="row"><h2>Що впливає на твій сон</h2>${infoBtn("habits")}</div>
-    ${ready.length ? `<div class="list">${ready.map(row).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5;color:rgba(29,33,48,.85)">Відмічай звички в щоденнику на екрані «Сьогодні». Коли буде хоча б ${MIN_DAYS} днів зі звичкою і ${MIN_DAYS} без неї, тут зʼявиться, чи змінює вона твій сон.</p>`}
-    ${wait.length ? `<div class="cap" style="margin-top:2px">Ще збираю дані</div>${wait.map((r) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span>${esc(r.name)}</span><span class="mut" style="font-size:12px">було ${Math.min(r.yes, MIN_DAYS)} з ${MIN_DAYS}, не було ${Math.min(r.no, MIN_DAYS)} з ${MIN_DAYS}</span></div><div class="bar"><i style="width:${prog(r) * 100 / (2 * MIN_DAYS)}%;background:linear-gradient(90deg,#B3A2F5,#6F58C9)"></i></div></div>`).join("")}` : ""}
-    ${ready.length ? `<p class="mut" style="margin:0;font-size:12px;line-height:1.45">Це збіги у твоїх даних, а не доказ причини: на сон впливає все разом.</p>` : ""}</div>`;
+    ${ready.length ? `<div class="list">${ready.map(row).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)">Відмічай звички в щоденнику на екрані «Сьогодні». Коли буде хоча б ${MIN_DAYS} днів зі звичкою і ${MIN_DAYS} без неї, тут зʼявиться, чи змінює вона твій сон.</p>`}
+    ${wait.length ? `<div class="cap" style="margin-top:2px">Ще збираю дані</div>${wait.map((r) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span>${esc(r.name)}</span><span class="mut" style="font-size:13px">було ${Math.min(r.yes, MIN_DAYS)} з ${MIN_DAYS}, не було ${Math.min(r.no, MIN_DAYS)} з ${MIN_DAYS}</span></div><div class="bar"><i style="width:${prog(r) * 100 / (2 * MIN_DAYS)}%;background:linear-gradient(90deg,#B3A2F5,#B7AAFF)"></i></div></div>`).join("")}` : ""}
+    ${ready.length ? `<p class="mut" style="margin:0;font-size:13px;line-height:1.45">Це збіги у твоїх даних, а не доказ причини: на сон впливає все разом.</p>` : ""}</div>`;
 }
 
 /* ---------- chat with the AI and the notes it keeps: both are stored only on this phone ---------- */
@@ -1402,13 +1401,13 @@ const HINTS = [["Чому останні дні стрес вищий?"], ["Як
 function drawChat() {
   const L = chatLog(), last = L[L.length - 1], N = new Map(notes().map((n) => [n.id, n]));
   $msgs.innerHTML = (L.length ? "" : `<div style="display:flex;flex-direction:column;gap:14px;padding:4px">
-      <h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">Розкажи, що було, або спитай про свої цифри</h2>
-      <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(29,33,48,.85)">ШІ подивиться на дані за ці дні й відповість. Якщо ти поясниш причину, апка запамʼятає її та врахує у своїх текстах.</p>
+      <h2 class="ser">Розкажи, що було, або спитай про свої цифри</h2>
+      <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)">ШІ подивиться на дані за ці дні й відповість. Якщо ти поясниш причину, апка запамʼятає її та врахує у своїх текстах.</p>
       <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">${HINTS.map(([h]) => `<button type="button" class="hc" data-hint="${esc(h)}" style="text-align:left;line-height:1.35;padding:8px 16px">${esc(h)}</button>`).join("")}</div>
       <p class="mut" style="margin:0;font-size:13px;line-height:1.5">Повідомлення разом із цифрами за останні тижні читає ШІ Groq. Чат і нотатки зберігаються лише на цьому телефоні.</p></div>`)
     + L.map((m) => `<div class="msg ${m.r === "me" ? "me" : "ai"}">${esc(m.t)}</div>${m.note && N.has(m.note) ? `<div class="memo"><span>Запамʼятовано, ${spanText(N.get(m.note).from, N.get(m.note).to)}: ${esc(N.get(m.note).text)}</span><button type="button" data-forget="${esc(m.note)}">Забути</button></div>` : ""}`).join("")
     + (chatBusy ? `<div class="msg ai" role="status" aria-label="ШІ пише"><span class="dots"><i></i><i></i><i></i></span></div>`
-      : last && last.r === "me" ? `<div class="memo" style="background:rgba(224,162,58,.16);color:#6E470D"><span>${esc(chatErr || "Відповідь не прийшла.")}</span><button type="button" data-again>Ще раз</button></div>` : "")
+      : last && last.r === "me" ? `<div class="memo" style="background:rgba(224,162,58,.16);color:#FFE3B5"><span>${esc(chatErr || "Відповідь не прийшла.")}</span><button type="button" data-again>Ще раз</button></div>` : "")
     + (L.length && !chatBusy ? `<button type="button" class="link" data-clear style="font-weight:500">Очистити чат</button>` : "");
   $csend.disabled = chatBusy || !$cin.value.trim();
   const end = $msgs.querySelector("[data-clear]");
@@ -1475,7 +1474,7 @@ function sendChat(text) {
 }
 function forget(id) { store(NKEY, notes().filter((n) => n.id !== id)); render(); }
 
-const noteRow = (n) => `<div style="display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45"><span class="mut" style="font-size:12px;font-weight:600">${spanText(n.from, n.to)}</span><span>${esc(n.text)}</span></div>`;
+const noteRow = (n) => `<div style="display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45"><span class="mut" style="font-size:13px;font-weight:600">${spanText(n.from, n.to)}</span><span>${esc(n.text)}</span></div>`;
 function chatCard() {
   if (!live.chat && !notes().length) return "";
   const N = data.isPast ? notesOn(day, day) : notesOn(jShift(live.date, -7), jToday()).slice(0, 2), all = notes().length;
@@ -1486,7 +1485,7 @@ function chatCard() {
 }
 function openNotes() {
   const L = notes();
-  document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Твої нотатки</h2>${L.length ? `<div class="list">${L.map((n) => `<div style="gap:12px">${noteRow(n)}<button type="button" class="back" style="background:rgba(29,33,48,.07);color:var(--ink)" data-forget="${esc(n.id)}">Забути</button></div>`).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5">Нотаток поки немає. Вони зʼявляються, коли ти пояснюєш у чаті, що було.</p>`}
+  document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Твої нотатки</h2>${L.length ? `<div class="list">${L.map((n) => `<div style="gap:12px">${noteRow(n)}<button type="button" class="back" style="background:rgba(255,255,255,.13);color:var(--ink)" data-forget="${esc(n.id)}">Забути</button></div>`).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5">Нотаток поки немає. Вони зʼявляються, коли ти пояснюєш у чаті, що було.</p>`}
     <p class="mut" style="margin:0;font-size:13px;line-height:1.5">Апка враховує нотатки в розборі дня, вечірньому підсумку й підсумку тижня. Вони є лише на цьому телефоні; копію можна зберегти в щоденнику: «+ Своя».</p>`;
   openSheet();
 }
@@ -1544,23 +1543,23 @@ $cin.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey &
 function weekBody(W, sheet) {
   const T = mine("week:" + W.from, W.text), j = jLoad(), marks = [], N = notesOn(W.from, W.to);
   for (const [k, n] of jList(j)) { let c = 0; for (let i = 0; i < 7; i++) if (jVal(j, jShift(W.from, i), k)) c++; if (c) marks.push(`${n}: ${c} ${plur(c, "раз", "рази", "разів")}`); }
-  const can = dayList(), dayBtn = (x, t) => (x ? `<button type="button" class="sub" ${can.includes(x.d) ? `data-openday="${x.d}"` : "disabled"}><span class="mut" style="font-size:12px">${t}</span><b style="font-size:15px;font-weight:600">${WEEK[new Date(dUtc(x.d)).getUTCDay()]}, ${x.r}</b></button>` : "");
-  return `${T ? `${sheet ? `<h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(T.headline)}</h2>` : ""}<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(29,33,48,.85)">${esc(T.summary)}</p>` : ""}
-    <div class="stats">${W.rows.map((r) => `<div><span>${esc(r.n)}</span><b>${esc(r.v)}</b>${r.d ? `<small style="${r.t === "good" ? "color:var(--sage-d)" : r.t === "warn" ? "color:#8A5A12" : ""}">${esc(r.d)}</small>` : ""}</div>`).join("")}${W.acts ? `<div><span>Тренування</span><b>${W.acts.n}</b>${W.acts.n ? `<small>${hmJ(W.acts.min)}</small>` : ""}</div>` : ""}</div>
-    ${W.compare ? `<span class="mut" style="font-size:12px">Зміни порівняно з попереднім тижнем</span>` : ""}
+  const can = dayList(), dayBtn = (x, t) => (x ? `<button type="button" class="sub" ${can.includes(x.d) ? `data-openday="${x.d}"` : "disabled"}><span class="mut" style="font-size:13px">${t}</span><b style="font-size:15px;font-weight:600">${WEEK[new Date(dUtc(x.d)).getUTCDay()]}, ${x.r}</b></button>` : "");
+  return `${T ? `${sheet ? `<h2 class="ser">${esc(T.headline)}</h2>` : ""}<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)">${esc(T.summary)}</p>` : ""}
+    <div class="stats">${W.rows.map((r) => `<div><span>${esc(r.n)}</span><b>${esc(r.v)}</b>${r.d ? `<small style="${r.t === "good" ? "color:var(--sage-d)" : r.t === "warn" ? "color:#F5CF8E" : ""}">${esc(r.d)}</small>` : ""}</div>`).join("")}${W.acts ? `<div><span>Тренування</span><b>${W.acts.n}</b>${W.acts.n ? `<small>${hmJ(W.acts.min)}</small>` : ""}</div>` : ""}</div>
+    ${W.compare ? `<span class="mut" style="font-size:13px">Зміни порівняно з попереднім тижнем</span>` : ""}
     ${W.best ? `<div class="grid2" style="gap:8px">${dayBtn(W.best, "Найкраще відновлення")}${dayBtn(W.hard, "Найважчий день")}</div>` : ""}
-    ${W.bed ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.78)">Засинала в середньому о ${W.bed.avg}: від ${W.bed.from} до ${W.bed.to}.</p>` : ""}
-    ${marks.length ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(29,33,48,.78)">Щоденник. ${esc(marks.join(", "))}.</p>` : ""}
+    ${W.bed ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.82)">Засинала в середньому о ${W.bed.avg}: від ${W.bed.from} до ${W.bed.to}.</p>` : ""}
+    ${marks.length ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.82)">Щоденник. ${esc(marks.join(", "))}.</p>` : ""}
     ${N.length ? `<div class="cap" style="margin-top:2px">Твої нотатки</div>${N.map(noteRow).join("")}` : ""}
-    ${T && T.focus.length ? `<div class="cap" style="margin-top:2px">На наступний тиждень</div><div style="display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.5">${T.focus.map((f) => `<b style="font-weight:600">${esc(f.title)}</b><span style="color:rgba(29,33,48,.8)">${esc(f.text)}</span>`).join("")}</div>` : ""}
-    ${T && T.noted ? `<p class="mut" style="margin:0;font-size:12px">Враховано твої нотатки</p>` : ""}`;
+    ${T && T.focus.length ? `<div class="cap" style="margin-top:2px">На наступний тиждень</div><div style="display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.5">${T.focus.map((f) => `<b style="font-weight:600">${esc(f.title)}</b><span style="color:rgba(255,255,255,.84)">${esc(f.text)}</span>`).join("")}</div>` : ""}
+    ${T && T.noted ? `<p class="mut" style="margin:0;font-size:13px">Враховано твої нотатки</p>` : ""}`;
 }
 const weekTitle = (W) => (mine("week:" + W.from, W.text) || {}).headline || "Твій тиждень у цифрах";
 // on the Today screen from Sunday evening until the end of Monday
 function weekCard() {
   const W = (live.weeks || [])[0];
   if (!W || data.isPast || dUtc(live.date) - dUtc(W.to) > DAY) return "";
-  return `<div class="glass card" style="gap:14px"><div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Підсумок тижня, ${esc(W.label)}</span></div><h2 style="font-size:22px;line-height:1.25;letter-spacing:-.02em">${esc(weekTitle(W))}</h2>${weekBody(W)}</div>`;
+  return `<div class="glass card" style="gap:14px"><div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Підсумок тижня, ${esc(W.label)}</span></div><h2 class="ser">${esc(weekTitle(W))}</h2>${weekBody(W)}</div>`;
 }
 function weeksCard() {
   const L = live.weeks || [];
@@ -1568,7 +1567,7 @@ function weeksCard() {
   const W = L[0], old = L.slice(1);
   return `<div class="glass card" style="gap:12px"><div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Підсумок тижня, ${esc(W.label)}</span></div>
     <details class="fold"><summary><h2 style="font-size:17px;line-height:1.3">${esc(weekTitle(W))}</h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:10px">${weekBody(W)}</div></details>
-    ${old.length ? `<div class="list" style="border-top:1px solid var(--line)">${old.map((w, i) => `<button type="button" class="actrow" data-week="${i + 1}" style="text-align:left"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b>${esc(weekTitle(w))}</b><span class="mut" style="font-size:12px">${esc(w.label)}</span></span></button>`).join("")}</div>` : ""}</div>`;
+    ${old.length ? `<div class="list" style="border-top:1px solid var(--line)">${old.map((w, i) => `<button type="button" class="actrow" data-week="${i + 1}" style="text-align:left"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b>${esc(weekTitle(w))}</b><span class="mut" style="font-size:13px">${esc(w.label)}</span></span></button>`).join("")}</div>` : ""}</div>`;
 }
 function openWeek(i) {
   const W = live.weeks[i]; if (!W) return;
@@ -1582,33 +1581,33 @@ function loadCard(l) {
   let range = "";
   if (l.acute != null && l.lo && l.hi) {
     const max = Math.max(l.hi * 1.35, l.acute * 1.1), X = (v) => ((100 * v) / max).toFixed(1) + "%";
-    range = `<div class="rng" role="img" aria-label="Навантаження ${n0(l.acute)}, оптимально ${n0(l.lo)}–${n0(l.hi)}"><i style="left:${X(l.lo)};width:${X(l.hi - l.lo)}"></i><b style="left:${X(l.acute)}"></b></div><span class="mut" style="font-size:12px">Зелена зона — оптимально для тебе: ${n0(l.lo)}–${n0(l.hi)}</span>`;
+    range = `<div class="rng" role="img" aria-label="Навантаження ${n0(l.acute)}, оптимально ${n0(l.lo)}–${n0(l.hi)}"><i style="left:${X(l.lo)};width:${X(l.hi - l.lo)}"></i><b style="left:${X(l.acute)}"></b></div><span class="mut" style="font-size:13px">Зелена зона — оптимально для тебе: ${n0(l.lo)}–${n0(l.hi)}</span>`;
   }
   const top = Math.max(1, ...(l.bars || []).map((b) => Math.max(b.v, b.hi))) * 1.05, P = (v) => ((100 * v) / top).toFixed(1) + "%";
   const bars = (l.bars || []).map((b) => { const s = b.v < b.lo ? "замало" : b.v > b.hi ? "більше цілі" : "у цілі"; return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:13px"><span class="lk" style="font-size:13px">${b.name}</span><span><b style="font-weight:600">${n0(b.v)}</b> <span class="mut">ціль ${n0(b.lo)}–${n0(b.hi)}, ${s}</span></span></div><div class="rng thin"><i style="left:${P(b.lo)};width:${P(b.hi - b.lo)}"></i><u style="width:${P(b.v)}"></u></div></div>`; }).join("");
   return `<div class="glass card" style="gap:14px"><div class="row"><h2>Тренувальне навантаження</h2>${infoBtn("load")}</div>
-    ${l.acute != null ? `<div class="row"><span class="val" style="gap:6px"><span class="num" style="font-size:44px;color:#3C8A6B">${n0(l.acute)}</span><span class="mut" style="font-size:13px">за останні дні</span></span>${l.word ? `<span class="chip ${l.word[1]}">${l.word[0]}</span>` : ""}</div>${range}` : ""}
-    ${bars ? `<span class="tl" style="padding-top:4px">Баланс за 4 тижні</span>${bars}` : ""}${l.note ? `<p style="margin:0;font-size:14px;line-height:1.45;color:rgba(29,33,48,.8)">${esc(l.note)}</p>` : ""}</div>`;
+    ${l.acute != null ? `<div class="row"><span class="val" style="gap:6px"><span class="num" style="font-size:44px">${n0(l.acute)}</span><span class="mut" style="font-size:13px">за останні дні</span></span>${l.word ? `<span class="chip ${l.word[1]}">${l.word[0]}</span>` : ""}</div>${range}` : ""}
+    ${bars ? `<span class="tl" style="padding-top:4px">Баланс за 4 тижні</span>${bars}` : ""}${l.note ? `<p style="margin:0;font-size:14px;line-height:1.45;color:rgba(255,255,255,.84)">${esc(l.note)}</p>` : ""}</div>`;
 }
 
 function recordsCard(rs) {
   if (!rs || !rs.length) return "";
   const f = (r) => (r.kind === "days" ? n0(r.v) + " " + plur(r.v, "день", "дні", "днів") : r.kind === "time" ? Math.floor(r.v / 60) + ":" + String(Math.round(r.v % 60)).padStart(2, "0") : r.kind === "dist" ? dec(r.v / 1000) + " км" : n0(r.v));
-  return `<h2 style="font-size:17px;padding:6px 4px 0">Рекорди</h2><div class="glass list" style="border-radius:28px;padding:6px 18px">${rs.map((r) => `<div style="gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><span class="lk">${esc(r.name)}</span>${r.day ? `<span class="mut" style="font-size:12px">${esc(r.day)}</span>` : ""}</span><b style="white-space:nowrap">${f(r)}</b></div>`).join("")}</div>`;
+  return `<h2 style="font-size:17px;padding:6px 4px 0">Рекорди</h2><div class="glass list" style="border-radius:28px;padding:6px 18px">${rs.map((r) => `<div style="gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><span class="lk">${esc(r.name)}</span>${r.day ? `<span class="mut" style="font-size:13px">${esc(r.day)}</span>` : ""}</span><b style="white-space:nowrap">${f(r)}</b></div>`).join("")}</div>`;
 }
 
 function badgesCard(b) {
   if (!b) return "";
   return `<div class="glass card"><div class="row"><h2>Нагороди</h2><span class="mut" style="font-size:13px">${b.n} ${plur(b.n, "отримана", "отримані", "отримано")}</span></div>
-    ${b.next && b.next.length ? `<span class="tl">Найближчі</span>${b.next.map((x) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px;gap:12px"><span>${esc(x.name)}</span><span class="mut" style="white-space:nowrap">${x.v} з ${x.of}</span></div><div class="bar"><i style="width:${Math.min(100, (100 * x.v) / x.of)}%;background:#E0A23A"></i></div></div>`).join("")}` : ""}
+    ${b.next && b.next.length ? `<span class="tl">Найближчі</span>${b.next.map((x) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px;gap:12px"><span>${esc(x.name)}</span><span class="mut" style="white-space:nowrap">${x.v} з ${x.of}</span></div><div class="bar"><i style="width:${Math.min(100, (100 * x.v) / x.of)}%;background:#F2C46D"></i></div></div>`).join("")}` : ""}
     ${b.earned && b.earned.length ? `<span class="tl" style="padding-top:4px">Останні отримані</span><div style="display:flex;flex-wrap:wrap;gap:6px">${b.earned.slice(0, 6).map((x) => `<span class="chip warn">${esc(x.name)}</span>`).join("")}</div>` : ""}</div>`;
 }
 
 /* extra rows inside the explanation sheet */
 function infoExtra(k) {
   const m = data.more || {}, b = data.body || {}, sec = (t, h) => `<div><div class="cap" style="margin-bottom:10px">${t}</div>${h}</div>`;
-  if (k === "readiness" && (m.g_ready_parts || []).length) return sec("З чого складається зараз", m.g_ready_parts.map((p) => `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><div class="row" style="font-size:14px"><span>${esc(p.name)}</span><b style="font-weight:600">${p.pct}</b></div><div class="bar"><i style="width:${p.pct}%;background:${p.pct >= 70 ? "#4FA884" : p.pct >= 45 ? "#E0A23A" : "#E06A62"}"></i></div></div>`).join(""));
-  if (k === "fit_age" && (m.fit_parts || []).length) return sec("Що впливає на твій фітнес-вік", `<div class="list">${m.fit_parts.map((p) => `<div style="padding:11px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><span class="lk">${esc(p.name)}</span>${p.goal && p.age && p.age < m.fit_age ? `<span class="mut" style="font-size:12px">з ціллю ${dec(p.goal, 0)} фітнес-вік буде ≈ ${dec(p.age)}</span>` : ""}</span><b style="white-space:nowrap">${dec(p.v, p.v % 1 ? 1 : 0)} ${esc(p.unit)}</b></div>`).join("")}</div>`);
+  if (k === "readiness" && (m.g_ready_parts || []).length) return sec("З чого складається зараз", m.g_ready_parts.map((p) => `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><div class="row" style="font-size:14px"><span>${esc(p.name)}</span><b style="font-weight:600">${p.pct}</b></div><div class="bar"><i style="width:${p.pct}%;background:${p.pct >= 70 ? "#7FD1B0" : p.pct >= 45 ? "#F2C46D" : "#FF8F86"}"></i></div></div>`).join(""));
+  if (k === "fit_age" && (m.fit_parts || []).length) return sec("Що впливає на твій фітнес-вік", `<div class="list">${m.fit_parts.map((p) => `<div style="padding:11px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><span class="lk">${esc(p.name)}</span>${p.goal && p.age && p.age < m.fit_age ? `<span class="mut" style="font-size:13px">з ціллю ${dec(p.goal, 0)} фітнес-вік буде ≈ ${dec(p.age)}</span>` : ""}</span><b style="white-space:nowrap">${dec(p.v, p.v % 1 ? 1 : 0)} ${esc(p.unit)}</b></div>`).join("")}</div>`);
   if (k === "intensity" && b.zones) { const z = b.zones.floors, N = ["Розминка", "Легка", "Аеробна", "Порогова", "Максимальна"]; return sec("Твої пульсові зони", `<div class="list">${z.map((f, i) => `<div style="padding:11px 0"><span class="lk">${i + 1}. ${N[i]}</span><b>${f}–${i < 4 ? z[i + 1] - 1 : b.zones.max} уд/хв</b></div>`).join("")}</div>`); }
   if (k === "plan") return planMore();
   if (k === "cycle" && b.cycle) return `<button class="btn2" type="button" data-goto="cycle">Відкрити календар циклу</button>`;
@@ -1622,7 +1621,7 @@ function curveSvg(pts, col, label) {
   const lo = Math.min(...v) - 2, hi = Math.max(...v) + 2, n = pts.length;
   let d = "", open = false;
   pts.forEach((p, i) => { if (p == null) { open = false; return; } d += (open ? "L" : "M") + ((i / (n - 1)) * 310).toFixed(1) + " " + (66 - ((p - lo) / (hi - lo)) * 60).toFixed(1); open = true; });
-  return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span class="tl">${label}</span><span class="mut" style="font-size:12px">${n0(Math.min(...v))}–${n0(Math.max(...v))}</span></div>
+  return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span class="tl">${label}</span><span class="mut" style="font-size:13px">${n0(Math.min(...v))}–${n0(Math.max(...v))}</span></div>
     <svg width="100%" height="70" viewBox="0 0 310 70" preserveAspectRatio="none" role="img" aria-label="${label} протягом ночі"><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
 
@@ -1636,28 +1635,28 @@ function sleepMore() {
     </div>
     <div class="grid2">
       <div class="glass tile"><span class="tl">Неспокійні моменти</span><span class="num" style="font-size:38px">${n0(X.restless)}</span></div>
-      <button type="button" class="glass tile" data-info="stress"><span class="tl">Стрес уві сні</span><span class="num" style="font-size:38px;color:#7DB8EE">${n0(X.stress)}</span></button>
-      <button type="button" class="glass tile" data-info="energy"><span class="tl">Заряд за ніч</span><span class="num" style="font-size:38px;color:var(--sky)">${X.bb_gain != null ? "+" + n0(X.bb_gain) : "—"}</span><span class="mut" style="font-size:12px">Body Battery</span></button>
-      <button type="button" class="glass tile" data-info="rhr"><span class="tl">Сер. пульс уві сні</span><span class="num" style="font-size:38px;color:#D0586E">${n0(X.avg_hr)}</span><span class="mut" style="font-size:12px">уд/хв</span></button>
+      <button type="button" class="glass tile" data-info="stress"><span class="tl">Стрес уві сні</span><span class="num" style="font-size:38px">${n0(X.stress)}</span></button>
+      <button type="button" class="glass tile" data-info="energy"><span class="tl">Заряд за ніч</span><span class="num" style="font-size:38px">${X.bb_gain != null ? "+" + n0(X.bb_gain) : "—"}</span><span class="mut" style="font-size:13px">Body Battery</span></button>
+      <button type="button" class="glass tile" data-info="rhr"><span class="tl">Сер. пульс уві сні</span><span class="num" style="font-size:38px">${n0(X.avg_hr)}</span><span class="mut" style="font-size:13px">уд/хв</span></button>
     </div>
-    ${(X.hr_curve && X.hr_curve.length) || (X.hrv_curve && X.hrv_curve.length) ? `<div class="glass card">${curveSvg(X.hr_curve, "#D0586E", "Пульс уночі, уд/хв")}${curveSvg(X.hrv_curve, "#4A8FD6", "HRV уночі, мс")}</div>` : ""}`;
+    ${(X.hr_curve && X.hr_curve.length) || (X.hrv_curve && X.hrv_curve.length) ? `<div class="glass card">${curveSvg(X.hr_curve, "#FF9DAE", "Пульс уночі, уд/хв")}${curveSvg(X.hrv_curve, "#8FBEFF", "HRV уночі, мс")}</div>` : ""}`;
 }
 
 /* ---------- extra trends ---------- */
 function trendsMore(w, gap, r) {
-  const card = (k, title, val, unit, col, body, note) => `<button type="button" class="glass card" data-info="${k}" style="text-align:left;border:1px solid rgba(255,255,255,.95);gap:14px">
-      <div style="display:flex;flex-direction:column;gap:6px"><span class="tl">${title}</span><span class="val" style="gap:6px"><span class="num" style="font-size:44px;color:${col}">${val}</span><span class="mut" style="font-size:13px">${unit}</span></span></div>
-      <div style="width:100%">${body}</div>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ""}</button>`;
+  const card = (k, title, val, unit, col, body, note) => `<button type="button" class="glass card" data-info="${k}" style="text-align:left;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="tl">${title}</span><span class="val" style="gap:6px"><span class="num" style="font-size:44px">${val}</span><span class="mut" style="font-size:13px">${unit}</span></span></div>
+      <div style="width:100%">${body}</div>${note ? `<span class="mut" style="font-size:13px">${note}</span>` : ""}</button>`;
   const rh = (w.rhr || []).map((v, i) => [i, v]).filter((p) => p[1] != null), n = (w.rhr || []).length;
   let rhr = "";
   if (rh.length > 1) {
     const lo = Math.min(...rh.map((p) => p[1])) - 3, hi = Math.max(...rh.map((p) => p[1])) + 3;
     const pts = rh.map(([i, v]) => `${((i / Math.max(1, n - 1)) * 310).toFixed(1)},${(86 - ((v - lo) / (hi - lo)) * 76).toFixed(1)}`).join(" ");
-    rhr = `<svg width="100%" height="90" viewBox="0 0 310 90" preserveAspectRatio="none" role="img" aria-label="Пульс у спокої"><polyline points="${pts}" fill="none" stroke="#D0586E" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+    rhr = `<svg width="100%" height="90" viewBox="0 0 310 90" preserveAspectRatio="none" role="img" aria-label="Пульс у спокої"><polyline points="${pts}" fill="none" stroke="#FF9DAE" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
   }
-  return card("steps", "Кроки, в середньому", n0(w.steps_avg), "на день", "var(--sky)", barChart(w.steps || [], ["#BFE3FF", "#4A8FD6"], { gap, r, h: 90 }))
-    + card("stress", "Стрес, середній", n0(w.stress_avg), "з 100", "#C4572E", barChart(w.stress || [], ["#F8D3BE", "#E8925E"], { gap, r, h: 90 }), "0–25 відпочинок, 26–50 низький, 51–75 середній")
-    + (rhr ? card("rhr", "Пульс у спокої, середній", n0(w.rhr_avg), "уд/хв", "#D0586E", rhr, "Нижче — краще") : "");
+  return card("steps", "Кроки, в середньому", n0(w.steps_avg), "на день", "var(--sky)", barChart(w.steps || [], ["#D5E8FF", "#8FBEFF"], { gap, r, h: 90 }))
+    + card("stress", "Стрес, середній", n0(w.stress_avg), "з 100", "#FF8C66", barChart(w.stress || [], ["#F8D3BE", "#FFB78F"], { gap, r, h: 90 }), "0–25 відпочинок, 26–50 низький, 51–75 середній")
+    + (rhr ? card("rhr", "Пульс у спокої, середній", n0(w.rhr_avg), "уд/хв", "#FF9DAE", rhr, "Нижче — краще") : "");
 }
 
 function render() {
@@ -1667,12 +1666,14 @@ function render() {
   $app.innerHTML = tab === "sleep" ? viewSleep() : tab === "trends" ? viewTrends() : tab === "move" ? viewMove() : tab === "body" ? viewBody() : viewToday();
   $nav.querySelectorAll("button").forEach((b) => (b.getAttribute("data-tab") === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   $nav.querySelector("[data-tab=today]").lastChild.textContent = day ? "День" : "Сьогодні";
-  const bgb = document.getElementById("bgbtn");
-  if (bgb) bgb.onclick = () => document.getElementById("bgdlg").showModal();
+  paintSea(); drawArc(); dimSea();
   const sync = document.getElementById("sync");
   if (sync) { sync.onclick = refresh; sync.classList.toggle("spin", asking); }
 }
 
+const $dim = document.getElementById("dim");
+function dimSea() { $dim.style.opacity = Math.min(0.66, scrollY / 620).toFixed(3); }
+addEventListener("scroll", dimSea, { passive: true });
 $nav.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
 $app.addEventListener("click", (e) => {
   const dn = e.target.closest("[data-openday]"); if (dn) { openDay(dn.dataset.openday); return; }
@@ -1695,7 +1696,12 @@ $app.addEventListener("click", (e) => {
   const td = e.target.closest("[data-tlday]"); if (td) { tlDay = td.dataset.tlday; render(); return; }
   const go = e.target.closest("[data-go]"); if (go) { tab = go.dataset.go; render(); scrollTo(0, 0); return; }
   const rb = e.target.closest("[data-range]"); if (rb) { range = rb.dataset.range; render(); return; }
-  const gm = e.target.closest("[data-gauge]"); if (gm) { gaugeMode = gm.dataset.gauge; render(); }
+  const vb = e.target.closest("[data-view]"); if (vb) { setView(vb.dataset.view); return; }
+  const gm = e.target.closest("[data-gauge]"); if (gm) {
+    const at = document.querySelector(".sc").scrollLeft; gaugeMode = gm.dataset.gauge; render();
+    const sc = document.querySelector(".sc"), b = sc.querySelector("[aria-pressed=true]"); sc.scrollLeft = at;
+    sc.scrollTo({ left: b.offsetLeft - (sc.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); b.focus({ preventScroll: true });
+  }
 });
 const $info = document.getElementById("info");
 document.getElementById("infoclose").onclick = () => $info.close();
@@ -1724,10 +1730,7 @@ $info.addEventListener("click", (e) => {
   if (e.target.closest("[data-jimport]")) { document.getElementById("jfile").click(); return; }
   if (e.target.closest("[data-goto]")) { $info.close(); tab = "body"; calOff = 0; render(); const c = document.getElementById("cycle"); if (c) c.scrollIntoView(); }
 });
-const $dlg = document.getElementById("bgdlg"), $file = document.getElementById("bgfile");
-document.getElementById("bgcancel").onclick = () => $dlg.close();
-document.getElementById("bgreset").onclick = () => { localStorage.removeItem("cirqa-bg"); $dlg.close(); render(); };
-document.getElementById("bgnew").onclick = () => { $dlg.close(); $file.click(); };
+const $file = document.getElementById("bgfile");
 $file.onchange = () => {
   const f = $file.files && $file.files[0];
   if (!f) return;
@@ -1737,8 +1740,8 @@ $file.onchange = () => {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     cv.getContext("2d").drawImage(img, 0, 0, w, h);
     URL.revokeObjectURL(url);
-    try { localStorage.setItem("cirqa-bg", cv.toDataURL("image/jpeg", 0.82)); } catch (e) { alert("Фото завелике, спробуй інше."); }
-    $file.value = ""; render();
+    try { localStorage.setItem(BGKEY, cv.toDataURL("image/jpeg", 0.82)); localStorage.setItem(VKEY, "own"); } catch (e) { alert("Фото завелике, спробуй інше."); }
+    $file.value = ""; render(); scrollTo(0, 0);
   };
   img.src = url;
 };

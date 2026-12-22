@@ -1,7 +1,7 @@
 // Keeps the app opening offline: the shell is cached, data.enc and past.enc are network-first
 // with the last good copy as fallback. Bump VERSION when the shell changes.
-const VERSION = "cirqa-v18";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png", "scene.js"];
+const VERSION = "cirqa-v19";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png", ...["morning", "day", "evening", "night"].flatMap((k) => [`img/${k}.jpg`, `img/${k}-s.jpg`])];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))));
