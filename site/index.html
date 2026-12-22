@@ -955,7 +955,7 @@ function openAct(i) {
 
   const top = actCells([["Тривалість", hmJ(a.min), a.whole ? "разом із паузами " + hmJ(a.whole) : a.moving ? "у русі " + hmJ(a.moving) : ""], ["Дистанція", a.km ? dec(a.km, 2) + " км" : null],
     ["Калорії", a.kcal ? n0(a.kcal) : null, a.kcal_act ? n0(a.kcal_act) + " активні" : ""], ["Темп", a.pace ? pace(a.pace) + " /км" : null], ["Навантаження", a.load || null],
-    ["Хвилини інтенсивності", a.int_min || null]]);
+    ["Хвилини інтенсивності", a.int_min || null, a.int_vig ? `${a.int_mod ? a.int_mod + " помірних + " : ""}2 × ${a.int_vig} високих` : ""]]);
   const pulse = L.hr ? actLine(L.hr, a.min, { col: "#D0586E", bands: floors, top: a.hr_max, pad: 4, label: `Пульс протягом тренування, від ${a.hr_min} до ${a.hr_max}` }) : "";
   const beats = `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["Найнижчий", a.hr_min], ["Середній", a.hr], ["Найвищий", a.hr_max]].filter((c) => c[1]).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
   const zones = zt > 0 ? Z.map((z, k) => `<div class="zone"><span style="width:92px;line-height:1.25;color:var(--ink)">${ZN[k]}<br><small class="mut" style="font-size:11px">${floors ? (floors[k + 1] ? `${floors[k]}–${floors[k + 1] - 1}` : `від ${floors[k]}`) : "зона " + (k + 1)}</small></span><div class="bar" style="flex:1;height:8px"><i style="height:8px;width:${((100 * z) / Math.max(...Z)).toFixed(0)}%;background:${ZC[k]}"></i></div><b style="width:84px">${z >= 30 ? hmJ(z / 60) : z >= 1 ? Math.round(z) + "\u00a0с" : "0\u00a0хв"} <span class="mut" style="font-weight:500">${Math.round((100 * z) / zt)}%</span></b></div>`).join("") : "";

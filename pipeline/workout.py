@@ -228,6 +228,7 @@ def activities(raw) -> list[dict]:
             "te": _r(a.get("aerobicTrainingEffect"), 1), "te_ana": _r(a.get("anaerobicTrainingEffect"), 1), "te_label": TE_LABEL.get(a.get("trainingEffectLabel") or ""),
             "load": _pos(a.get("activityTrainingLoad")),
             "int_min": (a.get("moderateIntensityMinutes") or 0) + 2 * (a.get("vigorousIntensityMinutes") or 0),
+            "int_mod": a.get("moderateIntensityMinutes") or None, "int_vig": a.get("vigorousIntensityMinutes") or None,
             "bb": a.get("differenceBodyBattery"), "water": _pos(a.get("waterEstimated")),
             "zones": [round(z / 60) for z in zones] if zones else None, "zsec": [round(z) for z in zones] if zones else None,
             "pace": round(1000 / speed / 60, 2) if far and speed else None, "speed": round(speed * 3.6, 1) if far and speed else None,
