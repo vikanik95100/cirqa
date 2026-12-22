@@ -157,12 +157,14 @@ def main() -> None:
     app["body"] = body
     app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days
     from .ai import analysis, past_texts
+    from .chat import chat
     from .evening import evening, load_evenings
     from .week import weeks
     app["plan"] = plan(app, days)
     app["ai"] = analysis(app, days, STATE)
     app["evening"] = evening(app, days, STATE, datetime.now(KYIV))
     app["weeks"] = weeks(app, days, STATE, datetime.now(KYIV))
+    app["chat"] = chat(app, days)  # holds the Groq key: goes only into the encrypted data.enc
     app["days"] = day_index(days)
     past = {"updated": now, "days": past_views(days, past_texts(STATE), load_evenings(STATE))}
     SITE.mkdir(exist_ok=True)
