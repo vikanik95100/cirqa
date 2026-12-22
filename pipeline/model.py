@@ -13,6 +13,8 @@ import math
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
 
+from .workout import activities
+
 STAGE = {0: "D", 1: "L", 2: "R", 3: "W"}  # Garmin activityLevel -> deep/light/REM/awake
 WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня",
@@ -191,47 +193,6 @@ QUAL = {"EXCELLENT": "Відмінно", "GOOD": "Добре", "FAIR": "Задо
 SCORE_PARTS = (("totalDuration", "Тривалість"), ("deepPercentage", "Глибокий сон"), ("remPercentage", "REM"),
                ("lightPercentage", "Легкий сон"), ("awakeCount", "Пробудження"), ("restlessness", "Неспокій"),
                ("stress", "Стрес уві сні"))
-
-ACT_TYPES = {
-    "walking": "Ходьба", "running": "Біг", "hiking": "Похід", "cycling": "Велосипед", "strength_training": "Силове тренування",
-    "yoga": "Йога", "pilates": "Пілатес", "breathwork": "Дихальна вправа", "stop_watch": "Секундомір", "cardio": "Кардіо",
-    "indoor_cycling": "Велотренажер", "treadmill_running": "Бігова доріжка", "lap_swimming": "Плавання", "open_water_swimming": "Плавання",
-    "elliptical": "Еліпсоїд", "hiit": "HIIT", "indoor_cardio": "Кардіо", "dance": "Танці", "other": "Активність",
-}
-ACT_ICON = {"walking": "walk", "hiking": "walk", "running": "run", "treadmill_running": "run", "cycling": "bike", "indoor_cycling": "bike",
-            "strength_training": "lift", "yoga": "yoga", "pilates": "yoga", "breathwork": "yoga"}
-
-
-def activities(raw):
-    out = []
-    for a in raw.get("activities") or []:
-        key = g(a, "activityType", "typeKey") or "other"
-        t = str(a.get("startTimeLocal") or "")
-        out.append({
-            "date": t[:10], "time": t[11:16], "type": ACT_TYPES.get(key, key.replace("_", " ").capitalize()),
-            "icon": ACT_ICON.get(key, "act"), "name": a.get("activityName"),
-            "min": round((a.get("duration") or 0) / 60), "km": round(a["distance"] / 1000, 2) if a.get("distance") else None,
-            "hr": round(a["averageHR"]) if a.get("averageHR") else None, "hr_max": round(a["maxHR"]) if a.get("maxHR") else None,
-            "kcal": round(a["calories"]) if a.get("calories") else None,
-            "te": round(a["aerobicTrainingEffect"], 1) if a.get("aerobicTrainingEffect") is not None else None,
-            "te_ana": round(a["anaerobicTrainingEffect"], 1) if a.get("anaerobicTrainingEffect") is not None else None,
-            "te_label": TE_LABEL.get(a.get("trainingEffectLabel") or "", None),
-            "int_min": (a.get("moderateIntensityMinutes") or 0) + 2 * (a.get("vigorousIntensityMinutes") or 0),
-            "bb": a.get("differenceBodyBattery"),
-            "water": round(a["waterEstimated"]) if a.get("waterEstimated") else None,
-            "zones": [round((a.get(f"hrTimeInZone_{z}") or 0) / 60) for z in range(1, 6)] if a.get("hrTimeInZone_1") is not None else None,
-            "pace": round(1000 / a["averageSpeed"] / 60, 2) if a.get("distance") and a.get("averageSpeed") else None,
-            "speed": round(a["averageSpeed"] * 3.6, 1) if a.get("distance") and a.get("averageSpeed") else None,
-            "elev": round(a["elevationGain"]) if a.get("elevationGain") else None,
-            "cadence": round(a["averageRunningCadenceInStepsPerMinute"]) if a.get("averageRunningCadenceInStepsPerMinute") else None,
-            "sets": a.get("activeSets") or None, "reps": a.get("totalReps") or None,
-        })
-    return out
-
-
-TE_LABEL = {"RECOVERY": "Відновлення", "AEROBIC_BASE": "Аеробна база", "TEMPO": "Темп",
-            "LACTATE_THRESHOLD": "Лактатний поріг", "VO2MAX": "VO₂ max", "ANAEROBIC_CAPACITY": "Анаеробна витривалість",
-            "SPEED": "Швидкість"}
 
 
 def day_extras(raw):

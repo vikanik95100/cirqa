@@ -19,11 +19,12 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import crypto
+from . import crypto, workout
 from .extras import fetch_extras, load_extras
 from .model import SCHEMA, build_app, normalize_day
 from .past import day_index, past_views
 from .plan import plan
+from .verdict import verdicts
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
@@ -100,7 +101,7 @@ def fetch_raw(api, d: str, recent: bool = False) -> dict:
             print(f"  {d} {key}: {type(e).__name__}")
         time.sleep(0.25)
     try:
-        day["activities"] = api.get_activities_by_date(d, d)
+        day.update(workout.fetch(api, d))
     except Exception as e:
         day["activities"] = None
         print(f"  {d} activities: {type(e).__name__}")
@@ -147,12 +148,19 @@ def main() -> None:
         recent = (today - timedelta(days=1)).isoformat()
         for d in sorted(todo):
             hist[d] = normalize_day(fetch_raw(api, d, recent=d >= recent))
+        for d in wanted:  # workouts saved before their details were collected
+            if d not in todo and any(a.get("v") != workout.V for a in hist[d].get("acts") or []):
+                try:
+                    hist[d]["acts"] = workout.activities(workout.fetch(api, d))
+                except Exception as e:
+                    print(f"  {d} workouts: {type(e).__name__}")
         days = shown_days(hist, api.now())
         body = fetch_extras(api, STATE, date.fromisoformat(days[-1]["date"]))
         save_tokens(api)
 
     save_history(hist, today)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
+    verdicts(days)
     app = build_app(days, now)
     app["body"] = body
     app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days

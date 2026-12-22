@@ -925,23 +925,70 @@ const actName = (a) => (/Секундомір|Активність/.test(a.type)
 const pace = (p) => (p == null ? "—" : Math.floor(p) + ":" + String(Math.round((p % 1) * 60)).padStart(2, "0"));
 const teWord = (v) => (v == null ? "" : v < 1 ? "Без ефекту" : v < 2 ? "Незначний" : v < 3 ? "Підтримує форму" : v < 4 ? "Покращує форму" : v < 5 ? "Значно покращує" : "Надмірний");
 
+const ZC = ["#B8BAC2", "#7DB8EE", "#4FA884", "#E8925E", "#D0586E"], ZN = ["Розминка", "Легка", "Аеробна", "Порогова", "Максимальна"];
+const minSec = (s) => Math.floor(s / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
+const secText = (s) => (s < 60 ? Math.round(s) + "\u00a0с" : s < 600 && Math.round(s) % 60 ? Math.floor(s / 60) + "\u00a0хв " + (Math.round(s) % 60) + "\u00a0с" : hmJ(s / 60));
+
+// one line over the workout's minutes; bands = pulse zones behind it, top = the true maximum to mark
+function actLine(vals, mins, o) {
+  const v = vals.slice(), W = 310, H = o.h || 96, have = v.filter((x) => x != null); if (have.length < 3) return "";
+  let at = v.indexOf(Math.max(...have)); if (o.top) v[at] = Math.max(v[at], o.top);
+  const lo0 = Math.min(...have), hi0 = Math.max(...have, o.top || 0), pad = Math.max((hi0 - lo0) * 0.12, o.pad || 1), lo = Math.max(o.zero ? 0 : -1e9, lo0 - pad), hi = hi0 + pad;
+  const X = (k) => (k / (v.length - 1)) * W, Y = (x) => H - ((x - lo) / (hi - lo)) * H;
+  let path = "", pen = false; v.forEach((x, k) => { if (x == null) { pen = false; return; } path += (pen ? "L" : "M") + X(k).toFixed(1) + " " + Y(x).toFixed(1); pen = true; });
+  const bands = (o.bands || []).map((f, k, F) => { const a = Math.max(lo, f), b = Math.min(hi, F[k + 1] ?? 1e9); return b > a ? `<rect x="0" width="${W}" y="${Y(b).toFixed(1)}" height="${(Y(a) - Y(b)).toFixed(1)}" fill="${ZC[k]}" opacity=".16"/>` : ""; }).join("");
+  const px = Math.min(94, Math.max(6, (100 * at) / (v.length - 1)));
+  return `<div><div style="position:relative;${o.top ? "padding-top:18px" : ""}">
+      ${o.top ? `<span style="position:absolute;top:0;left:${px.toFixed(1)}%;transform:translateX(-50%);font-size:12px;font-weight:600;color:${o.col}">${o.top}</span>` : ""}
+      <div style="position:relative;height:${H}px"><svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(o.label)}" style="display:block;border-radius:10px">${bands}<path d="${path}" fill="none" stroke="${o.col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      ${o.top ? `<i style="position:absolute;left:${((100 * at) / (v.length - 1)).toFixed(1)}%;top:${Y(v[at]).toFixed(1)}px;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:${o.col};border:2px solid #fff"></i>` : ""}</div></div>
+    <div class="row mut" style="font-size:11px;margin-top:4px"><span>початок</span><span>${hmJ(mins / 2)}</span><span>${hmJ(mins)}</span></div></div>`;
+}
+const actPart = (title, body, note, side) => (body ? `<div style="display:flex;flex-direction:column;gap:8px"><div class="row"><span class="cap">${title}</span>${side ? `<span class="mut" style="font-size:13px;white-space:nowrap">${side}</span>` : ""}</div>${body}${note ? `<p class="mut" style="margin:0;font-size:13px;line-height:1.45">${note}</p>` : ""}</div>` : "");
+const actCells = (C) => { const L = C.filter((c) => c[1] != null); return L.length ? `<div class="stats">${L.map(([l, v, s]) => `<div><span>${l}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("")}</div>` : ""; };
+
 function openAct(i) {
   const a = (data.more.acts || [])[i]; if (!a) return;
-  const cells = [["Тривалість", hmJ(a.min)], ["Калорії", n0(a.kcal)], ["Сер. пульс", a.hr ? a.hr + " уд/хв" : null], ["Макс. пульс", a.hr_max ? a.hr_max + " уд/хв" : null],
-    ["Дистанція", a.km ? dec(a.km, 2) + " км" : null], ["Темп", a.pace ? pace(a.pace) + " /км" : null], ["Швидкість", a.speed ? dec(a.speed) + " км/год" : null],
-    ["Набір висоти", a.elev ? a.elev + " м" : null], ["Каденс", a.cadence ? a.cadence + " кр/хв" : null], ["Підходи", a.sets ? a.sets + (a.reps ? " · " + a.reps + " повт." : "") : null],
-    ["Хв інтенсивності", a.int_min || null], ["Body Battery", a.bb != null ? (a.bb > 0 ? "+" : a.bb < 0 ? "−" : "") + Math.abs(a.bb) : null], ["Втрата рідини", a.water ? a.water + " мл" : null]].filter((c) => c[1] != null);
-  const Z = a.zones, zt = Z ? Math.max(1, ...Z) : 1, ZC = ["#B8BAC2", "#7DB8EE", "#4FA884", "#E8925E", "#D0586E"];
+  const L = a.line || {}, floors = ((data.body || {}).zones || {}).floors, Z = a.zsec || (a.zones || []).map((z) => z * 60), zt = Z.reduce((x, y) => x + y, 0);
+  const own = a.name && a.name !== actName(a) && !a.type.toLowerCase().startsWith(a.name.toLowerCase()) ? a.name : "";
+  const bpm = (v) => (v ? v + " уд/хв" : null), sky = a.sky, kmh = (v) => (v ? dec(v) + " км/год" : null);
+
+  const top = actCells([["Тривалість", hmJ(a.min), a.whole ? "разом із паузами " + hmJ(a.whole) : a.moving ? "у русі " + hmJ(a.moving) : ""], ["Дистанція", a.km ? dec(a.km, 2) + " км" : null],
+    ["Калорії", a.kcal ? n0(a.kcal) : null, a.kcal_act ? n0(a.kcal_act) + " активні" : ""], ["Темп", a.pace ? pace(a.pace) + " /км" : null], ["Навантаження", a.load || null],
+    ["Хвилини інтенсивності", a.int_min || null]]);
+  const pulse = L.hr ? actLine(L.hr, a.min, { col: "#D0586E", bands: floors, top: a.hr_max, pad: 4, label: `Пульс протягом тренування, від ${a.hr_min} до ${a.hr_max}` }) : "";
+  const beats = `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["Найнижчий", a.hr_min], ["Середній", a.hr], ["Найвищий", a.hr_max]].filter((c) => c[1]).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
+  const zones = zt > 0 ? Z.map((z, k) => `<div class="zone"><span style="width:92px;line-height:1.25;color:var(--ink)">${ZN[k]}<br><small class="mut" style="font-size:11px">${floors ? (floors[k + 1] ? `${floors[k]}–${floors[k + 1] - 1}` : `від ${floors[k]}`) : "зона " + (k + 1)}</small></span><div class="bar" style="flex:1;height:8px"><i style="height:8px;width:${((100 * z) / Math.max(...Z)).toFixed(0)}%;background:${ZC[k]}"></i></div><b style="width:84px">${z >= 30 ? hmJ(z / 60) : z >= 1 ? Math.round(z) + "\u00a0с" : "0\u00a0хв"} <span class="mut" style="font-weight:500">${Math.round((100 * z) / zt)}%</span></b></div>`).join("") : "";
+  const effect = a.te != null ? actCells([["Аеробний", dec(a.te), teWord(a.te)], ["Анаеробний", dec(a.te_ana), teWord(a.te_ana)]]) + (a.te_label ? `<p style="margin:0;font-size:14px">Основна користь: <b>${esc(a.te_label)}</b></p>` : "") : "";
+
+  const sets = (a.set_list || []).map((s, k) => `<div style="padding:10px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px;font-weight:600">${s.n ? `${k + 1}. ${s.maybe ? "Схоже на: " + esc(s.n.toLowerCase()) : esc(s.n)}` : "Підхід " + (k + 1)}</b><span class="mut" style="font-size:12px">${secText(s.sec)}${s.rest ? ", потім відпочинок " + secText(s.rest) : ""}</span></span><b style="white-space:nowrap">${s.reps ? s.reps + (s.kg ? " × " + dec(s.kg, s.kg % 1 ? 1 : 0) + " кг" : " повт.") : "—"}</b></div>`).join("");
+  const setSum = a.sets ? `<p style="margin:0;font-size:14px">Разом: <b>${a.sets} ${plur(a.sets, "підхід", "підходи", "підходів")}${a.reps ? `, ${a.reps} ${plur(a.reps, "повтор", "повтори", "повторів")}` : ""}</b></p>` : "";
+
+  const R = a.route, rw = R ? Math.max(...R.map((p) => p[0])) : 0, rh = R ? Math.max(...R.map((p) => p[1])) : 0;
+  const map = R ? `<div style="background:rgba(29,33,48,.04);border-radius:16px;padding:14px"><svg width="100%" height="170" viewBox="-4 -4 ${(rw + 8).toFixed(1)} ${(rh + 8).toFixed(1)}" role="img" aria-label="Форма маршруту"><polyline points="${R.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#4A8FD6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${R[0][0]}" cy="${R[0][1]}" r="${Math.max(rw, rh) / 40}" fill="#4FA884"/><circle cx="${R[R.length - 1][0]}" cy="${R[R.length - 1][1]}" r="${Math.max(rw, rh) / 40}" fill="#D0586E"/></svg></div>` : "";
+  const laps = (a.laps || []).map((l, k) => `<div style="padding:10px 0"><span class="lk">${k + 1}. ${dec(l.km, 2)} км</span><span><b>${minSec(l.sec)}</b> <span class="mut" style="font-size:13px">${kmh(l.kmh)}${l.hr ? ", пульс " + l.hr : ""}</span></span></div>`).join("");
+  const S = a.stress, bbTxt = a.bb != null ? (a.bb > 0 ? "+" : a.bb < 0 ? "−" : "") + Math.abs(a.bb) : null;
+  const more = [["Час", a.end ? `${a.time}–${a.end}` : null], ["Body Battery", a.bb_from ? `${a.bb_from} → ${a.bb_to}` : bbTxt], ["Втрата рідини", a.water ? `≈ ${a.water} мл` : null], ["Швидкість", a.speed ? `${kmh(a.speed)}${a.speed_max ? ", найвища " + dec(a.speed_max) : ""}` : null],
+    ["Кроки", a.steps ? n0(a.steps) : null], ["Кроків за хвилину", a.cadence ? `${a.cadence}${a.cadence_max ? ", найбільше " + a.cadence_max : ""}` : null], ["Довжина кроку", a.stride ? a.stride + " см" : null],
+    ["Підйом і спуск", a.elev || a.elev_down ? `${a.elev || 0} і ${a.elev_down || 0} м` : null], ["Висота над морем", a.alt ? `${a.alt[0]}–${a.alt[1]} м` : null], ["Потужність", a.power ? a.power + " Вт" : null], ["Макс. VO₂", a.vo2 || null],
+    ["Погода", sky ? [`${sky.t > 0 ? "+" : sky.t < 0 ? "−" : ""}${Math.abs(sky.t)}°`, sky.sky ? sky.sky.toLowerCase() : null, sky.wind != null ? `вітер ${sky.wind} м/с` : null].filter(Boolean).join(", ") : null],
+    ["Відчувалося як", sky && sky.feels != null && sky.feels !== sky.t ? `${sky.feels > 0 ? "+" : sky.feels < 0 ? "−" : ""}${Math.abs(sky.feels)}°` : null], ["Вологість", sky && sky.hum ? sky.hum + "%" : null]].filter((r) => r[1] != null);
+
   document.getElementById("infobody").innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px"><span class="acti">${actIco(a.icon, 22)}</span><div><h2 style="font-size:19px">${esc(actName(a))}</h2><span class="mut" style="font-size:13px">${esc(a.day)}, ${esc(a.time)}${a.name && a.name !== a.type ? " · " + esc(a.name) : ""}</span></div></div>
-    <div class="stats">${cells.map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div>
-    ${a.te != null ? `<div><div class="cap" style="margin-bottom:8px">Тренувальний ефект</div>
-      <div class="stats"><div><span>Аеробний</span><b>${dec(a.te)} <small>${teWord(a.te)}</small></b></div><div><span>Анаеробний</span><b>${dec(a.te_ana)} <small>${teWord(a.te_ana)}</small></b></div></div>
-      ${a.te_label ? `<p style="margin:8px 0 0;font-size:14px">Основна користь: <b>${esc(a.te_label)}</b></p>` : ""}
-      <p class="mut" style="margin:6px 0 0;font-size:13px;line-height:1.45">Шкала від 0 до 5. Від 2 до 4 — тренування підтримує або покращує форму.</p></div>` : ""}
-    ${Z && Z.some((z) => z > 0) ? `<div><div class="cap" style="margin-bottom:8px">Час у пульсових зонах</div>
-      ${Z.map((z, k) => `<div class="zone"><span>Зона ${k + 1}</span><div class="bar" style="flex:1;height:8px"><i style="height:8px;width:${(100 * z / zt).toFixed(0)}%;background:${ZC[k]}"></i></div><b>${hmJ(z)}</b></div>`).join("")}
-      <p class="mut" style="margin:6px 0 0;font-size:13px;line-height:1.45">Зони 1–2 — легко, будують витривалість. 3 — помірно. 4–5 — важко, підвищують VO₂ max.</p></div>` : ""}`;
+    <div style="display:flex;align-items:center;gap:12px"><span class="acti">${actIco(a.icon, 22)}</span><div><h2 style="font-size:19px">${esc(actName(a))}</h2><span class="mut" style="font-size:13px">${esc(a.day)}, ${esc(a.time)}${own ? " · " + esc(own) : ""}</span></div></div>
+    ${a.sum ? `<div style="background:linear-gradient(135deg,rgba(79,168,132,.12),rgba(156,140,255,.14));border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><span class="cap">Як пройшло</span><b style="font-size:17px;letter-spacing:-.01em">${esc(a.sum.headline)}</b><p style="margin:0;font-size:15px;line-height:1.5">${esc(a.sum.text)}</p></div>` : ""}
+    ${top}
+    ${actPart("Стрес, 0–100", S ? (L.st ? actLine(L.st, a.min, { col: "#E8925E", h: 80, pad: 3, label: "Стрес протягом вправи" }) : "") + actCells([["На початку", S[0]], ["Наприкінці", S[1]], ["Середній", S[2]], ["Найвищий", S[3]]]) : "")}
+    ${actPart("Дихання, вдихів за хвилину", a.breath ? (L.rs ? actLine(L.rs, a.min, { col: "#6F58C9", h: 70, pad: 1, label: "Частота дихання протягом вправи" }) : "") + actCells([["Середнє", dec(a.breath)], ["Найчастіше", a.breath_max ? dec(a.breath_max) : null]]) : "")}
+    ${a.hr ? actPart("Пульс, уд/хв", pulse + beats, pulse && floors ? "Кольори на графіку — твої пульсові зони, такі самі, як нижче." : "") : ""}
+    ${actPart("Час у пульсових зонах", zones, "Розминка й легка зона будують витривалість. Порогова й максимальна — це важка робота, вона підвищує VO₂ max.")}
+    ${actPart("Тренувальний ефект", effect, "Шкала від 0 до 5. Від 2 до 4 — тренування підтримує або покращує форму.")}
+    ${actPart("Підходи й вправи", sets ? `<div class="list">${sets}</div>${setSum}` : setSum, "Вправи, підходи й повтори браслет визначає сам, тому частину може пропустити. Виправити їх можна в Garmin Connect.")}
+    ${actPart("Маршрут", map, "Зелена точка — початок, червона — кінець.")}
+    ${actPart("Швидкість, км/год", L.sp ? actLine(L.sp, a.min, { col: "#4A8FD6", h: 70, zero: true, pad: 0.4, label: "Швидкість протягом тренування" }) : "", "", a.speed ? "у середньому " + dec(a.speed) : "")}
+    ${actPart("Висота, м", L.el ? actLine(L.el, a.min, { col: "#4FA884", h: 60, pad: 2, label: "Висота протягом тренування" }) : "", "", a.alt ? `${a.alt[0]}–${a.alt[1]}` : "")}
+    ${actPart("Відрізки", laps ? `<div class="list">${laps}</div>` : "")}
+    ${actPart("Ще цифри", `<div class="list">${more.map(([l, v]) => `<div style="padding:11px 0;gap:12px"><span class="lk">${l}</span><b style="text-align:right">${esc(v)}</b></div>`).join("")}</div>`)}`;
   openSheet();
 }
 
@@ -1287,7 +1334,7 @@ ${L.length ? notesText(L) : "немає"}`;
 }
 
 let chatBusy = false, chatErr = "", chatDay = null;
-const HINTS = [["Чому останні дні стрес вищий?"], ["Учора пила з друзями, сьогодні похмілля"], ["Що зараз допоможе мені відновитися?"]];
+const HINTS = [["Чому останні дні стрес вищий?"], ["Як я сплю останній тиждень?"], ["Що зараз допоможе мені відновитися?"]];
 function drawChat() {
   const L = chatLog(), last = L[L.length - 1], N = new Map(notes().map((n) => [n.id, n]));
   $msgs.innerHTML = (L.length ? "" : `<div style="display:flex;flex-direction:column;gap:14px;padding:4px">
@@ -1307,6 +1354,7 @@ function fitChat() {  // the iPhone keyboard covers a fixed sheet, so follow the
   const v = window.visualViewport; if (!v || !$chat.open) return;
   const kb = innerHeight - v.height > 120;
   $chat.style.height = kb ? v.height - 8 + "px" : ""; $chat.style.marginBottom = kb ? Math.max(0, innerHeight - v.height - v.offsetTop) + "px" : "";
+  $chat.style.boxShadow = kb ? "0 420px 0 0 var(--bg)" : "";  // the page must not show through the translucent keyboard
   $chat.querySelector(".cform").style.paddingBottom = kb ? "10px" : "";
   $msgs.scrollTop = $msgs.scrollHeight;
 }
