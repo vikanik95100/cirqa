@@ -2,6 +2,8 @@
 # Asks GitHub to refresh the Cirqa data: pushes a small commit that touches
 # trigger/last.txt, which starts the "Update Cirqa data" workflow.
 # Run hourly by launchd (~/Library/LaunchAgents/com.cirqa.refresh.plist).
+# Only a spare since 2026-12-22: the timer on GitHub (.github/workflows/timer.yml)
+# starts the updates, and this steps in when none has run for 75 minutes.
 # Works in its own bare clone, so it never touches the project folder.
 # FORCE=1 skips the time-of-day and "already fresh" checks.
 set -u
@@ -28,13 +30,13 @@ for i in {1..10}; do
   sleep 30
 done
 
-# Skip when some run (GitHub's own schedule, a push) started recently.
+# Skip when an update (from the GitHub timer, its schedule or a push) started recently.
 if [[ -z ${FORCE:-} ]]; then
-  last=$(curl -s --max-time 20 "https://api.github.com/repos/vikanik95100/cirqa/actions/runs?per_page=1" \
+  last=$(curl -s --max-time 20 "https://api.github.com/repos/vikanik95100/cirqa/actions/workflows/update.yml/runs?per_page=1" \
     | sed -n 's/.*"created_at": *"\([0-9TZ:-]*\)".*/\1/p' | head -1)
   if [[ -n $last ]]; then
     age=$(( ($(date +%s) - $(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$last" +%s)) / 60 ))
-    (( age < 45 )) && { say "skip: last run $age min ago"; exit 0; }
+    (( age < 75 )) && { say "skip: last run $age min ago"; exit 0; }
   fi
 fi
 
