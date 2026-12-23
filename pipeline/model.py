@@ -455,22 +455,23 @@ def morning_tip(day, prior, rec):
 
 def sleep_insight(day, prior):
     out = []
+    total, need = day["sleep"].get("total"), g(day, "sleep_x", "need")
+    if total and need and need - total >= 60:
+        out.append(f"Сну вийшло на {hm(need - total)} менше, ніж було треба.")
+    deep_avg = avg([d["sleep"].get("deep") for d in prior[-14:]])
+    deep = day["sleep"].get("deep")
+    dd = round(deep - deep_avg) if deep is not None and deep_avg else 0
+    if abs(dd) >= 10:
+        out.append(f"Глибокого сну на {hm(abs(dd))} {'більше' if dd > 0 else 'менше'}, ніж зазвичай.")
     beds = [d["sleep"].get("bed_min") for d in prior[-7:]]
     beds = [(b + 1440 if b < 720 else b) for b in beds if b is not None]
     bed = day["sleep"].get("bed_min")
     if bed is not None and beds:
-        bed = bed + 1440 if bed < 720 else bed
-        diff = round(bed - mean(beds))
-        if diff <= -30:
-            out.append(f"Ти лягла на {-diff} хв раніше, ніж зазвичай.")
-        elif diff >= 30:
-            out.append(f"Ти лягла на {diff} хв пізніше, ніж зазвичай, а це часто зменшує глибокий сон.")
-    deep_avg = avg([d["sleep"].get("deep") for d in prior[-14:]])
-    deep = day["sleep"].get("deep")
-    if deep is not None and deep_avg:
-        dd = round(deep - deep_avg)
-        if abs(dd) >= 10:
-            out.insert(0, f"Глибокого сну на {abs(dd)} хв {'більше' if dd > 0 else 'менше'}, ніж зазвичай.")
+        diff = round((bed + 1440 if bed < 720 else bed) - mean(beds))
+        if abs(diff) >= 30:
+            out.append(f"Ти заснула о {int(bed) // 60:02d}:{int(bed) % 60:02d}, на {hm(abs(diff))} {'пізніше' if diff > 0 else 'раніше'}, ніж зазвичай.")
+        if diff >= 30 and dd <= -10:
+            out.append("Пізній відбій часто зменшує глибокий сон.")
     return " ".join(out) or "Ніч була схожою на твої звичайні: без помітних відхилень."
 
 
