@@ -34,7 +34,7 @@ def past_views(days: list[dict]) -> dict:
             continue
         sub = copy.deepcopy(days[:i + 1])
         day = sub[-1]
-        a = build_app(sub, "")
+        a = build_app(sub, "", past=True)
         t, m, w = a["today"], a["more"], a["trends"]["7"]
         a["plan"] = plan(a, sub)
         text = advice(a, sub, past=True) if day["sleep"].get("total") and t.get("recovery") is not None else None
@@ -48,6 +48,8 @@ def past_views(days: list[dict]) -> dict:
         for k in ("tl_yday", "mix_yday", "smin_yday"):
             m[k] = None
         a["extra"]["yesterday"] = None
+        if not day["sleep"].get("total"):
+            t["tip"] = {"lead": "За цю ніч браслет даних не записав.", "advice": "", "chips": []}
         out[day["date"]] = {
             **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep")},
             "week": {k: w[k] for k in ("labels", "steps", "steps_avg", "sleep_avg", "rhr_avg", "stress_avg")},

@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
-from statistics import mean
+from statistics import mean, median
 
 from .workout import activities
 
@@ -354,7 +354,10 @@ def recovery_parts(day, prior):
 
 
 def recovery(day, prior):
-    """Own Oura/Whoop-style score from HRV, resting HR, sleep and Body Battery."""
+    """Own Oura/Whoop-style score from HRV, resting HR, sleep and Body Battery.
+    None for a day without a recorded night: the pulse and the battery alone say too little."""
+    if not day["sleep"].get("total"):
+        return None
     parts = recovery_parts(day, prior)
     if not parts:
         return day.get("readiness")
@@ -432,10 +435,10 @@ def morning_tip(day, prior, rec):
             chips.append({"t": f"HRV {'+' if p > 0 else '−'}{abs(p)}%", "tone": "good" if p > 0 else "warn"})
         else:
             bits.append("HRV у межах твоєї норми")
-    deep_avg = avg([d["sleep"].get("deep") for d in prior[-14:]])
+    deeps = [d["sleep"]["deep"] for d in prior if d["sleep"].get("total") and d["sleep"].get("deep") is not None][-14:]
     deep = day["sleep"].get("deep")
-    if deep is not None and deep_avg:
-        dd = round(deep - deep_avg)
+    if deep is not None and len(deeps) >= 3:
+        dd = round(deep - median(deeps))
         if abs(dd) >= 10:
             bits.append(f"глибокого сну на {abs(dd)} хв {'більше' if dd > 0 else 'менше'}, ніж зазвичай")
             chips.append({"t": f"Глибокий сон {'+' if dd > 0 else '−'}{abs(dd)} хв", "tone": "sleep" if dd > 0 else "warn"})
@@ -454,25 +457,30 @@ def morning_tip(day, prior, rec):
 
 
 def sleep_insight(day, prior):
-    out = []
+    """What stands out in this night. Empty without a recorded night. The usual night is the median: one odd night must not move it."""
+    if not day["sleep"].get("total"):
+        return ""
+    before = [d["sleep"] for d in prior if d["sleep"].get("total")]
+    out, known = [], len(before) >= 3
     total, need = day["sleep"].get("total"), g(day, "sleep_x", "need")
     if total and need and need - total >= 60:
         out.append(f"Сну вийшло на {hm(need - total)} менше, ніж було треба.")
-    deep_avg = avg([d["sleep"].get("deep") for d in prior[-14:]])
+    deeps = [s["deep"] for s in before[-14:] if s.get("deep") is not None]
     deep = day["sleep"].get("deep")
-    dd = round(deep - deep_avg) if deep is not None and deep_avg else 0
+    dd = round(deep - median(deeps)) if deep is not None and deeps and known else 0
     if abs(dd) >= 10:
         out.append(f"Глибокого сну на {hm(abs(dd))} {'більше' if dd > 0 else 'менше'}, ніж зазвичай.")
-    beds = [d["sleep"].get("bed_min") for d in prior[-7:]]
+    beds = [s.get("bed_min") for s in before[-7:]]
     beds = [(b + 1440 if b < 720 else b) for b in beds if b is not None]
     bed = day["sleep"].get("bed_min")
-    if bed is not None and beds:
-        diff = round((bed + 1440 if bed < 720 else bed) - mean(beds))
+    if bed is not None and beds and known:
+        diff = round((bed + 1440 if bed < 720 else bed) - median(beds))
         if abs(diff) >= 30:
             out.append(f"Ти заснула о {int(bed) // 60:02d}:{int(bed) % 60:02d}, на {hm(abs(diff))} {'пізніше' if diff > 0 else 'раніше'}, ніж зазвичай.")
         if diff >= 30 and dd <= -10:
             out.append("Пізній відбій часто зменшує глибокий сон.")
-    return " ".join(out) or "Ніч була схожою на твої звичайні: без помітних відхилень."
+    return " ".join(out) or ("Ніч була схожою на твої звичайні: без помітних відхилень." if known else
+                             "Це одна з перших ночей із браслетом, тож порівнювати ще немає з чим.")
 
 
 def sleep_label(score):
@@ -512,7 +520,9 @@ def temp_block(days):
     today = vals[-1] if vals else None
     if shift:
         f = date.fromisoformat(shift["from"]); o = date.fromisoformat(shift["ovulation"])
-        note = (f"Температура піднялася з {f.day} {MONTHS[f.month - 1]} і тримається вище. "
+        last = [v for v in vals[-3:] if v is not None]
+        shift["holds"] = bool(last) and mean(last) > shift["cover"] - 0.05
+        note = (f"Температура піднялася з {f.day} {MONTHS[f.month - 1]}" + (" і тримається вище. " if shift["holds"] else ", а останніми ночами знову нижча. ") +
                 f"Ймовірна овуляція — близько {o.day} {MONTHS[o.month - 1]}.")
     elif sum(v is not None for v in vals) < 4:
         note = "Браслету потрібно кілька ночей, щоб визначити твою норму температури."
@@ -524,7 +534,7 @@ def temp_block(days):
 # ---------------------------------------------------------------- app JSON
 
 
-def more_block(days, today, yesterday):
+def more_block(days, today, yesterday, past=False):
     acts = [a for d in reversed(days[-14:]) for a in sorted(d.get("acts") or [], key=lambda a: a["time"], reverse=True)][:10]
     for a in acts:
         dd = date.fromisoformat(a["date"])
@@ -533,7 +543,7 @@ def more_block(days, today, yesterday):
     wk = [a for d in days[-7:] for a in d.get("acts") or []]
     return {
         "week": {"n": len(wk), "min": sum(a["min"] for a in wk), "km": round(sum(a["km"] or 0 for a in wk), 1),
-                 "kcal": avg([d.get("kcal_total") for d in days[-7:]])},
+                 "kcal": avg([d.get("kcal_total") for d in finished(days[-7:], past)])},
         "tl_today": today.get("tl"), "tl_yday": yesterday.get("tl") if yesterday else None,
         "mix_today": today.get("stress_mix"), "mix_yday": yesterday.get("stress_mix") if yesterday else None,
         "smin_today": today.get("stress_min"), "smin_yday": yesterday.get("stress_min") if yesterday else None,
@@ -548,7 +558,12 @@ def more_block(days, today, yesterday):
         "resp_wake": today.get("resp_wake") or (yesterday or {}).get("resp_wake"),
     }
 
-def build_app(days: list[dict], now_iso: str) -> dict:
+def finished(days, past=False):
+    """The days whose steps, stress and calories are complete: today is still being counted, so it would pull the averages down."""
+    return days if past or len(days) < 2 else days[:-1]
+
+
+def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
     days = sorted(days, key=lambda d: d["date"])
     for d in days:
         if not worn(d):  # zeros from days without the band would pull the averages down
@@ -580,12 +595,12 @@ def build_app(days: list[dict], now_iso: str) -> dict:
         sl = [d["sleep"]["total"] for d in w if d["sleep"].get("total")]
         r_avg = round(mean(recs)) if recs else None
         delta = None
-        if n == 7 and recs and prev_recs:
+        if n == 7 and recs and len(prev_recs) >= 4:
             dlt = round(mean(recs) - mean(prev_recs))
-            delta = f"{'+' if dlt >= 0 else '−'}{abs(dlt)} за тиждень"
+            delta = f"{'+' if dlt > 0 else '−'}{abs(dlt)} за тиждень" if dlt else "без змін за тиждень"
         greens = sum(1 for r in recs if r >= 67)
         if n == 30:
-            delta = f"{greens} {plural(greens, 'зелений день', 'зелені дні', 'зелених днів')}"
+            delta = f"{greens} {plural(greens, 'добрий день', 'добрі дні', 'добрих днів')}" if greens else None
         best = max((d for d in w if d["recovery"] is not None), key=lambda d: d["recovery"], default=None)
         if n == 7:
             if best:
@@ -600,7 +615,7 @@ def build_app(days: list[dict], now_iso: str) -> dict:
                 note = (f"Після ночей, коротших за 6 годин, відновлення в середньому {round(mean(d['recovery'] for d in short))}, "
                         f"а після довших — {round(mean(rest))}.")
             else:
-                note = f"Зелених днів: {greens} із {len(recs)}."
+                note = f"Днів із добрим відновленням, від 67: {greens} із {len(recs)}."
         sleep_avg = mean(sl) if sl else None
         goal_hits = sum(1 for m in sl if m >= 450)
         snote = (f"Ціль 7 г 30 хв ти досягла {goal_hits} {plural(goal_hits, 'раз', 'рази', 'разів')} із {len(sl)}." if sl else "Поки немає даних про сон.")
@@ -616,8 +631,8 @@ def build_app(days: list[dict], now_iso: str) -> dict:
             "stress": [d.get("stress") for d in w],
             "rhr": [d.get("rhr") for d in w],
             "bb_wake": [d.get("bb_wake") for d in w],
-            "steps_avg": round(avg([d.get("steps") for d in w]) or 0),
-            "stress_avg": round(avg([d.get("stress") for d in w]) or 0),
+            "steps_avg": round(avg([d.get("steps") for d in finished(w, past)]) or 0),
+            "stress_avg": round(avg([d.get("stress") for d in finished(w, past)]) or 0),
             "rhr_avg": round(avg([d.get("rhr") for d in w]) or 0),
             "labels": [WEEKDAYS[date.fromisoformat(d["date"]).weekday()] for d in w] if n == 7
             else [f"{date.fromisoformat(w[0]['date']).day} {MONTHS_SHORT[date.fromisoformat(w[0]['date']).month - 1]}"] + [""] * 5
@@ -665,7 +680,7 @@ def build_app(days: list[dict], now_iso: str) -> dict:
                 "stress": yesterday.get("stress"),
             },
         },
-        "more": more_block(days, today, yesterday),
+        "more": more_block(days, today, yesterday, past),
         "sleep": {
             "x": today.get("sleep_x"),
             "need": hm(g(today, "sleep_x", "need")) if g(today, "sleep_x", "need") else None,

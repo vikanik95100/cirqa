@@ -60,6 +60,7 @@ class Day:
         self.slept = self.day["sleep"].get("total")
         sx = self.day.get("sleep_x") or {}
         self.need = sx.get("need")
+        self.steps_avg = app["trends"]["7"]["steps_avg"]  # the same number as on the Movement screen
         self.weak = [p for p in sx.get("parts") or [] if p.get("tone") in ("warn", "bad")]
         self.luteal = (self.x.get("cycle") or {}).get("phase") == "Лютеїнова фаза"
 
@@ -74,6 +75,11 @@ class Day:
         own = sum((d.get("int_mod") or 0) + 2 * (d.get("int_vig") or 0) for d in [*self.week, *([self.day] if today else [])] if d["date"] >= monday)
         return got if got is None else min(got, own)
 
+    @property
+    def short(self):
+        """At least an hour and a half less sleep than she needed."""
+        return bool(self.slept and self.need and self.need - self.slept >= 90)
+
     def enough(self):
         return None if not self.slept or not self.need else self.slept >= self.need - 15
 
@@ -82,11 +88,12 @@ def recovery(D):
     r = D.t.get("recovery")
     if r is None or not D.slept:
         return None
-    state = "тіло добре відпочило" if r >= 67 else "тіло відпочило, але не повністю" if r >= 34 else "тілу потрібен відпочинок"
+    state = "сил вистачає, хоч сну й бракувало" if r >= 67 and D.short else "тіло добре відпочило" if r >= 67 else "тіло відпочило, але не повністю" if r >= 34 else "тілу потрібен відпочинок"
     vs = _versus(r, avg3(d.get("recovery") for d in D.week), 4)
     now = f"Сьогодні {r} зі 100: {state}." + (f" Це {vs}." if vs else "")
     why = _why(D)
-    tip = ("Якщо планувала тренування, сьогодні для нього добрий день." if r >= 67 else
+    tip = ("Сил вистачає, але сну було замало: обери легке або помірне тренування." if r >= 67 and D.short else
+           "Якщо планувала тренування, сьогодні для нього добрий день." if r >= 67 else
            "Підійдуть прогулянка або легке тренування, а важке краще відкласти." if r >= 34 else
            "Обійдися сьогодні без важких тренувань: вистачить спокійної прогулянки.")
     return "good" if r >= 67 else "ok" if r >= 34 else "attention", now + (f" {why}" if why else ""), [tip]
@@ -98,7 +105,8 @@ def _why(D) -> str:
     if len(p) < 3:
         return ""
     (hi, up), (lo, down) = max(p), min(p)
-    good = "якісний, хоч і короткий, сон" if up == "sleep" and D.enough() is False else UP[up]
+    score = D.t.get("sleep_score") or 0
+    good = ("якісний, хоч і короткий, сон" if score >= 80 else "сон, хоч і короткий") if up == "sleep" and D.enough() is False else UP[up]
     a = f"найбільше допоміг {good}" if hi >= 3 else ""
     base = D.norm("hrv")
     slight = "трохи " if down == "hrv" and base and D.day["hrv"] >= 0.85 * base else ""
@@ -210,11 +218,11 @@ def steps(D):
     v, goal = D.yday.get("steps"), D.yday.get("step_goal") or D.t.get("step_goal")
     if not v or not goal:
         return None
-    avg = avg3(d.get("steps") for d in D.week)
+    avg = D.steps_avg
     now = f"Учора ти пройшла {num(v)} {plural(round(v), 'крок', 'кроки', 'кроків')}: " + (
         "ціль виконано." if v >= goal else f"це {round(100 * v / goal)}% від цілі ({num(goal)}).")
     if avg:
-        now += f" У середньому за тиждень виходить {num(avg)} на день."
+        now += f" За останні дні в середньому виходить {num(avg)} на день."
     return "good" if v >= goal else "ok", now, []
 
 
@@ -333,6 +341,8 @@ METRICS = (recovery, sleep, hrv, rhr, stress, energy, steps, activity, intensity
 
 def _headline(D) -> str:
     r, prev = D.t["recovery"], D.yday.get("recovery")
+    if D.short and r >= 34:
+        return "Сили є, але сну замало" if r >= 67 else "Сну замало: бережи сили"
     if r >= 85:
         return "Чудова форма: сил багато"
     if r >= 67:
@@ -342,7 +352,7 @@ def _headline(D) -> str:
     if prev is not None and r - prev >= 12:
         return "Сили повертаються"
     if prev is not None and prev - r >= 12:
-        return "Сил трохи менше, ніж учора"
+        return "Сил помітно менше, ніж учора" if prev - r >= 20 else "Сил трохи менше, ніж учора"
     return "Звичайний день: сил вистачає" if r >= 50 else "Спокійніший день піде на користь"
 
 
@@ -355,10 +365,10 @@ def _summary(D) -> str:
     vs = _versus(r, avg3(d.get("recovery") for d in D.week), 4)
     out.append(f"Відновлення {r}" + (f": {vs}." if vs else " зі 100."))
     out.append(_why(D))
-    since = (D.date - timedelta(days=4)).isoformat()
-    low = min((d for d in D.week if d.get("recovery") is not None and d is not D.yday and d["date"] >= since), key=lambda d: d["recovery"], default=None)
+    since = (D.date - timedelta(days=2)).isoformat()
+    low = min((d for d in D.week if d.get("recovery") is not None and d["date"] >= since), key=lambda d: d["recovery"], default=None)
     if low and low["recovery"] < 34 and r >= 50:
-        on = DAY_ON[date.fromisoformat(low["date"]).weekday()]
+        on = "ще вчора" if low is D.yday else DAY_ON[date.fromisoformat(low["date"]).weekday()]
         out.append(f"{on[:1].upper() + on[1:]} відновлення було лише {low['recovery']}, а зараз тіло вже оговталося.")
     s, k, goal = D.yday.get("stress"), D.yday.get("steps"), D.yday.get("step_goal")
     a = f"стрес тримався на {level(s)} рівні ({round(s)})" if s is not None else ""
@@ -378,7 +388,9 @@ def _focus(D) -> list[dict]:
     if r < 34:
         add("Відпочинь", "Сьогодні без важких тренувань. Якщо хочеться рухатися, вистачить спокійної прогулянки на 20 хвилин.")
     elif r < 67:
-        add("Рухайся помірно", "Підійдуть прогулянка або легке тренування. Важке краще залишити на день, коли відновлення буде вищим за 67.")
+        add("Рухайся помірно", "Підійдуть прогулянка або легке тренування. Важке краще залишити на день, коли відновлення буде від 67.")
+    elif D.short:
+        add("Рухайся помірно", "Сили є, але сну було замало. Найкраще підійдуть прогулянка або легке тренування.")
     elif any(d["recovery"] is not None and d["recovery"] < 34 for d in D.week[-2:]):
         add("Повертайся до руху поступово", "Тіло відновилося, але перед тим були важкі дні. Почни з прогулянки або легкого тренування.")
     elif full:

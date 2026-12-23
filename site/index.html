@@ -104,7 +104,7 @@ dialog{border:0;border-radius:24px;padding:20px;max-width:320px;width:calc(100% 
 dialog.info{margin:auto auto 0;max-width:480px;width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:24px 20px calc(env(safe-area-inset-bottom) + 20px)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;justify-items:center}
 .cd{width:37px;height:37px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;border:1.5px solid transparent}
-.cd.p{background:#FF9DB4;color:#3A0F1C;font-weight:600}.cd.pf{border:1.5px dashed #FF9DB4;color:#FFC4D2}.cd.f{background:rgba(195,187,255,.26);color:#E4DFFF}.cd.now{box-shadow:0 0 0 2px #1B2535,0 0 0 4px #fff;font-weight:700}
+.cd.p{background:#FF9DB4;color:#3A0F1C;font-weight:600}.cd.pf{border:1.5px dashed #FF9DB4;color:#FFC4D2}.cd.f{background:rgba(195,187,255,.26);color:#E4DFFF}.cd.best,.lg .cd.best{background:#C3BBFF;color:#1B1638;font-weight:600}.cd.now{box-shadow:0 0 0 2px #1B2535,0 0 0 4px #fff;font-weight:700}
 .lg{display:inline-flex;align-items:center;gap:6px}.lg .cd{width:14px;height:14px}
 .hab{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,26px);gap:10px 4px;align-items:center;justify-items:center}.hab .lk{justify-self:start}
 .hbt{width:20px;height:20px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.32);display:inline-flex;align-items:center;justify-content:center}.hbt.y{background:#fff;border:0}.hbt.y svg path{stroke:#14202F}.hbt.n{background:rgba(255,255,255,.2);border:0}.lg .hbt{width:16px;height:16px}
@@ -387,9 +387,9 @@ async function openDay(iso) {
 
 // Garmin sends the cycle day only for recent days; for older ones count it from the calendar
 function cycleOn(iso) {
-  const cs = (live.body || {}).cycle || [], ms = dUtc(iso), c = cs.length ? cycleDay(ms, cs) : null;
+  const all = (live.body || {}).cycle || [], cs = all.filter((x) => !x.predicted), ms = dUtc(iso), c = cs.length ? cycleDay(ms, cs) : null;
   if (!c) return null;
-  const i = cs.findIndex((x) => dUtc(x.start) === ms - (c.n - 1) * DAY), cur = cs[i], next = cs[i + 1];
+  const cur = cs.find((x) => dUtc(x.start) === ms - (c.n - 1) * DAY), next = all[all.indexOf(cur) + 1];
   const phase = c.kind === "p" ? "Менструація" : c.kind === "f" ? "Фертильне вікно" : !cur.f_len ? "" : c.n < cur.f_start ? "Фолікулярна фаза" : "Лютеїнова фаза";
   return { day: c.n, phase, to_next: null, length: next ? Math.round((dUtc(next.start) - dUtc(cur.start)) / DAY) : null };
 }
@@ -610,9 +610,9 @@ function tempCard() {
   const dots = s.map((p, i) => (p.t == null ? "" : `<circle cx="${X(i)}" cy="${Y(p.t)}" r="${i === n - 1 ? 4.5 : 2.6}" fill="${p.t > 0 ? "#FFA07C" : "#A9D0FF"}" ${i === n - 1 ? 'stroke="#fff" stroke-width="2"' : ""}/>`)).join("");
   const si = T.shift ? s.findIndex((p) => p.date === T.shift.from) : -1;
   return `<div class="glass card">
-    <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#FF8C66">${ico("temp")}<h2 style="color:var(--ink)">Температура шкіри</h2>${infoBtn("temp")}</div><span class="mut" style="font-size:13px">${n} ${n === 1 ? "ніч" : n < 5 ? "ночі" : "ночей"}</span></div>
+    <div class="row"><div style="display:flex;align-items:center;gap:8px;color:#FF8C66">${ico("temp")}<h2 style="color:var(--ink)">Температура шкіри</h2>${infoBtn("temp")}</div><span class="mut" style="font-size:13px">${vals.length} ${plur(vals.length, "ніч", "ночі", "ночей")}</span></div>
     <div class="val"><span class="num" style="font-size:52px">${fmtT(T.today)}C</span><span class="mut" style="font-size:13px">від твоєї норми</span></div>
-    <svg width="100%" height="104" viewBox="0 0 310 104" preserveAspectRatio="none" role="img" aria-label="Температура шкіри за ${n} ночей">
+    <svg width="100%" height="104" viewBox="0 0 310 104" preserveAspectRatio="none" role="img" aria-label="Температура шкіри: ${vals.length} ${plur(vals.length, "ніч", "ночі", "ночей")}">
       ${si > 0 ? `<rect x="${X(si)}" y="0" width="${(310 - X(si)).toFixed(1)}" height="104" fill="rgba(224,121,79,.08)"/>` : ""}
       <line x1="0" x2="310" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.34)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
       ${T.shift ? `<line x1="0" x2="310" y1="${Y(T.shift.cover)}" y2="${Y(T.shift.cover)}" stroke="rgba(196,87,46,.45)" vector-effect="non-scaling-stroke"/>` : ""}
@@ -621,7 +621,7 @@ function tempCard() {
     </svg>
     <div class="row mut" style="font-size:12px"><span>${esc(dayLabel(s[0].date))}</span><span>${data.isPast ? esc(dayLabel(s[n - 1].date)) : "сьогодні"}</span></div>
     <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)">${esc(data.isPast ? (young ? "Синя точка — прохолодніше за твою норму, помаранчева — тепліше." : T.note) : young || T.note)}</p>
-    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">Оцінка орієнтовна: вона не підходить як метод контрацепції.</p>
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">${ttc() ? "Температура піднімається вже після овуляції: вона підтверджує її, а не передбачає. Найкращі дні для зачаття дивись у календарі циклу на екрані «Тіло»." : "Оцінка орієнтовна: вона не підходить як метод контрацепції."}</p>
   </div>`;
 }
 
@@ -661,9 +661,10 @@ function viewToday() {
       <div class="val"><span class="num" style="font-size:52px">День ${c.day}</span></div>
       <div class="bar" style="height:8px"><i style="height:8px;width:${c.length ? Math.min(100, (100 * c.day) / c.length) : 0}%;background:linear-gradient(90deg,#FFC7E0,#FF9CCB)"></i></div>
       <span style="font-size:15px">${esc(c.phase || "")}${c.to_next != null ? ` · <span class="mut">${c.to_next} ${plur(c.to_next, "день", "дні", "днів")} до наступної фази</span>` : ""}</span>
+      ${ttcLine()}
     </div>` : ""}
     <div class="grid2">
-      <button type="button" data-go="sleep" class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left">
+      <button type="button" data-go="sleep" class="glass tile">
         <span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Сон</span><span class="num" style="font-size:44px">${n0(t.sleep_score)}</span><span class="mut" style="font-size:13px">${esc(t.sleep_total)}</span></button>
       <button type="button" data-info="energy" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Енергія</span><span class="num" style="font-size:44px">${n0(t.energy)}</span><div class="bar"><i style="width:${t.energy || 0}%;background:linear-gradient(90deg,#8FBEFF,#D5E8FF)"></i></div><span class="mut" style="font-size:13px">${data.isPast ? "на кінець дня" : "Body Battery"}</span></button>
       <button type="button" data-info="strain" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Навантаження</span><span class="num" style="font-size:44px">${n0(t.strain)}</span><span class="mut" style="font-size:13px">${data.isPast ? esc(t.strain_word || "за день") : "вчора" + (t.strain_word ? ", " + esc(t.strain_word) : "")}</span></button>
@@ -671,7 +672,7 @@ function viewToday() {
       <button type="button" data-info="stress" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Стрес</span><span class="num" style="font-size:44px">${n0(t.stress)}</span><span class="mut" style="font-size:13px">${data.isPast ? "за день" : "сьогодні"}, з 100</span></button>
       ${m.g_ready != null ? `<button type="button" data-info="readiness" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Готовність</span><span class="num" style="font-size:44px">${n0(m.g_ready)}</span><span class="mut" style="font-size:13px">Garmin${m.g_ready_level ? ", " + esc(m.g_ready_level.toLowerCase()) : ""}</span></button>` : `<button type="button" data-go="move" class="glass tile"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.74)">Тренування</span><span class="num" style="font-size:44px">${(m.week || {}).n || 0}</span><span class="mut" style="font-size:13px">за 7 днів</span></button>`}
     </div>
-    <h2 style="font-size:17px;padding:6px 4px 0">${data.isPast ? "Вночі" : "Сьогодні вночі"}</h2>
+    <h2 style="font-size:17px;padding:6px 4px 0">Ніч і кроки</h2>
     <div class="glass list" style="border-radius:28px;padding:6px 18px">
       <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:13px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
       <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:13px">уд/хв</span>${delta(t.rhr, t.rhr_base, true)}</span></div>
@@ -712,7 +713,7 @@ function viewSleep() {
       <span class="mut" style="font-size:13px">${r.pct}% ночі</span></div>`).join("");
   return `${dayTop(data.night_label)}
   ${hero("sleep")}
-  <div class="glass trio"><div><span>Тривалість</span><b>${esc(s.total || "—")}</b></div><div><span>У ліжку</span><b>${esc(s.window || "—")}</b></div>${s.need ? `<div><span>Потреба</span><b>${esc(s.need)}</b></div>` : ""}</div>
+  <div class="glass trio"><div><span>Тривалість</span><b>${esc(s.total || "—")}</b></div><div><span>Коли спала</span><b>${esc(s.window || "—")}</b></div>${s.need ? `<div><span>Потреба</span><b>${esc(s.need)}</b></div>` : ""}</div>
   ${total ? `<div class="glass card"><h2>Фази сну</h2>
     <div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;justify-content:space-between;height:108px;width:56px;flex-shrink:0;padding:4px 0;font-size:12px;font-weight:500;color:var(--mut)"><span>Неспання</span><span>REM</span><span>Легкий</span><span>Глибокий</span></div><div class="hyp" style="height:108px">${segs}</div></div>
     <div class="row mut" style="font-size:12px;padding-left:66px"><span>${esc(st)}</span><span>${esc(en)}</span></div></div>` : ""}
@@ -723,8 +724,8 @@ function viewSleep() {
     <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut" style="font-size:13px" data-info="resp" role="button" tabindex="0">Дихання ⓘ</span><span class="num" style="font-size:32px">${respText(s)}</span><span class="mut" style="font-size:12px">вдихів/хв</span></div>
   </div>
   ${sleepMore()}
-  <div class="glass card"><div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16)"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span><h2 style="font-size:13px">Що вплинуло</h2></div>
-    <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.93)">${esc(s.insight)}</p></div>`;
+  ${s.insight ? `<div class="glass card"><div style="display:flex;align-items:center;gap:8px">${SPARK}<h2 style="font-size:13px">Що вплинуло</h2></div>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.93)">${esc(s.insight)}</p></div>` : ""}`;
 }
 
 function tempTrend(n) {
@@ -764,7 +765,7 @@ function viewTrends() {
     ${weeksCard()}
     ${effectsCard()}
     <div class="glass card" style="gap:14px">
-      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">Відновлення, середнє</span><span class="num" style="font-size:52px">${n0(w.rec_avg)}</span></div>${w.rec_delta ? `<span class="chip ${w.rec_delta.startsWith("−") ? "warn" : "good"}">${esc(w.rec_delta)}</span>` : ""}</div>
+      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">Відновлення, середнє</span><span class="num" style="font-size:52px">${n0(w.rec_avg)}</span></div>${w.rec_delta ? `<span class="chip ${w.rec_delta.startsWith("−") ? "warn" : w.rec_delta.startsWith("без") ? "" : "good"}"${w.rec_delta.startsWith("без") ? ' style="background:rgba(255,255,255,.09)"' : ""}>${esc(w.rec_delta)}</span>` : ""}</div>
       <div class="bars" style="height:110px;gap:${gap}px">${rec}</div>
       <div style="display:flex;font-size:12px" class="mut">${w.labels.map((l) => `<span style="flex:1;text-align:center">${esc(l)}</span>`).join("")}</div>
       ${can.size > 1 ? `<span class="mut" style="font-size:13px">Натисни на стовпчик, щоб відкрити той день.</span>` : ""}
@@ -795,7 +796,7 @@ const INFO = {
   weight: { t: "Вага", what: "Остання вага, записана в Garmin. ІМТ — це співвідношення ваги й зросту: 18,5–24,9 вважається звичайним діапазоном. Він не показує, скільки в тілі м’язів і жиру.", tips: ["Якщо стежиш за вагою, зважуйся в один і той самий час, краще зранку.", "Дивись на зміни за тижні, а не за дні: перед менструацією вага часто тимчасово росте.", "Актуальна вага робить точнішими калорії та ціль води."] },
   habits: { t: "Звички", what: "Те, що ти відмічаєш у щоденнику, разом із відмітками з Garmin Connect («Спосіб життя»). Апка порівнює ночі після днів зі звичкою та без неї, тож вечірні й нічні відмітки став на той день, після якого була ця ніч. Відмітки з щоденника зберігаються лише на цьому телефоні.", tips: ["Відмічай щовечора або наступного ранку, це займає 10 секунд.", "Якщо нічого не було, натисни «Нічого з цього»: такі дні потрібні для порівняння.", "Щоб змінити список, натисни «Показати всі», а потім «+ Додати ще».", "Висновок зʼявиться у «Трендах», коли буде 5 днів зі звичкою і 5 без неї."] },
   spo2: { t: "Кисень у крові", what: "Скільки кисню переносить кров. Зазвичай це 95–100%. Браслет вимірює орієнтовно, це не медичний прилад.", tips: ["Носи браслет щільно, але не туго.", "Якщо значення часто нижчі за 90% або важко дихати, звернися до лікаря."] },
-  recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV, пульсу у спокої та сну, порівнюючи з твоєю нормою за останні тижні.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Важка вечеря перед сном помітно знижує відновлення наступного ранку."] },
+  recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV і пульсу у спокої порівняно з твоєю нормою, оцінки сну та запасу енергії зранку.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Важка вечеря перед сном помітно знижує відновлення наступного ранку."] },
   sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — за 9 годин до сну, екран — за годину.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
   hrv: { t: "HRV, варіабельність пульсу", what: "Наскільки змінюються проміжки між ударами серця. HRV вищий за твою норму зазвичай означає, що нервова система відпочила. Нижчий — втома, стрес, хвороба чи алкоголь. Порівнюй лише із собою, не з іншими людьми.", tips: ["Регулярний сон — найсильніший спосіб підняти HRV.", "Повільне дихання (вдих 4 секунди, видих 6) по 5 хвилин на день.", "Спокійне кардіо 3–4 рази на тиждень з часом підвищує HRV."] },
   rhr: { t: "Пульс у спокої", what: "Найнижчий пульс за добу, зазвичай уві сні. Нижчий — ознака доброї форми й відпочинку. Якщо він на 5 і більше ударів вищий за твою норму, тіло може бути втомленим, у стресі або на початку хвороби. У лютеїновій фазі циклу він трохи вищий, і це нормально.", tips: ["Пий достатньо води, особливо в дні тренувань.", "Пізня їжа піднімає нічний пульс.", "Кардіо в спокійному темпі (коли можеш розмовляти) поступово знижує пульс у спокої."] },
@@ -810,7 +811,7 @@ const INFO = {
   cycle: { t: "Менструальний цикл", what: "Фаза циклу впливає на інші показники. У лютеїновій фазі (після овуляції) пульс у спокої трохи вищий, HRV нижчий, а сон може бути гіршим. Це нормально.", tips: ["Плануй тренування за самопочуттям: вплив фази на силу й витривалість у середньому дуже малий.", "У лютеїновій фазі більше уваги сну й відновленню.", "Відмічай симптоми в Garmin Connect, щоб прогноз був точнішим."] },
   resp: { t: "Дихання", what: "Скільки вдихів на хвилину ти робиш. Норма для дорослих — 12–20. Важливіше, щоб частота була стабільною: помітне зростання буває при хворобі.", tips: ["Провітрюй спальню перед сном.", "Повільне дихання ввечері допомагає швидше заснути."] },
   readiness: { t: "Готовність до тренувань (Garmin)", what: "Оцінка Garmin від 0 до 100: чи готова ти до важкого тренування. Вона враховує сон, відновлення після тренувань, HRV, навантаження і стрес.", tips: ["Нижче 50 — краще легке тренування або відпочинок.", "Висока готовність — добрий день для інтервалів чи силового."] },
-  strain: { t: "Навантаження", what: "Оцінка того, наскільки активним був учорашній день: кроки, хвилини інтенсивності й тренування.", tips: ["Чергуй важчі та легші дні.", "Після великого навантаження дай тілу ніч доброго сну."] },
+  strain: { t: "Навантаження", what: "Оцінка від 0 до 100 того, наскільки активним був день: хвилини інтенсивності й активні калорії. На екрані «Сьогодні» це вчорашній день, бо сьогоднішній ще триває.", tips: ["Чергуй важчі та легші дні.", "Після великого навантаження дай тілу ніч доброго сну."] },
   kcal: { t: "Калорії", what: "Усього = калорії у спокої (робота органів) + активні (рух і тренування). Калорії у спокої майже не змінюються, активні залежать від руху. Це орієнтовна оцінка: браслети помиляються на 10–20%.", tips: ["Найпростіше збільшити активні калорії — більше ходити протягом дня."] }
 };
 const GAUGE_INFO = { rec: "recovery", act: "activity", heart: "rhr" };
@@ -824,7 +825,7 @@ const infoBtn = (k) => `<button type="button" class="ib" data-info="${k}" aria-l
 function openInfo(k) {
   const I = INFO[k]; if (!I) return;
   const A = aiFor(k), st = A && STATUS[A.status];
-  const own = (A && A.tips) || [], tips = [...own, ...I.tips].slice(0, 4);
+  const own = (A && A.tips) || [], tips = [...own, ...((ttc() && TTC[k]) || I.tips)].slice(0, 4);
   document.getElementById("infobody").innerHTML = `
     <div class="row"><h2 style="font-size:20px">${esc(I.t)}</h2>${st && st[1] ? `<span class="chip ${st[1]}">${st[0]}</span>` : ""}</div>
     ${A && A.now ? `<div style="display:flex;gap:10px;align-items:flex-start">${SPARK}<p style="margin:0;font-size:16px;line-height:1.5">${esc(A.now)}</p></div>` : ""}
@@ -866,12 +867,12 @@ function planCard() {
   if (!P || data.isPast || now >= 1800) return "";
   const own = wakeSet(), T = planFor(P, own == null ? P.wake : own), usualBed = P.asleep - 15, sleepH = (m) => hmJ(Math.round(m / 10) * 10);
   const gets = T.gets(T.bed), late = now > T.bed + 15, left = T.gets(now), earlier = usualBed - T.bed;
-  const why = P.why === "short" ? "минулої ночі сну бракувало" : `відновлення сьогодні ${n0(data.today.recovery)} зі 100`;
+  const why = P.why === "short" ? "бо минулої ночі сну бракувало" : P.why === "rec" ? `бо відновлення сьогодні ${n0(data.today.recovery)} зі 100` : `щоб виспатися до ${hmC(T.wake)}`;
   const text = late
     ? (left > 45 ? `Уже час спати. Якщо ляжеш зараз, до ${hmC(T.wake)} вийде близько ${sleepH(left)} сну.` : "Ніч уже минає. Якщо можеш, встань пізніше.")
     : T.forced
       ? `Щоб виспатися до ${hmC(T.wake)}, лягай на ${hmJ(earlier)} раніше, ніж зазвичай. Якщо ляжеш як завжди, о ${hmC(usualBed)}, вийде близько ${sleepH(Math.max(0, T.gets(usualBed)))}, а треба ${hmJ(P.need)}.${earlier > 90 ? " Так рано заснути буває важко, але навіть година раніше вже допоможе." : ""}`
-      : `${earlier > 0 ? `На ${hmJ(earlier)} раніше, ніж зазвичай, бо ${why}.` : "Як завжди."} Вийде близько ${sleepH(gets)} сну${gets >= P.need ? `, цього вистачить: треба ${hmJ(P.need)}` : `, а треба ${hmJ(P.need)}`}.`;
+      : `${earlier > 0 ? `На ${hmJ(earlier)} раніше, ніж зазвичай, ${why}.` : "Як завжди."} Вийде близько ${sleepH(gets)} сну${gets >= P.need ? `, цього вистачить: треба ${hmJ(P.need)}` : `, а треба ${hmJ(P.need)}`}.`;
   const cell = (l, v, sub, col) => `<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="tl">${l}</span><span class="num" style="font-size:46px;color:${col}">${v}</span><span class="mut" style="font-size:13px;line-height:1.35">${sub}</span></div>`;
   const step = (d, t, l, off) => `<button type="button" class="stp" data-wake="${d}" aria-label="${l}" ${off ? "disabled" : ""}>${t}</button>`;
   return `<div class="glass card" id="plan" style="gap:16px">
@@ -955,7 +956,7 @@ function dayCard() {
     } else {
       const hi = tlMetric === "st" ? 100 : Math.max(...vals, 1);
       chart = arr.map((v, i) => (v == null || v <= 0 ? "" : `<rect x="${X(i)}" y="${(H - (v / hi) * (H - 6)).toFixed(1)}" width="${(bw * 0.78).toFixed(2)}" height="${((v / hi) * (H - 6)).toFixed(1)}" rx="1" fill="${tlMetric === "st" ? stColor(v) : "#A9D0FF"}"/>`)).join("");
-      if (tlMetric === "sp") foot = `Усього ${n0(vals.reduce((a, b) => a + b, 0))} кроків`;
+      if (tlMetric === "sp") { const k = Math.round(vals.reduce((a, b) => a + b, 0)); foot = `Усього ${n0(k)} ${plur(k, "крок", "кроки", "кроків")}`; }
     }
   }
   let mix = "";
@@ -1074,7 +1075,7 @@ function viewMove() {
   ${staleCard()}
   <button type="button" class="glass card" data-info="steps" style="text-align:left">
     <div class="row" style="width:100%;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="tl">Кроки за 7 днів</span><span class="num" style="font-size:46px">${n0(total)}</span></div>
-      <span class="mut" style="font-size:14px;text-align:right">у середньому<br>${n0(w.steps_avg)} на день</span></div>
+      <span class="mut" style="font-size:14px;text-align:right">у середньому<br>${n0(w.steps_avg)} на день${P ? "" : "<br>без сьогодні"}</span></div>
     <div style="width:100%">${barChart(steps, ["#D5E8FF", "#8FBEFF"], { goal: t.step_goal })}</div><div style="width:100%">${labels}</div>
     <span class="mut" style="font-size:13px">Пунктир — ціль на ${P ? "цей день" : "сьогодні"}</span>
   </button>
@@ -1109,6 +1110,7 @@ function viewMove() {
     <div><span class="lk">Стрес у середньому</span><b>${n0(w.stress_avg)}</b></div>
     ${wk.kcal ? `<div><span class="lk">Калорії в середньому</span><b>${n0(wk.kcal)} ккал</b></div>` : ""}
   </div>
+  ${P ? "" : `<p class="mut" style="margin:0 8px;font-size:13px;line-height:1.45">Середні кроки, стрес і калорії рахую без сьогодні: день ще триває.</p>`}
   ${recordsCard((data.body || {}).records)}${badgesCard((data.body || {}).badges)}
   <p class="mut" style="margin:0 8px;font-size:13px;line-height:1.45;text-align:center">Нові тренування записуй у Garmin Connect: Cirqa їх лише показує.</p>`;
 }
@@ -1134,13 +1136,14 @@ function healthCard(h) {
   if (!h || !h.rows || !h.rows.length) return "";
   const COL = { hrv: "#8FBEFF", rhr: "#FF9DAE", resp: "#9BE0C5", temp: "#FFC9B0", spo2: "#B7AAFF" };
   const f = (r, v) => (r.key === "temp" ? signed(v) : r.key === "resp" ? dec(v) : n0(v));
+  let n = 0;
   const rows = h.rows.map((r0) => {
     const r = r0.key === "hrv" && h.date === data.date && data.today.hrv != null ? { ...r0, value: data.today.hrv, series: [...r0.series.slice(0, -1), data.today.hrv] } : r0;
     const out = r.range && r.value != null && (r.value < r.range[0] || r.value > r.range[1]);
+    if (out) n++;
     const st = r.value == null ? "немає даних" : !r.range ? "норма ще визначається" : out ? (r.value > r.range[1] ? "вище норми" : "нижче норми") + ` ${f(r, r.range[0])}…${f(r, r.range[1])}` : `у нормі ${f(r, r.range[0])}…${f(r, r.range[1])}`;
     return `<button type="button" class="actrow" data-info="${r.key}"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b>${esc(r.name)}</b><span style="font-size:13px;color:${out ? "#F5CF8E" : "var(--mut)"}">${esc(st)}</span></span>${sparkSvg(r.series, COL[r.key], r.range)}<span style="min-width:62px;text-align:right"><b style="font-size:17px">${f(r, r.value)}</b><br><span class="mut" style="font-size:12px">${esc(r.unit)}</span></span></button>`;
   }).join("");
-  const n = h.outliers || 0;
   const msg = h.learning ? "Garmin ще вивчає твою норму, для цього потрібно близько трьох тижнів ночей із браслетом. Потім тут буде видно, що вийшло за межі." : n ? `Поза твоєю нормою: ${n} ${plur(n, "показник", "показники", "показників")}. Якщо так кілька днів і ти погано почуваєшся, дай собі відпочинок або звернися до лікаря.` : "Усі нічні показники в межах твоєї норми.";
   return `<div class="glass card"><div class="row"><h2>Стан здоров’я</h2>${infoBtn("health")}</div><div class="list">${rows}</div><p class="mut" style="margin:0;font-size:13px;line-height:1.45">${msg}</p></div>`;
 }
@@ -1153,28 +1156,58 @@ function cycleDay(ms, cs) {
   return { n, kind: n <= c.period ? "p" : c.f_len && n >= c.f_start && n < c.f_start + c.f_len ? "f" : "", fc: c.predicted || ms > dUtc(data.date) };
 }
 
+/* trying to conceive: an option in the cycle calendar, kept only on this phone */
+const TKEY = "cirqa-ttc", ttc = () => localStorage.getItem(TKEY) === "1";
+const TTC = {
+  cycle: ["Найбільше шансів завагітніти — у день овуляції та за два дні до неї. Можна й раніше: сперматозоїди живуть до 5 днів.", "Дати в календарі — це прогноз, овуляція може зсунутися на кілька днів. Точніше її покаже тест на овуляцію з аптеки: почни робити його за кілька днів до прогнозованої дати.", "Можна й не рахувати дні: секс кожні 2–3 дні протягом циклу охоплює всі вдалі дні.", "Фолієву кислоту, 400 мкг на день, радять почати щонайменше за місяць до вагітності. Дозу й обстеження обговори з лікарем."],
+  temp: ["Температура піднімається вже після овуляції: вона підтверджує її, а не передбачає.", "Якщо після овуляції температура тримається вищою 18 днів або довше, це може бути ранній знак вагітності: зроби тест.", "Носи браслет щоночі, щоб норма була точнішою."],
+};
+// Garmin's fertile window is centred on the expected ovulation, 14 days before the next period
+const ovDay = (c) => (c.f_len ? dUtc(c.start) + (c.f_start - 1 + Math.floor(c.f_len / 2)) * DAY : null);
+// the nearest best days that are not over: the expected ovulation and two days before it
+function bestDays(now) {
+  const sh = ((live.extra || {}).temp || {}).shift, had = sh ? dUtc(sh.ovulation) : 0; // the temperature says this cycle's ovulation is over
+  const ov = ((live.body || {}).cycle || []).filter((c) => dUtc(c.start) > had).map(ovDay).find((o) => o != null && o >= now);
+  return ov == null ? null : { from: ov - 2 * DAY, to: ov };
+}
+const lateCycle = (now) => { const c = ((live.body || {}).cycle || []).filter((x) => dUtc(x.start) <= now).pop(); return c && c.predicted ? c : null; };
+function ttcLine() {
+  if (!ttc() || data.isPast) return "";
+  const now = dUtc(data.date), B = bestDays(now), late = lateCycle(now), out = [];
+  if (late && dUtc(late.start) < now) out.push(`Місячні очікувалися ${dText(dUtc(late.start))}. Якщо їх досі немає, зроби тест на вагітність.`);
+  else if (B) out.push(now >= B.from ? (now === B.to ? "Сьогодні за прогнозом овуляція: це один із найкращих днів для зачаття." : `Зараз найкращі дні для зачаття: до ${dText(B.to)}. Того дня за прогнозом овуляція.`) : `Найкращі дні для зачаття: ${spanText(dIso(B.from), dIso(B.to))}. Овуляція за прогнозом ${dText(B.to)}.`);
+  return out.length ? `<p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.93)">${out.join(" ")}</p>` : "";
+}
+
 function cycleCard(cs) {
   if (!cs || !cs.length) return "";
   const now = dUtc(data.date), t = new Date(now), first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + calOff, 1));
   const y = first.getUTCFullYear(), m = first.getUTCMonth(), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pad = (first.getUTCDay() + 6) % 7;
+  const on = ttc(), best = new Set(on ? cs.map(ovDay).filter((o) => o != null).flatMap((o) => [o - 2 * DAY, o - DAY, o]) : []);
+  const cur = cycleDay(now, cs), late = !!cur && cur.fc && cur.n > 1, wrong = (ms) => late && ms > now; // late: the forecast after it is no longer right
   const cells = Array.from({ length: pad }, () => "<span></span>");
   for (let d = 1; d <= len; d++) {
-    const ms = Date.UTC(y, m, d), c = cycleDay(ms, cs), cls = c && c.kind ? (c.kind === "p" ? (c.fc ? "pf" : "p") : "f") : "";
-    const say = cls === "p" ? ", менструація" : cls === "pf" ? ", прогноз менструації" : cls === "f" ? ", фертильне вікно, прогноз" : "";
+    const ms = Date.UTC(y, m, d), c = wrong(ms) ? null : cycleDay(ms, cs), cls = best.has(ms) && !wrong(ms) ? "f best" : c && c.kind ? (c.kind === "p" ? (c.fc ? "pf" : "p") : "f") : "";
+    const say = cls === "p" ? ", менструація" : cls === "pf" ? ", прогноз менструації" : cls === "f best" ? ", найкращий день для зачаття, прогноз" : cls === "f" ? ", фертильне вікно, прогноз" : "";
     cells.push(`<span class="cd ${cls}${ms === now ? " now" : ""}" role="img" aria-label="${dText(ms)}${c ? ", день циклу " + c.n : ""}${say}${ms === now ? ", сьогодні" : ""}">${d}</span>`);
   }
-  const next = cs.find((c) => dUtc(c.start) > now), cur = cycleDay(now, cs), facts = [];
-  if (cur) facts.push(["Сьогодні", "день " + cur.n + (cur.kind === "p" ? ", менструація" : cur.kind === "f" ? ", фертильне вікно" : "")]);
+  const facts = [];
+  const next = late ? null : cs.find((c) => dUtc(c.start) > now);
+  if (cur && cur.fc) facts.push(["Сьогодні", cur.n === 1 ? "очікується менструація" : "менструація очікувалася " + dText(now - (cur.n - 1) * DAY)]);
+  else if (cur) facts.push(["Сьогодні", "день " + cur.n + (cur.kind === "p" ? ", менструація" : cur.kind === "f" ? ", фертильне вікно" : "")]);
   const fw = cs.map((c) => c.f_len ? [dUtc(c.start) + (c.f_start - 1) * DAY, dUtc(c.start) + (c.f_start + c.f_len - 2) * DAY] : null).find((w) => w && w[1] >= now);
-  if (fw) facts.push(["Фертильне вікно", dText(fw[0]) + " – " + dText(fw[1])]);
-  if (next) { const k = Math.round((dUtc(next.start) - now) / DAY); facts.push(["Наступна менструація", `≈ ${dText(dUtc(next.start))}, через ${k} ${plur(k, "день", "дні", "днів")}`]); }
+  if (fw && !late) facts.push(["Фертильне вікно", spanText(dIso(fw[0]), dIso(fw[1]))]);
+  const B = on && !late ? bestDays(now) : null;
+  if (B) facts.push(["Найкращі дні для зачаття", spanText(dIso(B.from), dIso(B.to))], ["Овуляція, прогноз", "≈ " + dText(B.to)]);
+  if (next) { const k = Math.round((dUtc(next.start) - now) / DAY); facts.push(["Наступна менструація", `≈ ${dText(dUtc(next.start))}, через\u00a0${k}\u00a0${plur(k, "день", "дні", "днів")}`]); }
   const nav = (o, l, p, dis) => `<button type="button" class="ib" style="width:44px;height:44px;margin:-8px" data-cal="${o}" aria-label="${l}"${dis ? " disabled" : ""}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
   return `<div class="glass card" id="cycle"><div class="row"><h2>Календар циклу</h2>${infoBtn("cycle")}</div>
     <div class="row">${nav(-1, "Попередній місяць", "M15 5l-7 7 7 7", calOff <= -1)}<b style="font-size:15px;font-weight:600">${MON[m]} ${y}</b>${nav(1, "Наступний місяць", "M9 5l7 7-7 7", calOff >= 2)}</div>
     <div class="cal">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((d) => `<span class="mut" style="font-size:12px;text-align:center">${d}</span>`).join("")}${cells.join("")}</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px" class="mut"><span class="lg"><i class="cd p"></i>Менструація</span><span class="lg"><i class="cd pf"></i>Прогноз менструації</span><span class="lg"><i class="cd f"></i>Фертильне вікно (прогноз)</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px" class="mut"><span class="lg"><i class="cd p"></i>Менструація</span><span class="lg"><i class="cd pf"></i>Прогноз менструації</span><span class="lg"><i class="cd f"></i>Фертильне вікно (прогноз)</span>${on ? `<span class="lg"><i class="cd f best"></i>Найкращі дні для зачаття (прогноз)</span>` : ""}</div>
     <div class="list">${facts.map(([a, b]) => `<div style="padding:11px 0;gap:12px"><span class="lk">${a}</span><b style="text-align:right">${b}</b></div>`).join("")}</div>
-    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">Це прогноз Garmin за попередніми циклами, а не метод контрацепції.</p></div>`;
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.45">${late ? "Наступні дати зʼявляться, коли ти відмітиш початок місячних у Garmin Connect. " : ""}${on ? "Це прогноз за попередніми циклами: овуляція може зсунутися на кілька днів. Точніше її покаже тест на овуляцію з аптеки." : "Це прогноз Garmin за попередніми циклами, а не метод контрацепції."}</p>
+    <div class="row" style="border-top:1px solid var(--line);padding-top:14px;gap:12px"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:15px;font-weight:600">Планую вагітність</b><span class="mut" style="font-size:13px;line-height:1.35">Зберігається лише на цьому телефоні</span></span><button type="button" class="hc" data-ttc aria-pressed="${on}" aria-label="Планую вагітність">${on ? "Увімкнено" : "Увімкнути"}</button></div></div>`;
 }
 
 function habitsCard() {
@@ -1359,7 +1392,7 @@ function effectsCard() {
     <span class="mut" style="font-size:13px;line-height:1.45">Оцінка сну ${r.a} після такого дня, ${r.b} без цього.${r.ha != null && r.hb != null ? ` HRV ${r.ha} і ${r.hb} мс.` : ""} Днів: ${r.yes} і ${r.no}.</span></div>`; };
   return `<div class="glass card"><div class="row"><h2>Що впливає на твій сон</h2>${infoBtn("habits")}</div>
     ${ready.length ? `<div class="list">${ready.map(row).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)">Відмічай звички в щоденнику на екрані «Сьогодні». Коли буде хоча б ${MIN_DAYS} днів зі звичкою і ${MIN_DAYS} без неї, тут зʼявиться, чи змінює вона твій сон.</p>`}
-    ${wait.length ? `<div class="cap" style="margin-top:2px">Ще збираю дані</div>${wait.map((r) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span>${esc(r.name)}</span><span class="mut" style="font-size:13px">було ${Math.min(r.yes, MIN_DAYS)} з ${MIN_DAYS}, не було ${Math.min(r.no, MIN_DAYS)} з ${MIN_DAYS}</span></div><div class="bar"><i style="width:${prog(r) * 100 / (2 * MIN_DAYS)}%;background:linear-gradient(90deg,#B3A2F5,#B7AAFF)"></i></div></div>`).join("")}` : ""}
+    ${wait.length ? `<div class="cap" style="margin-top:2px">Ще збираю дані</div>${wait.map((r) => `<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-direction:column;gap:2px;font-size:14px"><span>${esc(r.name)}</span><span class="mut" style="font-size:13px">Днів зі звичкою: ${Math.min(r.yes, MIN_DAYS)} з ${MIN_DAYS}, без неї: ${Math.min(r.no, MIN_DAYS)} з ${MIN_DAYS}</span></div><div class="bar"><i style="width:${prog(r) * 100 / (2 * MIN_DAYS)}%;background:linear-gradient(90deg,#B3A2F5,#B7AAFF)"></i></div></div>`).join("")}` : ""}
     ${ready.length ? `<p class="mut" style="margin:0;font-size:13px;line-height:1.45">Це збіги у твоїх даних, а не доказ причини: на сон впливає все разом.</p>` : ""}</div>`;
 }
 
@@ -1690,8 +1723,8 @@ function trendsMore(w, gap, r) {
     const pts = rh.map(([i, v]) => `${((i / Math.max(1, n - 1)) * 310).toFixed(1)},${(86 - ((v - lo) / (hi - lo)) * 76).toFixed(1)}`).join(" ");
     rhr = `<svg width="100%" height="90" viewBox="0 0 310 90" preserveAspectRatio="none" role="img" aria-label="Пульс у спокої"><polyline points="${pts}" fill="none" stroke="#FF9DAE" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
   }
-  return card("steps", "Кроки, в середньому", n0(w.steps_avg), "на день", "var(--sky)", barChart(w.steps || [], ["#D5E8FF", "#8FBEFF"], { gap, r, h: 90 }))
-    + card("stress", "Стрес, середній", n0(w.stress_avg), "з 100", "#FF8C66", barChart(w.stress || [], ["#F8D3BE", "#FFB78F"], { gap, r, h: 90 }), "0–25 відпочинок, 26–50 низький, 51–75 середній")
+  return card("steps", "Кроки, в середньому", n0(w.steps_avg), "на день", "var(--sky)", barChart(w.steps || [], ["#D5E8FF", "#8FBEFF"], { gap, r, h: 90 }), "Середнє — без сьогодні: день ще триває")
+    + card("stress", "Стрес, середній", n0(w.stress_avg), "з 100", "#FF8C66", barChart(w.stress || [], ["#F8D3BE", "#FFB78F"], { gap, r, h: 90 }), "0–25 відпочинок, 26–50 низький, 51–75 середній, 76–100 високий. Середнє — без сьогодні: день ще триває")
     + (rhr ? card("rhr", "Пульс у спокої, середній", n0(w.rhr_avg), "уд/хв", "#FF9DAE", rhr, "Нижче — краще") : "");
 }
 
@@ -1727,6 +1760,10 @@ $app.addEventListener("click", (e) => {
   const wb = e.target.closest("[data-wake]"); if (wb) { setWake(+wb.dataset.wake); return; }
   const inf = e.target.closest("[data-info]"); if (inf) { openInfo(inf.dataset.info); return; }
   const cal = e.target.closest("[data-cal]"); if (cal) { calOff = Math.max(-1, Math.min(2, calOff + +cal.dataset.cal)); render(); return; }
+  if (e.target.closest("[data-ttc]")) {
+    const y = scrollY; try { if (ttc()) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, "1"); } catch (x) { return; }
+    render(); scrollTo(0, y); document.querySelector("[data-ttc]").focus({ preventScroll: true }); return;
+  }
   const ac = e.target.closest("[data-act]"); if (ac) { openAct(+ac.dataset.act); return; }
   const tm = e.target.closest("[data-tl]"); if (tm) { tlMetric = tm.dataset.tl; render(); return; }
   const td = e.target.closest("[data-tlday]"); if (td) { tlDay = td.dataset.tlday; render(); return; }

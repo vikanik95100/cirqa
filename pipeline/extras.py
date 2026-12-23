@@ -5,6 +5,7 @@ Every section is fetched and parsed on its own. If one fails, the last good copy
 from state/extras.enc is used, so a Garmin hiccup never empties the screen.
 """
 import json
+import re
 import time
 from datetime import date, timedelta
 
@@ -56,6 +57,7 @@ BADGES = {
     "steps_7day_goal": "Ціль кроків 7 днів поспіль", "steps_30day_goal": "Ціль кроків 30 днів поспіль",
     "steps_60day_goal": "Ціль кроків 60 днів поспіль", "walk_1_mile_30_days": "1,6 км пішки 30 днів поспіль",
     "walk": "Прогулянки", "activity_30_minutes_30_days": "30 хвилин руху 30 днів поспіль", "nutrition_day_log_weight": "Запис ваги",
+    "Beat Yesterday": "Краще, ніж учора",
 }
 
 
@@ -66,7 +68,9 @@ def _short(d):
 
 def _badge_name(b):
     k = b.get("badgeKey") or ""
-    return BADGES.get(k) or BADGES.get(k.split("_")[0]) or b.get("badgeName") or k
+    name = b.get("badgeName") or k
+    intense = re.fullmatch(r"Intense (\d+)", name)  # Garmin's own wording for the weekly minutes
+    return BADGES.get(k) or BADGES.get(name) or (f"{intense[1]} хвилин інтенсивності" if intense else None) or BADGES.get(k.split("_")[0]) or name
 
 
 def p_health(raw):
