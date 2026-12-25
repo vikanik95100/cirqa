@@ -10,7 +10,7 @@ from her own numbers, so it is also right for earlier days and the moment a nigh
 from datetime import date, timedelta
 from statistics import mean
 
-from .model import DAY_ON, hm, plural, recovery_parts, whole, worn
+from .model import DAY_ON, hm, plural, quiet_text, recovery_parts, whole, worn
 from .plan import asleep_at, clock
 
 NIGHTS_FOR_NORM = 5
@@ -60,6 +60,7 @@ class Day:
         self.slept = self.day["sleep"].get("total")
         sx = self.day.get("sleep_x") or {}
         self.need = sx.get("need")
+        self.quiet = self.day["sleep"].get("quiet")  # the band has probably missed a part of this night
         self.steps_avg = app["trends"]["7"]["steps_avg"]  # the same number as on the Movement screen
         self.weak = [p for p in sx.get("parts") or [] if p.get("tone") in ("warn", "bad")]
         self.luteal = (self.x.get("cycle") or {}).get("phase") == "Лютеїнова фаза"
@@ -78,10 +79,10 @@ class Day:
     @property
     def short(self):
         """At least an hour and a half less sleep than she needed."""
-        return bool(self.slept and self.need and self.need - self.slept >= 90)
+        return bool(self.slept and self.need and self.need - self.slept >= 90 and not self.quiet)
 
     def enough(self):
-        return None if not self.slept or not self.need else self.slept >= self.need - 15
+        return None if not self.slept or not self.need or self.quiet else self.slept >= self.need - 15
 
 
 def recovery(D):
@@ -110,7 +111,7 @@ def _why(D) -> str:
     a = f"найбільше допоміг {good}" if hi >= 3 else ""
     base = D.norm("hrv")
     slight = "трохи " if down == "hrv" and base and D.day["hrv"] >= 0.85 * base else ""
-    b = f"знизив оцінку {slight}{DOWN[down]}" if lo <= -3 else ""
+    b = f"знизив оцінку {'короткий запис сну' if down == 'sleep' and D.quiet else slight + DOWN[down]}" if lo <= -3 else ""
     s = ", а ".join(x for x in (a, b) if x)
     return s[:1].upper() + s[1:] + "." if s else ""
 
@@ -119,6 +120,8 @@ def sleep(D):
     s = D.t.get("sleep_score")
     if not s or not D.slept:
         return None
+    if D.quiet:
+        return "unknown", f"{quiet_text(D.day)} Оцінка {round(s)} зі 100 враховує лише записаний час.", ["Якщо ти заснула раніше, час сну можна виправити в Garmin Connect."]
     now = f"Ти спала {hm(D.slept)}, оцінка {round(s)} зі 100."
     if D.need:
         gap = D.slept - D.need
@@ -170,7 +173,10 @@ def hrv(D):
 
 
 def rhr(D):
-    v, base = D.day.get("rhr"), D.norm("rhr")
+    v, base, odd = D.day.get("rhr"), D.norm("rhr"), D.day.get("rhr_odd")
+    if odd:
+        return "unknown", (f"Garmin показує {round(odd)}, але це схоже на збій датчика: твоє середнє — {round(base)}, а найнижчий пульс уві сні був "
+                           f"{round(D.day['sleep']['min_hr'])}. У відновлення це число не входить."), []
     if not v:
         return None
     now = f"Пульс у спокої {round(v)} {plural(round(v), 'удар', 'удари', 'ударів')} за хвилину."
@@ -341,6 +347,8 @@ METRICS = (recovery, sleep, hrv, rhr, stress, energy, steps, activity, intensity
 
 def _headline(D) -> str:
     r, prev = D.t["recovery"], D.yday.get("recovery")
+    if D.quiet:
+        return "Можливо, записано не весь сон"
     if D.short and r >= 34:
         return "Сили є, але сну замало" if r >= 67 else "Сну замало: бережи сили"
     if r >= 85:
@@ -359,7 +367,7 @@ def _headline(D) -> str:
 def _summary(D) -> str:
     r, out = D.t["recovery"], []
     ok, gap, score = D.enough(), D.slept - (D.need or D.slept), D.t.get("sleep_score")
-    out.append(f"Ти спала {hm(D.slept)}: часу вистачило, але сон був слабким (оцінка {round(score)})." if ok and score and score < 60 else
+    out.append(quiet_text(D.day) if D.quiet else f"Ти спала {hm(D.slept)}: часу вистачило, але сон був слабким (оцінка {round(score)})." if ok and score and score < 60 else
                f"Ти спала {hm(D.slept)}" + (", і цього з запасом вистачило." if ok and gap >= 60 else ", і цього вистачило." if ok else
                f", до потреби бракувало {hm(-gap)}." if ok is False else "."))
     vs = _versus(r, avg3(d.get("recovery") for d in D.week), 4)
@@ -384,6 +392,8 @@ def _focus(D) -> list[dict]:
     add = lambda title, text: out.append({"title": title, "text": text})
     v, goal = D.intensity_week(today=False), D.m.get("int_goal")
     full = v is not None and goal and v >= goal
+    if D.quiet:
+        add("Перевір час сну", f"Якщо ти заснула раніше, ніж о {D.day['sleep']['start']}, час можна виправити в Garmin Connect.")
     trained = any(a.get("key") not in ("breathwork", "meditation") for a in D.yday.get("acts") or [])
     if r < 34:
         add("Відпочинь", "Сьогодні без важких тренувань. Якщо хочеться рухатися, вистачить спокійної прогулянки на 20 хвилин.")

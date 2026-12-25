@@ -28,8 +28,8 @@ CHANGE = {"rec": ("відновлення вище", "відновлення н�
 # key, name in the app, how to read it from a day, unit, which direction is good, smallest change worth showing
 METRICS = (
     ("rec", "Відновлення", lambda d: d.get("recovery"), "", 1, 3),
-    ("sleep", "Сон за ніч", lambda d: d["sleep"].get("total"), "min", 1, 10),
-    ("score", "Оцінка сну", lambda d: d["sleep"].get("score"), "", 1, 3),
+    ("sleep", "Сон за ніч", lambda d: None if d["sleep"].get("quiet") else d["sleep"].get("total"), "min", 1, 10),
+    ("score", "Оцінка сну", lambda d: None if d["sleep"].get("quiet") else d["sleep"].get("score"), "", 1, 3),
     ("hrv", "HRV", lambda d: d.get("hrv"), " мс", 1, 2),
     ("rhr", "Пульс у спокої", lambda d: d.get("rhr"), " уд/хв", -1, 2),
     ("stress", "Стрес", lambda d: d.get("stress"), "", -1, 3),

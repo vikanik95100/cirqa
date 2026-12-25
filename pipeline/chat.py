@@ -5,8 +5,9 @@ Groq and gets the answer in seconds. So the free Groq key travels inside
 data.enc, encrypted with the same key as her health data (she agreed to it on
 2026-12-22). It must never be printed or written anywhere else.
 
-Her messages and the notes made from them stay on the phone. The app adds the
-notes to the texts the cloud wrote, see personalize() in site/index.html.
+Her messages and the notes made from them stay on the phone. The app shows a note
+word for word next to its own days. The AI does not rewrite the ready texts: it
+once explained last night with notes about other days.
 """
 import os
 from datetime import date, timedelta
@@ -46,7 +47,8 @@ SYSTEM = """Ти відповідаєш у чаті апки Cirqa жінці, �
 - Якщо вона розповіла, що було: назви 2–3 найпомітніші цифри цих днів поруч зі звичними і скажи, чи видно в них те, про що вона пише. \
 Потім скажи, як справи зараз. Якщо цифри вже звичні, порад не давай: найважче позаду. Якщо цифри не підтверджують її слів, скажи про це прямо і спокійно.
 - Якщо вона питає «чому»: назви цифри і причину, тільки якщо вона є в її словах, нотатках чи відмічених звичках (попереднього дня і вечора). Інакше чесно напиши, що з цифр причини не видно, \
-і спитай, що було напередодні. Здогадок не пиши.
+і спитай, що було напередодні. Здогадок не пиши. \
+Нотатка пояснює лише ті дні, які в ній названі: не переноси її причину на інші ночі.
 - Якщо вона питає, що робити: дай 1–2 прості поради під її сьогоднішні цифри.
 - Не повчай, не соромь і не радь уникати алкоголю, вечірок чи пізнього сну: вона доросла людина.
 
@@ -96,38 +98,6 @@ REPLY = {
     "additionalProperties": False,
 }
 
-REWRITE = """Тобі дають готовий текст з апки про сон, стрес і відновлення жінки та нотатки, які вона сама написала про ці дні. \
-Онови текст, щоб він враховував нотатки.
-
-Правила:
-- Якщо нотатка пояснює те, про що йдеться в тексті (стрес, короткий сон, низьке відновлення), назви цю причину один раз, коротко і без осуду, \
-замість здогадок і загальних фраз.
-- Пораду, яка через нотатку втратила сенс, заміни простою й доречною. Решту порад залиш слово в слово. Кількість порад не міняй.
-- Якщо нотатка не стосується тексту, постав changed: false і поверни його без змін.
-- Числа залиш як є, нових не додавай і нічого не рахуй. Дат, яких немає в тексті чи нотатках, не пиши.
-- Довжина приблизно така сама. Тільки українською, без англійських слів (не «hangover», а «похмілля»), просто й тепло, на «ти» в жіночому роді, без вигуків, без діагнозів, ліків і добавок."""
-
-REWRITTEN = {
-    "type": "object",
-    "properties": {
-        "changed": {"type": "boolean"},
-        "headline": {"type": "string"},
-        "summary": {"type": "string"},
-        "focus": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"title": {"type": "string"}, "text": {"type": "string"}},
-                "required": ["title", "text"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["changed", "headline", "summary", "focus"],
-    "additionalProperties": False,
-}
-
-
 def _day(iso: str) -> str:
     d = date.fromisoformat(iso)
     return f"{d.day} {MONTHS[d.month - 1]}"
@@ -167,6 +137,13 @@ def periods(rows: list[str]) -> str:
     return "Незвичні періоди, від найновішого:\n" + ("\n".join(out) or "не було")
 
 
+def missed(days: list[dict]) -> str:
+    """Nights the band has probably recorded only in part, so that the model does not call them short."""
+    out = [f"- {_day(d['date'])}: записано {hm(d['sleep']['total'])}, але вже з {d['sleep']['quiet']} вона майже не рухалася, а заряд тіла ріс. "
+           "Сну могло бути більше, тож не називай цю ніч короткою." for d in days if d["sleep"].get("quiet")]
+    return "\n\nНочі, які браслет, мабуть, записав не повністю:\n" + "\n".join(out) if out else ""
+
+
 def habits(marks: dict | None) -> str:
     """What she ticked in Garmin Connect that day. The marks made in Cirqa itself stay on the phone."""
     return ", ".join(n for n, v in (marks or {}).items() if v and "тренування" not in n) or "—"
@@ -199,7 +176,7 @@ def table(app: dict, days: list[dict]) -> str:
         c = d.get("cycle") or {}
         lines.append(" | ".join([f"{d['date']} {wd}" + (" (сьогодні)" if d["date"] == today else ""),
                                  *(cell(*col, d) for col in COLUMNS), acts, habits(log.get(d["date"])), str(c.get("day") or "—")]))
-    return "\n".join(head + lines) + "\n\n" + periods(lines)
+    return "\n".join(head + lines) + "\n\n" + periods(lines) + missed(days[-DAYS:])
 
 
 def chat(app: dict, days: list[dict]) -> dict | None:
@@ -207,4 +184,4 @@ def chat(app: dict, days: list[dict]) -> dict | None:
     if not key:
         return None
     return {"key": key, "url": GROQ_URL, "model": GROQ_MODEL, "table": table(app, days),
-            "system": SYSTEM, "reply": REPLY, "rewrite": REWRITE, "rewritten": REWRITTEN}
+            "system": SYSTEM, "reply": REPLY}

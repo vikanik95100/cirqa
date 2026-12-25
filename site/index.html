@@ -218,7 +218,7 @@ async function getData(force) {
   if (!k) { renderLock(); return "lock"; }
   try {
     const d = await fetchEnc("data.enc", k, force), fresh = !live || live.updated !== d.updated;
-    if (fresh) { live = d; $nav.hidden = false; render(); personalize(); }
+    if (fresh) { live = d; $nav.hidden = false; render(); }
     return offline ? "fail" : fresh ? "new" : "same";
   } catch (e) {
     if (e && e.name === "OperationError") { localStorage.removeItem(KEY); renderLock("Цей ключ не підходить. Встав ключ ще раз."); return "lock"; }
@@ -530,7 +530,7 @@ function gaugeModel(k) {
     }
     case "heart": {
       const d = t.rhr != null && t.rhr_base ? t.rhr - t.rhr_base : null;
-      return { f: Math.max(0, Math.min(1, ((t.rhr || 40) - 40) / 60)), label: "Пульс у спокої", big: n0(t.rhr), cap: d == null ? "Ударів за хвилину" : Math.abs(d) < 3 ? "Як зазвичай" : d > 0 ? "Вищий, ніж зазвичай" : "Нижчий, ніж зазвичай", sub: d == null ? "" : "Ударів за хвилину. Твоя норма " + n0(t.rhr_base) + ".", ends: ["40", "100"] };
+      return { f: Math.max(0, Math.min(1, ((t.rhr || 40) - 40) / 60)), label: "Пульс у спокої", big: n0(t.rhr), cap: t.rhr_odd ? "Схоже на збій датчика" : d == null ? "Ударів за хвилину" : Math.abs(d) < 3 ? "Як зазвичай" : d > 0 ? "Вищий, ніж зазвичай" : "Нижчий, ніж зазвичай", sub: d == null ? "" : "Ударів за хвилину. Твоя норма " + n0(t.rhr_base) + ".", ends: ["40", "100"] };
     }
     default: return { f: (t.recovery || 0) / 100, label: "Відновлення", big: n0(t.recovery), cap: B.label, sub: data.isPast ? "" : B.text, ends: ["0", "100"] };
   }
@@ -675,7 +675,7 @@ function viewToday() {
     <h2 style="font-size:17px;padding:6px 4px 0">Ніч і кроки</h2>
     <div class="glass list" style="border-radius:28px;padding:6px 18px">
       <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:13px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
-      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:13px">уд/хв</span>${delta(t.rhr, t.rhr_base, true)}</span></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:13px">уд/хв</span>${t.rhr_odd ? "" : delta(t.rhr, t.rhr_base, true)}</span></div>
       ${x.spo2 ? `<div><span style="font-size:14px;color:rgba(255,255,255,.78)">Кисень у крові</span><span class="val"><span class="num" style="font-size:28px">${n0(x.spo2)}</span><span class="mut" style="font-size:13px">%</span></span></div>` : ""}
       <div style="flex-direction:column;align-items:stretch;gap:8px"><div class="row"><span style="font-size:14px;color:rgba(255,255,255,.78)">${esc(stepsLabel())}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.steps)}</span><span class="mut" style="font-size:13px">/ ${n0(t.step_goal)}</span></span></div><div class="bar"><i style="width:${stepsPct}%;background:linear-gradient(90deg,#8FBEFF,#D5E8FF)"></i></div></div>
     </div>
@@ -837,7 +837,7 @@ function openInfo(k) {
 }
 
 function eveningCard() {
-  const E = mine("eve:" + data.date, data.evening);
+  const E = data.evening;
   if (!E) return "";
   const head = `<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);flex-shrink:0">${ico("sleep", 16)}</span><span class="cap">Вечірній підсумок</span></div>`;
   if (E.wait) return `<div class="glass card eve" style="gap:10px">${head}<p style="margin:0;font-size:15px;line-height:1.5">Браслет ще не передав вечірні дані. Відкрий Garmin Connect на телефоні, і підсумок зʼявиться з наступним оновленням.</p></div>`;
@@ -847,7 +847,7 @@ function eveningCard() {
     ${(E.focus || []).length ? `<div class="cap" style="margin-top:2px">Перед сном</div>
     <ol class="focus">${E.focus.map((f) => `<li><b>${esc(f.title)}</b><span>${esc(f.text)}</span></li>`).join("")}</ol>` : ""}
     ${eveNote()}
-    ${E.at ? `<p style="margin:0;font-size:13px;color:rgba(255,255,255,.7)">За даними на ${esc(E.at)}${E.noted ? NOTED : ""}</p>` : ""}
+    ${E.at ? `<p style="margin:0;font-size:13px;color:rgba(255,255,255,.7)">За даними на ${esc(E.at)}</p>` : ""}
   </div>`;
 }
 
@@ -912,7 +912,7 @@ function planMore() {
 const WEEK2 = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 
 function aiCard() {
-  const A = mine("ai:" + ((data.ai || {}).date || data.date), data.ai), t = data.today;
+  const A = data.ai, t = data.today;
   if (!A) {
     const chips = (t.tip.chips || []).map((c) => `<span class="chip ${c.tone === "warn" ? "warn" : c.tone === "sleep" ? "sleep" : "good"}">${esc(c.t)}</span>`).join("");
     return `<div class="glass card">
@@ -924,7 +924,7 @@ function aiCard() {
   const body = `<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)">${esc(A.summary)}</p>
     ${(A.focus || []).length ? `<div class="cap" style="margin-top:2px">${data.isPast ? "Поради того дня" : "Сьогодні варто"}</div>
     <ol class="focus">${A.focus.map((f) => `<li><b>${esc(f.title)}</b><span>${esc(f.text)}</span></li>`).join("")}</ol>` : ""}
-    <p class="mut" style="margin:0;font-size:13px">Натисни на будь-який показник, щоб побачити розшифровку й поради${A.noted ? NOTED : ""}.</p>`;
+    <p class="mut" style="margin:0;font-size:13px">Натисни на будь-який показник, щоб побачити розшифровку й поради.</p>`;
   const evening = data.evening && !data.evening.wait;
   return `<div class="glass card" style="gap:14px">
     <div style="display:flex;align-items:center;gap:8px">${SPARK}<span class="cap">Розбір дня</span></div>
@@ -1397,7 +1397,8 @@ function effectsCard() {
 }
 
 /* ---------- chat with the AI and the notes it keeps: both are stored only on this phone ---------- */
-const CKEY = "cirqa-chat", NKEY = "cirqa-notes", MKEY = "cirqa-mine";
+const CKEY = "cirqa-chat", NKEY = "cirqa-notes";
+localStorage.removeItem("cirqa-mine"); // texts rewritten by the AI, no longer used
 const $chat = document.getElementById("chat"), $msgs = document.getElementById("msgs"), $cin = document.getElementById("cin"), $csend = document.getElementById("csend");
 const stored = (k, empty) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === "object" ? v : empty; } catch (e) { return empty; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -1531,7 +1532,7 @@ async function answer() {
     if (now.length && now[now.length - 1].at === last.at) {  // she did not clear the chat meanwhile
       const id = keepNote(a);
       store(CKEY, [...now, { r: "ai", t: text, at: Date.now(), ...(id ? { note: id } : {}) }].slice(-200));
-      if (id) { mineAfter = Date.now() + 20e3; render(); }
+      if (id) render();
     }
   } catch (e) { chatErr = aiErrText(e instanceof AiError ? e : new AiError("other")); }
   chatBusy = false; drawChat();
@@ -1546,7 +1547,7 @@ function forget(id) { store(NKEY, notes().filter((n) => n.id !== id)); render();
 const noteRow = (n) => `<div style="display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45"><span class="mut" style="font-size:13px;font-weight:600">${spanText(n.from, n.to)}</span><span>${esc(n.text)}</span></div>`;
 function chatCard() {
   if (!live.chat && !notes().length) return "";
-  const N = data.isPast ? notesOn(day, day) : notesOn(jShift(live.date, -7), jToday()).slice(0, 2), all = notes().length;
+  const N = data.isPast ? notesOn(day, day) : notesOn(jShift(live.date, -1), jToday()).slice(0, 2), all = notes().length;
   return `<div class="glass card" id="chatcard" style="gap:14px"><div style="display:flex;align-items:center;gap:8px">${SPARK}<h2>${data.isPast ? "Що було цього дня" : "Розкажи, що було"}</h2></div>
     ${N.map(noteRow).join("") || `<p class="mut" style="margin:0;font-size:14px;line-height:1.45">${data.isPast ? "Напиши причину, якщо цифри цього дня незвичні." : "Поясни, чому дні були незвичні, або спитай про свої цифри."}</p>`}
     ${live.chat ? `<button type="button" class="askin" data-chat>${data.isPast ? "Написати про цей день…" : "Написати ШІ…"}</button>` : ""}
@@ -1555,46 +1556,10 @@ function chatCard() {
 function openNotes() {
   const L = notes();
   document.getElementById("infobody").innerHTML = `<h2 style="font-size:20px">Твої нотатки</h2>${L.length ? `<div class="list">${L.map((n) => `<div style="gap:12px">${noteRow(n)}<button type="button" class="back" style="background:rgba(255,255,255,.13);color:var(--ink)" data-forget="${esc(n.id)}">Забути</button></div>`).join("")}</div>` : `<p style="margin:0;font-size:15px;line-height:1.5">Нотаток поки немає. Вони зʼявляються, коли ти пояснюєш у чаті, що було.</p>`}
-    <p class="mut" style="margin:0;font-size:13px;line-height:1.5">Апка враховує нотатки в розборі дня, вечірньому підсумку й підсумку тижня. Вони є лише на цьому телефоні; копію можна зберегти в щоденнику: «+ Своя».</p>`;
+    <p class="mut" style="margin:0;font-size:13px;line-height:1.5">Кожна нотатка видна у своєму дні та в підсумку того тижня. Готові тексти апка через нотатки не змінює. Вони є лише на цьому телефоні; копію можна зберегти в щоденнику: «+ Своя».</p>`;
   openSheet();
 }
 
-/* The cloud writes its texts without the notes, so the phone asks the AI to add them: once per text and set of notes. */
-const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
-const notesFor = (id) => { const [k, d] = id.split(":"); return k === "week" ? notesOn(d, jShift(d, 6)) : notesOn(jShift(d, k === "eve" ? -1 : -7), d); };
-const mineHash = (T, N) => hash(JSON.stringify([T.headline, T.summary, T.focus, N.map((n) => [n.from, n.to, n.text])]));
-function mine(id, T) {
-  if (!T || !T.summary) return T;
-  const N = notesFor(id); if (!N.length) return T;
-  const m = stored(MKEY, {})[id];
-  return m && m.h === mineHash(T, N) && m.v ? { ...T, ...m.v, noted: true } : T;
-}
-let mineBusy = false, mineAfter = 0;
-async function personalize() {
-  if (mineBusy || chatBusy || !live || !live.chat || Date.now() < mineAfter) return;
-  const E = live.evening, W = (live.weeks || [])[0];
-  const jobs = [["ai:" + ((live.ai || {}).date || live.date), live.ai && live.ai.focus.length ? live.ai : null], ["eve:" + live.date, E && !E.wait ? E : null], W ? ["week:" + W.from, W.text] : ["", null]];
-  mineBusy = true;
-  try {
-    for (const [id, T] of jobs) {
-      if (!T || !T.summary) continue;
-      const N = notesFor(id), all = stored(MKEY, {}); if (!N.length) continue;
-      const h = mineHash(T, N); if (all[id] && all[id].h === h) continue;
-      const eve = id.startsWith("eve:"), src = { headline: T.headline, summary: T.summary, focus: eve ? [] : (T.focus || []).map((f) => ({ title: f.title, text: f.text })) };
-      const about = id.startsWith("week:") ? `Текст про тиждень ${W.label}.` : `Текст про ${eve ? "вечір" : "ранок"} дня ${id.slice(-10)}.`;
-      const user = `${about}\nТекст: ${JSON.stringify(src)}\nНотатки:\n${N.map((n) => `${spanText(n.from, n.to)}: ${n.text}`).join("\n")}`;
-      const a = await askAi([{ role: "system", content: live.chat.rewrite }, { role: "user", content: user }], live.chat.rewritten, "medium");
-      const f = (Array.isArray(a.focus) ? a.focus : []).filter((x) => x && x.title && x.text);
-      const out = [a.headline, a.summary, ...f.map((x) => x.title + " " + x.text)].join(" ");
-      const ok = a.changed && a.headline && a.summary && f.length === src.focus.length && !madeUp(out, user).length && !foreign(out).length;
-      const now = { ...stored(MKEY, {}), [id]: { h, v: ok ? { headline: a.headline, summary: a.summary, ...(eve ? {} : { focus: f }) } : null } };
-      store(MKEY, Object.fromEntries(Object.entries(now).slice(-60)));
-      if (ok) render();
-      await new Promise((r) => setTimeout(r, 5e3));  // the free plan counts tokens per minute
-    }
-  } catch (e) { mineAfter = Date.now() + Math.max((e.kind === "busy" ? 2 : 10) * 60e3, (e.wait || 0) * 1e3); } finally { mineBusy = false; }
-}
-const NOTED = " · враховано твої нотатки";
 
 $chat.addEventListener("click", (e) => {
   if (e.target === $chat || e.target.closest("#chatx")) { $chat.close(); return; }
@@ -1610,7 +1575,7 @@ $cin.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey &
 
 /* ---------- weekly summary ---------- */
 function weekBody(W, sheet) {
-  const T = mine("week:" + W.from, W.text), j = jLoad(), marks = [], N = notesOn(W.from, W.to);
+  const T = W.text, j = jLoad(), marks = [], N = notesOn(W.from, W.to);
   for (const [k, n] of jList(j)) { let c = 0; for (let i = 0; i < 7; i++) if (jVal(j, jShift(W.from, i), k)) c++; if (c) marks.push(`${n}: ${c} ${plur(c, "раз", "рази", "разів")}`); }
   const can = dayList(), dayBtn = (x, t) => (x ? `<button type="button" class="sub" ${can.includes(x.d) ? `data-openday="${x.d}"` : "disabled"}><span class="mut" style="font-size:13px">${t}</span><b style="font-size:15px;font-weight:600">${WEEK[new Date(dUtc(x.d)).getUTCDay()]}, ${x.r}</b></button>` : "");
   return `${T ? `${sheet ? `<h2 class="ser">${esc(T.headline)}</h2>` : ""}<p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)">${esc(T.summary)}</p>` : ""}
@@ -1621,9 +1586,9 @@ function weekBody(W, sheet) {
     ${marks.length ? `<p style="margin:0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.82)">Щоденник. ${esc(marks.join(", "))}.</p>` : ""}
     ${N.length ? `<div class="cap" style="margin-top:2px">Твої нотатки</div>${N.map(noteRow).join("")}` : ""}
     ${T && T.focus.length ? `<div class="cap" style="margin-top:2px">На наступний тиждень</div><div style="display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.5">${T.focus.map((f) => `<b style="font-weight:600">${esc(f.title)}</b><span style="color:rgba(255,255,255,.84)">${esc(f.text)}</span>`).join("")}</div>` : ""}
-    ${T && T.noted ? `<p class="mut" style="margin:0;font-size:13px">Враховано твої нотатки</p>` : ""}`;
+`;
 }
-const weekTitle = (W) => (mine("week:" + W.from, W.text) || {}).headline || "Твій тиждень у цифрах";
+const weekTitle = (W) => (W.text || {}).headline || "Твій тиждень у цифрах";
 // on the Today screen from Sunday evening until the end of Monday
 function weekCard() {
   const W = (live.weeks || [])[0];
@@ -1840,7 +1805,6 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // while the app stays open, look for a new file every 3 minutes, and sooner after a failure
 setInterval(() => {
   if (document.visibilityState === "visible" && localStorage.getItem(KEY) && Date.now() - loadedAt > (loadOk ? 180e3 : 20e3)) load(true);
-  if (document.visibilityState === "visible") personalize();
 }, 10e3);
 if ("serviceWorker" in navigator) {
   const had = !!navigator.serviceWorker.controller;

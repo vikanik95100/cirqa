@@ -24,7 +24,8 @@ def clock(m) -> str:
 
 
 def asleep_at(day) -> int | None:
-    b = day["sleep"].get("bed_min")
+    """None also when the band has probably missed the beginning of the night."""
+    b = None if day["sleep"].get("quiet") else day["sleep"].get("bed_min")
     return None if b is None else b + 1440 if b < 720 else b
 
 
@@ -56,7 +57,7 @@ def plan(app: dict, days: list[dict]) -> dict | None:
     rec = app["today"].get("recovery")
     why = None
     if last["sleep"].get("total"):
-        why = "short" if x.get("need") and slept(last) < x["need"] else "rec" if rec is not None and rec < GOOD_RECOVERY else None
+        why = "short" if x.get("need") and slept(last) < x["need"] and not last["sleep"].get("quiet") else "rec" if rec is not None and rec < GOOD_RECOVERY else None
     p = {
         "need": int(x.get("need_next") or base), "base": int(base),
         "awake": round(median(d["sleep"].get("awake") or 0 for d in nights)),

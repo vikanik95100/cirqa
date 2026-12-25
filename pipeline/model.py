@@ -336,6 +336,45 @@ def avg(xs):
     return mean(xs) if xs else None
 
 
+STILL_MIN = 120  # quiet time right before the recorded sleep; on ordinary nights it is under an hour
+
+
+def quiet_before(day, prev):
+    """When a night is much shorter than she needs, but before it she lay still for hours and Body Battery kept
+    growing, the band has probably missed a part of the sleep. Returns when that quiet time began."""
+    s, tl, before = day["sleep"], day.get("tl"), (prev or {}).get("tl") or {}
+    total, bed = s.get("total"), s.get("bed_min")
+    if not total or bed is None or not tl or (g(day, "sleep_x", "need") or 480) - total < 60:
+        return None
+    line = lambda k: (before.get(k) or [None] * 96) + (tl.get(k) or [None] * 96)
+    hr, bb, steps = line("hr"), line("bb"), line("sp")
+    i = n = int(bed) // 15 + (96 if bed < 1080 else 0)  # after 18:00 it is the evening before
+    while n > 0 and hr[n - 1] is not None and (steps[n - 1] or 0) <= 5 and None not in (bb[n - 1], bb[n]) and bb[n - 1] <= bb[n]:
+        n -= 1
+    return f"{n % 96 // 4:02d}:{n % 4 * 15:02d}" if (i - n) * 15 >= STILL_MIN else None
+
+
+def quiet_text(day) -> str:
+    s = day["sleep"]
+    return (f"Браслет записав лише {hm(s['total'])} сну, з {s['start']} до {s['end']}. Але вже приблизно з {s['quiet']} "
+            "ти майже не рухалася, а заряд тіла ріс, тож насправді могла спати довше.")
+
+
+def odd_pulse(v, day, prior):
+    """A resting pulse far below both her usual one and the lowest pulse of the same night is a slip of the sensor."""
+    usual, low = [d["rhr"] for d in prior[-28:] if d.get("rhr")], day["sleep"].get("min_hr")
+    return bool(v and low and len(usual) >= 5 and v < 0.85 * median(usual) and v < low - 5)
+
+
+def check(days):
+    """Marks what the band most likely got wrong, so that no score or text is built on it. Safe to run again."""
+    for i, d in enumerate(days):
+        v = d.get("rhr") or d.get("rhr_odd")
+        odd = odd_pulse(v, d, days[:i])
+        d["rhr"], d["rhr_odd"] = (None, v) if odd else (v, None)
+        d["sleep"]["quiet"] = quiet_before(d, days[i - 1] if i and date.fromisoformat(d["date"]) - date.fromisoformat(days[i - 1]["date"]) == timedelta(days=1) else None)
+
+
 def recovery_parts(day, prior):
     """(name, weight, score 0-100) of everything the recovery score is made of."""
     parts = []
@@ -443,7 +482,7 @@ def morning_tip(day, prior, rec):
             bits.append(f"глибокого сну на {abs(dd)} хв {'більше' if dd > 0 else 'менше'}, ніж зазвичай")
             chips.append({"t": f"Глибокий сон {'+' if dd > 0 else '−'}{abs(dd)} хв", "tone": "sleep" if dd > 0 else "warn"})
     tot = day["sleep"].get("total")
-    if tot and tot < 360:
+    if tot and tot < 360 and not day["sleep"].get("quiet"):
         bits.append(f"сон був коротким, {hm(tot)}")
     first = ", а ".join(bits[:2]) if bits else "Дані за ніч ще не надійшли з браслета"
     first = first[0].upper() + first[1:] + "."
@@ -460,7 +499,9 @@ def sleep_insight(day, prior):
     """What stands out in this night. Empty without a recorded night. The usual night is the median: one odd night must not move it."""
     if not day["sleep"].get("total"):
         return ""
-    before = [d["sleep"] for d in prior if d["sleep"].get("total")]
+    if day["sleep"].get("quiet"):
+        return quiet_text(day) + " Якщо це так, час сну можна виправити в Garmin Connect, хоча оцінка після цього може й не змінитися."
+    before = [d["sleep"] for d in prior if d["sleep"].get("total") and not d["sleep"].get("quiet")]
     out, known = [], len(before) >= 3
     total, need = day["sleep"].get("total"), g(day, "sleep_x", "need")
     if total and need and need - total >= 60:
@@ -568,6 +609,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
     for d in days:
         if not worn(d):  # zeros from days without the band would pull the averages down
             d["steps"] = d["kcal_total"] = None
+    check(days)
     for i, d in enumerate(days):
         d["recovery"] = recovery(d, days[:i])
     today = days[-1]
@@ -592,7 +634,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
         prev = days[-2 * n:-n]
         recs = [d["recovery"] for d in w if d["recovery"] is not None]
         prev_recs = [d["recovery"] for d in prev if d["recovery"] is not None]
-        sl = [d["sleep"]["total"] for d in w if d["sleep"].get("total")]
+        sl = [d["sleep"]["total"] for d in w if d["sleep"].get("total") and not d["sleep"].get("quiet")]
         r_avg = round(mean(recs)) if recs else None
         delta = None
         if n == 7 and recs and len(prev_recs) >= 4:
@@ -609,7 +651,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
             else:
                 note = "Поки замало даних."
         else:
-            short = [d for d in w if d["sleep"].get("total") and d["sleep"]["total"] < 360 and d["recovery"] is not None]
+            short = [d for d in w if d["sleep"].get("total") and d["sleep"]["total"] < 360 and not d["sleep"].get("quiet") and d["recovery"] is not None]
             rest = [d["recovery"] for d in w if d["sleep"].get("total") and d["sleep"]["total"] >= 360 and d["recovery"] is not None]
             if len(short) >= 2 and rest:
                 note = (f"Після ночей, коротших за 6 годин, відновлення в середньому {round(mean(d['recovery'] for d in short))}, "
@@ -656,7 +698,8 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
             "strain": st, "strain_word": strain_word(st),
             "energy": today.get("bb_now"),
             "hrv": today.get("hrv"), "hrv_base": round(base_hrv) if base_hrv else None,
-            "rhr": today.get("rhr"), "rhr_base": round(base_rhr) if base_rhr else None,
+            "rhr": today.get("rhr") or today.get("rhr_odd"), "rhr_base": round(base_rhr) if base_rhr else None,
+            "rhr_odd": bool(today.get("rhr_odd")),
             "stress": today.get("stress"),
             "steps": today.get("steps"), "step_goal": today.get("step_goal") or 8000,
             "tip": morning_tip(today, prior, rec),
@@ -684,7 +727,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
         "sleep": {
             "x": today.get("sleep_x"),
             "need": hm(g(today, "sleep_x", "need")) if g(today, "sleep_x", "need") else None,
-            "score": s.get("score"), "label": sleep_label(s.get("score")),
+            "score": s.get("score"), "label": "Можливо, не весь сон" if s.get("quiet") else sleep_label(s.get("score")),
             "total": hm(s.get("total")), "window": f"{s['start']} – {s['end']}" if s.get("start") else "",
             "stages": s["stages"], "rows": stage_rows,
             "hrv": today.get("hrv"), "min_hr": s.get("min_hr"), "resp": s.get("resp"),
