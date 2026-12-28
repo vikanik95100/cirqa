@@ -243,7 +243,7 @@ $toast.onclick = () => { $toast.hidden = true; };
 
 /* ---------- ask Garmin now: ↻ starts the cloud job with her GitHub key (Actions: write on this repo only) ---------- */
 const GH = "cirqa-gh", REPO = "vikanik95100/cirqa";
-const NEW_KEY = "https://github.com/settings/personal-access-tokens/new?name=Cirqa+refresh&description=Starts+the+Cirqa+data+update+from+the+phone&target_name=vikanik95100&expires_in=366&actions=write";
+const NEW_KEY = "https://github.com/settings/personal-access-tokens/new?name=Cirqa+refresh&description=Starts+the+Cirqa+data+update+from+the+phone&target_name=vikanik95100&expires_in=365&actions=write";
 const ASK_ERR = {
   key: "GitHub не прийняв ключ: він неправильний або вже не діє.",
   access: "Цей ключ не має дозволу запускати оновлення. Перевір, що обрано репозиторій cirqa і дозвіл Actions: Read and write.",
