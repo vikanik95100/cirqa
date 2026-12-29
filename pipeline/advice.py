@@ -10,7 +10,7 @@ from her own numbers, so it is also right for earlier days and the moment a nigh
 from datetime import date, timedelta
 from statistics import mean
 
-from .model import DAY_ON, hm, plural, quiet_text, recovery_parts, whole, worn
+from .model import DAY_ON, hm, plural, quiet_text, reasons_text, recovery_parts, score_reasons, whole, worn
 from .plan import asleep_at, clock
 from .states import day_name
 
@@ -65,7 +65,6 @@ class Day:
         self.split = self.day["sleep"].get("split")  # Garmin kept only the second part of the night
         self.states = app.get("states") or {}
         self.steps_avg = app["trends"]["7"]["steps_avg"]  # the same number as on the Movement screen
-        self.weak = [p for p in sx.get("parts") or [] if p.get("tone") in ("warn", "bad")]
         self.luteal = (self.x.get("cycle") or {}).get("phase") == "Лютеїнова фаза"
 
     def norm(self, key):
@@ -121,6 +120,16 @@ def _why(D) -> str:
     return s[:1].upper() + s[1:] + "." if s else ""
 
 
+SLEEP_TIP = {
+    "Глибокий сон": "Глибокому сну допомагають прохолодна темна кімната і сталий час засинання.",
+    ("REM", -1): "REM-сну найбільше під ранок, тож він першим страждає, коли ніч коротка.",
+    ("REM", 1): "REM-сну найбільше вранці, тож коли лягаєш пізно і спиш довго, його частка росте. Допоможе рівніший час засинання.",
+    "Стрес уві сні": "Стрес уві сні піднімають пізня важка їжа, спека в кімнаті й напружений вечір.",
+    "Пробудження": "Перед сном провітри кімнату і прибери світло й сповіщення телефона.",
+    "Неспокій": "Перед сном провітри кімнату і прибери світло й сповіщення телефона.",
+}
+
+
 def sleep(D):
     s = D.t.get("sleep_score")
     if not s or not D.slept:
@@ -132,19 +141,16 @@ def sleep(D):
         gap = D.slept - D.need
         now += (" Це з запасом закриває твою потребу у сні." if gap >= 60 else " Цього вистачило." if gap >= -15 else
                 f" До твоєї потреби бракувало {hm(-gap)}.")
-    tips, weak = [], {p["name"] for p in D.weak}
-    deep = D.day["sleep"].get("deep")
+    tips, why = [], score_reasons(D.day)
     if D.enough() is False:
         tips.append("Сьогодні ляж раніше: час підказує «План на ніч».")
-    if "Глибокий сон" in weak and deep:
-        now += f" Глибокого сну було небагато: {hm(deep)}, це {round(100 * deep / D.slept)}% сну."
-        tips.append("Глибокому сну допомагають прохолодна темна кімната і сталий час засинання.")
-    elif "REM" in weak and D.day["sleep"].get("rem"):
-        now += f" REM-сну, коли сняться сни, було небагато: {hm(D.day['sleep']['rem'])}, це {round(100 * D.day['sleep']['rem'] / D.slept)}% сну."
-        tips.append("REM-сну найбільше під ранок, тож він першим страждає, коли ніч коротка.")
-    elif weak & {"Пробудження", "Неспокій"}:
-        now += " Ніч була неспокійною, з пробудженнями."
-        tips.append("Перед сном провітри кімнату і прибери світло й сповіщення телефона.")
+    if why:
+        now += " " + reasons_text(D.day)
+    for p in why:
+        tip = SLEEP_TIP.get((p["name"], p["off"])) or SLEEP_TIP.get(p["name"])
+        if tip and tip not in tips:
+            tips.append(tip)
+            break
     r = _spread(D)
     if r:
         tips.append(f"За тиждень ти засинала в дуже різний час: від {r[0]} до {r[1]}. Рівніший графік покращує сон найпомітніше.")
@@ -162,7 +168,7 @@ def hrv(D):
         return None
     now = f"Минулої ночі HRV був {round(v)} мс."
     if base is None:
-        return "unknown", now + " Твоя норма ще визначається: для неї потрібно кілька ночей.", []
+        return "unknown", now + " Твоє звичне значення ще визначається: для нього потрібно кілька ночей.", []
     diff = (v - base) / base
     if diff > 0.05:
         return "good", f"{now} Це вище за твоє середнє ({round(base)}): добрий знак, тіло відновлюється.", []
@@ -186,7 +192,7 @@ def rhr(D):
         return None
     now = f"Пульс у спокої {round(v)} {plural(round(v), 'удар', 'удари', 'ударів')} за хвилину."
     if base is None:
-        return "unknown", now + " Твоя норма ще визначається: для неї потрібно кілька ночей.", []
+        return "unknown", now + " Твоє звичне значення ще визначається: для нього потрібно кілька ночей.", []
     diff = round(v) - round(base)
     if diff <= -3:
         return "good", f"{now} Це нижче за твоє середнє ({round(base)}): тіло добре відпочило.", []

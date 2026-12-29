@@ -475,10 +475,10 @@ def morning_tip(day, prior, rec):
     if day.get("hrv") and base:
         p = round(100 * (day["hrv"] - base) / base)
         if abs(p) >= 5:
-            bits.append(f"HRV на {abs(p)}% {pct_word(p, 'вищий', 'нижчий')} за твою норму")
+            bits.append(f"HRV на {abs(p)}% {pct_word(p, 'вищий', 'нижчий')} за твоє середнє")
             chips.append({"t": f"HRV {'+' if p > 0 else '−'}{abs(p)}%", "tone": "good" if p > 0 else "warn"})
         else:
-            bits.append("HRV у межах твоєї норми")
+            bits.append("HRV такий, як зазвичай")
     deeps = [d["sleep"]["deep"] for d in prior if d["sleep"].get("total") and d["sleep"].get("deep") is not None][-14:]
     deep = day["sleep"].get("deep")
     if deep is not None and len(deeps) >= 3:
@@ -500,6 +500,65 @@ def morning_tip(day, prior, rec):
     return {"lead": first, "advice": advice, "chips": chips[:2]}
 
 
+# where Garmin wants every part of the sleep score to be: a share of the sleep, in percent
+STAGE_RANGE = {"Глибокий сон": ("deep", 16, 33), "REM": ("rem", 21, 31), "Легкий сон": ("light", 30, 64)}
+SLEEP_STRESS_OK = 15
+
+
+def share(day, key):
+    """Percent of the sleep itself, as in Garmin Connect: without the time awake."""
+    s = day["sleep"]
+    return round(100 * s[key] / s["total"]) if s.get("total") and s.get(key) is not None else None
+
+
+def score_parts(day):
+    """The parts of the sleep score with her own numbers: note is for the screen, why for a sentence, off is -1 or 1 outside the range."""
+    s, x, out = day["sleep"], day.get("sleep_x") or {}, []
+    for p in x.get("parts") or []:
+        note = why = ""
+        off = 0
+        if p["name"] in STAGE_RANGE:
+            key, lo, hi = STAGE_RANGE[p["name"]]
+            v = share(day, key)
+            if v is not None:
+                off = -1 if v < lo else 1 if v > hi else 0
+                note = f"{hm(s[key])}, {v}% сну" + (": замало" if off < 0 else ": забагато" if off > 0 else "") + f", найкраще {lo}–{hi}%"
+                why = f"{'REM-сон' if key == 'rem' else p['name'].lower()} ({v}% сну, а найкраще {lo}–{hi}%)"
+        elif p["name"] == "Тривалість" and s.get("total"):
+            need = x.get("need")
+            note = f"записано {hm(s['total'])}, це лише частина сну" if s.get("split") else hm(s["total"]) + (f", треба було {hm(need)}" if need else "")
+            why = f"тривалість ({hm(s['total'])}" + (f", а треба було {hm(need)})" if need else ")")
+        elif p["name"] == "Пробудження" and x.get("awake_n") is not None:
+            n, m = round(x["awake_n"]), s.get("awake") or 0
+            note = (f"{n} {plural(n, 'раз', 'рази', 'разів')}" + (f", разом {hm(m)}" if m else "") if n else "довгих не було") + (": найкраще не більше одного" if n > 1 else "")
+            why = f"пробудження ({n} {plural(n, 'раз', 'рази', 'разів')})"
+        elif p["name"] == "Неспокій" and x.get("restless") is not None:
+            n = round(x["restless"])
+            note, why = f"ти ворушилася {n} {plural(n, 'раз', 'рази', 'разів')}", f"неспокійний сон ({n} {plural(n, 'рух', 'рухи', 'рухів')} за ніч)"
+        elif p["name"] == "Стрес уві сні" and x.get("stress") is not None:
+            v = round(x["stress"])
+            note, why = f"{v} зі 100, найкраще до {SLEEP_STRESS_OK}", f"стрес уві сні ({v} зі 100, а найкраще до {SLEEP_STRESS_OK})"
+        out.append({**p, "note": note, "why": why, "off": off})
+    return out
+
+
+def score_reasons(day, n=2):
+    """What lowered the score most: first the parts Garmin calls poor, then the fair ones. Too much light sleep only mirrors too little of the rest."""
+    order = ["Тривалість", "REM", "Глибокий сон", "Стрес уві сні", "Пробудження", "Неспокій", "Легкий сон"]
+    parts = sorted((p for p in score_parts(day) if p["why"]), key=lambda p: order.index(p["name"]))
+    if any(p["name"] != "Легкий сон" and p["tone"] in ("bad", "warn") for p in parts):
+        parts = [p for p in parts if p["name"] != "Легкий сон"]
+    return ([p for p in parts if p["tone"] == "bad"] + [p for p in parts if p["tone"] == "warn"])[:n]
+
+
+def reasons_text(day):
+    why, little = score_reasons(day), (day["sleep"].get("score") or 0) >= 80
+    if len(why) > 1:
+        return f"{'Трохи' if little else 'Найбільше'} знизили оцінку {' і '.join(p['why'] for p in why)}."
+    verb = {"Тривалість": "знизила", "Пробудження": "знизили"}
+    return f"Оцінку {'трохи ' if little else ''}{verb.get(why[0]['name'], 'знизив')} {why[0]['why']}." if why else ""
+
+
 def sleep_insight(day, prior):
     """What stands out in this night. Empty without a recorded night. The usual night is the median: one odd night must not move it."""
     if not day["sleep"].get("total"):
@@ -509,13 +568,17 @@ def sleep_insight(day, prior):
     before = [d["sleep"] for d in prior if d["sleep"].get("total") and not d["sleep"].get("quiet")]
     out, known = [], len(before) >= 3
     total, need = day["sleep"].get("total"), g(day, "sleep_x", "need")
-    if total and need and need - total >= 60:
+    why = score_reasons(day)
+    if why:
+        out.append(reasons_text(day))
+    if total and need and need - total >= 60 and not any(p["name"] == "Тривалість" for p in why):
         out.append(f"Сну вийшло на {hm(need - total)} менше, ніж було треба.")
     deeps = [s["deep"] for s in before[-14:] if s.get("deep") is not None]
     deep = day["sleep"].get("deep")
     dd = round(deep - median(deeps)) if deep is not None and deeps and known else 0
     if abs(dd) >= 10:
-        out.append(f"Глибокого сну на {hm(abs(dd))} {'більше' if dd > 0 else 'менше'}, ніж зазвичай.")
+        still = "все одно було " if dd > 0 and any(p["name"] == "Глибокий сон" for p in why) else ""
+        out.append(f"Глибокого сну {still}на {hm(abs(dd))} {'більше' if dd > 0 else 'менше'}, ніж зазвичай.")
     beds = [s.get("bed_min") for s in before[-7:]]
     beds = [(b + 1440 if b < 720 else b) for b in beds if b is not None]
     bed = day["sleep"].get("bed_min")
@@ -632,7 +695,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
     for key, name, k in (("deep", "Глибокий", "D"), ("light", "Легкий", "L"), ("rem", "REM", "R"), ("awake", "Неспання", "W")):
         m = s.get(key)
         if m is not None:
-            stage_rows.append({"k": k, "name": name, "time": colon(m), "pct": round(100 * m / total_bed) if total_bed else 0})
+            stage_rows.append({"k": k, "name": name, "time": colon(m), "pct": (round(100 * m / total_bed) if total_bed else 0) if k == "W" else share(today, key) or 0})  # stages: of the sleep, as Garmin counts
 
     def window(n):
         w = days[-n:]
@@ -730,7 +793,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
         },
         "more": more_block(days, today, yesterday, past),
         "sleep": {
-            "x": today.get("sleep_x"),
+            "x": {**today["sleep_x"], "parts": score_parts(today)} if today.get("sleep_x") else None,
             "need": hm(g(today, "sleep_x", "need")) if g(today, "sleep_x", "need") else None,
             "score": s.get("score"), "label": "Лише частина сну" if s.get("split") else "Можливо, не весь сон" if s.get("quiet") else sleep_label(s.get("score")),
             "total": hm(s.get("total")), "window": f"{s['start']} – {s['end']}" if s.get("start") else "",

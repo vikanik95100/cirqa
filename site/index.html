@@ -641,11 +641,12 @@ function viewToday() {
   const items = scoreItems();
   if (!items.some((i) => i.k === gaugeMode)) gaugeMode = "rec";
   const stepsPct = Math.min(100, Math.round((100 * (t.steps || 0)) / (t.step_goal || 8000)));
-  const delta = (v, base, lowerIsGood) => {
+  // near and far are the same steps as in the texts: a small change is not worth a warning colour
+  const delta = (v, base, near, far, lowerIsGood) => {
     if (v == null || base == null) return "";
-    if (Math.round(v) === Math.round(base)) return `<span class="mut" style="font-size:13px;font-weight:600">як зазвичай</span>`;
-    const up = v > base, good = lowerIsGood ? !up : up;
-    return `<span style="font-size:13px;font-weight:600;color:${good ? "var(--sage-d)" : "#F5CF8E"}">${up ? "↑" : "↓"} норма ${n0(base)}</span>`;
+    const d = Math.round(v) - Math.round(base), good = lowerIsGood ? d < 0 : d > 0;
+    if (Math.abs(d) <= near) return `<span class="mut" style="font-size:13px;font-weight:600">як зазвичай</span>`;
+    return `<span style="font-size:13px;font-weight:600;white-space:nowrap;color:${good ? "var(--sage-d)" : Math.abs(d) >= far ? "#F5CF8E" : "var(--mut)"}">${d > 0 ? "↑" : "↓"} зазвичай ${n0(base)}</span>`;
   };
   const y = x.yesterday;
   const c = x.cycle;
@@ -681,8 +682,8 @@ function viewToday() {
     </div>
     <h2 style="font-size:17px;padding:6px 4px 0">Ніч і кроки</h2>
     <div class="glass list" style="border-radius:28px;padding:6px 18px">
-      <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:13px">мс</span>${delta(t.hrv, t.hrv_base)}</span></div>
-      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:13px">уд/хв</span>${t.rhr_odd ? "" : delta(t.rhr, t.rhr_base, true)}</span></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">HRV ${infoBtn("hrv")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.hrv)}</span><span class="mut" style="font-size:13px">мс</span>${delta(t.hrv, t.hrv_base, 0.05 * t.hrv_base, 0.15 * t.hrv_base)}</span></div>
+      <div><span class="lk" style="display:flex;align-items:center;gap:4px">Пульс у спокої ${infoBtn("rhr")}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.rhr)}</span><span class="mut" style="font-size:13px">уд/хв</span>${t.rhr_odd ? "" : delta(t.rhr, t.rhr_base, 2, 5, true)}</span></div>
       ${x.spo2 ? `<div><span style="font-size:14px;color:rgba(255,255,255,.78)">Кисень у крові</span><span class="val"><span class="num" style="font-size:28px">${n0(x.spo2)}</span><span class="mut" style="font-size:13px">%</span></span></div>` : ""}
       <div style="flex-direction:column;align-items:stretch;gap:8px"><div class="row"><span style="font-size:14px;color:rgba(255,255,255,.78)">${esc(stepsLabel())}</span><span class="val"><span class="num" style="font-size:28px">${n0(t.steps)}</span><span class="mut" style="font-size:13px">/ ${n0(t.step_goal)}</span></span></div><div class="bar"><i style="width:${stepsPct}%;background:linear-gradient(90deg,#8FBEFF,#D5E8FF)"></i></div></div>
     </div>
@@ -716,7 +717,7 @@ function viewSleep() {
       <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${STAGE[r.k][0]}"></span><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.78)">${esc(r.name)}</span></div>
       <span class="num" style="font-size:34px">${esc(r.time)}</span>
       <div class="bar" style="height:4px"><i style="height:4px;width:${r.pct}%;background:${STAGE[r.k][0]}"></i></div>
-      <span class="mut" style="font-size:13px">${r.pct}% ночі</span></div>`).join("");
+      <span class="mut" style="font-size:13px">${r.pct}% ${r.k === "W" ? "ночі" : "сну"}</span></div>`).join("");
   return `${dayTop(data.night_label)}
   ${hero("sleep")}
   <div class="glass trio"><div><span>Тривалість</span><b>${esc(s.total || "—")}</b></div><div><span>Коли спала</span><b>${esc(s.window || "—")}</b></div>${s.need ? `<div><span>Потреба</span><b>${esc(s.need)}</b></div>` : ""}</div>
@@ -779,12 +780,12 @@ function viewTrends() {
       ${can.size > 1 ? `<span class="mut" style="font-size:13px">Натисни на стовпчик, щоб відкрити той день.</span>` : ""}
     </div>
     <div class="glass card" style="gap:14px">
-      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">HRV, середній</span><span class="val" style="gap:6px"><span class="num" style="font-size:52px">${n0(w.hrv_avg)}</span><span class="mut" style="font-size:13px">мс</span></span></div>${base ? `<span class="mut" style="font-size:13px;font-weight:500">норма ${n0(base)} мс</span>` : ""}</div>
+      <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:rgba(255,255,255,.74)">HRV, середній</span><span class="val" style="gap:6px"><span class="num" style="font-size:52px">${n0(w.hrv_avg)}</span><span class="mut" style="font-size:13px">мс</span></span></div>${base ? `<span class="mut" style="font-size:13px;font-weight:500">зазвичай ${n0(base)} мс</span>` : ""}</div>
       <svg width="100%" height="96" viewBox="0 0 310 96" preserveAspectRatio="none" role="img" aria-label="Графік HRV"><defs><linearGradient id="hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D0FF" stop-opacity=".3"/><stop offset="1" stop-color="#A9D0FF" stop-opacity="0"/></linearGradient></defs>
         ${hv.length > 1 ? `<polygon points="${x(hv[0][0])},96 ${pts} ${x(hv[hv.length - 1][0])},96" fill="url(#hf)"/>` : ""}
         ${base ? `<line x1="0" x2="310" y1="${y(base)}" y2="${y(base)}" stroke="rgba(255,255,255,.32)" stroke-width="1" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>` : ""}
         <polyline points="${pts}" fill="none" stroke="#8FBEFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-      <span class="mut" style="font-size:13px">Пунктир — твоя норма</span>
+      <span class="mut" style="font-size:13px">Пунктир — твоє звичне значення</span>
     </div>
     ${tempTrend(+range)}
     <div class="glass card" style="gap:14px">
@@ -801,16 +802,16 @@ const INFO = {
   align: { t: "Вікно сну", what: "Garmin називає це Sleep Alignment, узгодженістю сну. За кілька тижнів він визначає, о котрій твоєму внутрішньому годиннику найлегше спати, і порівнює з цим часом кожну ніч. Що ближче сон до вікна, то легше засинати й прокидатися. Вікно повільно змінюється разом із твоїм режимом, тож це підказка, а не вирок.", tips: ["Важливіший сталий час, ніж ідеальний: навіть зсув на 15–30 хвилин до вікна вже допомагає."] },
   train: { t: "Тренувальний статус", what: "Garmin порівнює твої записані тренування за останні тижні зі звичними й дивиться, що відбувається з формою і HRV. Звідси статус: форма зростає, тримається чи знижується, або тілу час відпочити. Це не оцінка тебе, а підказка, чи додати руху, чи відпочити.", tips: ["Дивись на статус раз на тиждень: за день він майже не змінюється."] },
   plan: { t: "План на ніч", what: "Час сну апка рахує з того, скільки сну тобі треба саме цієї ночі (це дає Garmin), коли ти прокидаєшся, скільки зазвичай не спиш уночі, і 15 хвилин на засинання. Після короткої ночі або коли відновлення нижче 67, радить лягти на пів години раніше. Кава: за оглядом досліджень 2023 року, чашка кави не скорочує сон, якщо випити її приблизно за 9 годин до нього.", tips: ["Треба встати раніше? Зміни час підйому, і план перерахується.", "Чорний і зелений чай, кола та енергетики теж містять кофеїн.", "Каву, випиту після цього часу, відмічай у щоденнику як «Пізня кава»: за кілька тижнів буде видно, чи впливає вона саме на тебе.", "Зсувай сон потроху, на 15–30 хвилин за раз."] },
-  health: { t: "Стан здоров’я", what: "Нічні показники порівняно з твоїм звичним діапазоном. Один показник поза межами — ще не привід хвилюватися: так буває після поганого сну або перед менструацією. Кілька одразу можуть означати втому чи початок хвороби.", tips: ["Носи браслет щоночі: норма визначається саме за ночами.", "Якщо кілька показників вийшли за межі, обери легший день і ляж раніше.", "Якщо це тримається кілька днів або ти погано почуваєшся, звернися до лікаря."] },
+  health: { t: "Стан здоров’я", what: "Нічні показники порівняно з твоїм звичним діапазоном. Для HRV тут межі однієї ночі, тому вони ширші, ніж у «Стані варіабельності ЧСС», де рахується середнє за 7 ночей. Один показник поза межами — ще не привід хвилюватися: так буває після поганого сну або перед менструацією. Кілька одразу можуть означати втому чи початок хвороби.", tips: ["Носи браслет щоночі: норма визначається саме за ночами.", "Якщо кілька показників вийшли за межі, обери легший день і ляж раніше.", "Якщо це тримається кілька днів або ти погано почуваєшся, звернися до лікаря."] },
   load: { t: "Тренувальне навантаження", what: "Скільки навантаження тіло отримало за останні дні. Рахуються лише записані тренування, звичайні кроки сюди не входять. Зелена зона — обсяг, до якого ти звикла: у ній форма зростає без перевантаження. Баланс за 4 тижні показує, яких тренувань вистачає, а яких бракує.", tips: ["Збільшуй навантаження поступово, приблизно на 10% на тиждень.", "Якщо число вище за зелену зону, додай день відпочинку.", "Легке кардіо — коли можеш говорити реченнями, інтенсивне — лише кількома словами."] },
   water: { t: "Вода", what: "Ціль рахує Garmin: базова норма плюс рідина, яку ти втратила з потом на тренуваннях. Випите рахується, лише якщо ти записуєш його в Garmin Connect.", tips: ["Почни ранок зі склянки води.", "Тримай пляшку на видноті.", "Після тренування випий стільки, скільки втратила з потом."] },
   weight: { t: "Вага", what: "Остання вага, записана в Garmin. ІМТ — це співвідношення ваги й зросту: 18,5–24,9 вважається звичайним діапазоном. Він не показує, скільки в тілі м’язів і жиру.", tips: ["Якщо стежиш за вагою, зважуйся в один і той самий час, краще зранку.", "Дивись на зміни за тижні, а не за дні: перед менструацією вага часто тимчасово росте.", "Актуальна вага робить точнішими калорії та ціль води."] },
   habits: { t: "Звички", what: "Те, що ти відмічаєш у щоденнику, разом із відмітками з Garmin Connect («Спосіб життя»). Апка порівнює ночі після днів зі звичкою та без неї, тож вечірні й нічні відмітки став на той день, після якого була ця ніч. Відмітки з щоденника зберігаються лише на цьому телефоні.", tips: ["Відмічай щовечора або наступного ранку, це займає 10 секунд.", "Якщо нічого не було, натисни «Нічого з цього»: такі дні потрібні для порівняння.", "Щоб змінити список, натисни «Показати всі», а потім «+ Додати ще».", "Висновок зʼявиться у «Трендах», коли буде 5 днів зі звичкою і 5 без неї."] },
   spo2: { t: "Кисень у крові", what: "Скільки кисню переносить кров. Зазвичай це 95–100%. Браслет вимірює орієнтовно, це не медичний прилад.", tips: ["Носи браслет щільно, але не туго.", "Якщо значення часто нижчі за 90% або важко дихати, звернися до лікаря."] },
-  recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV і пульсу у спокої порівняно з твоєю нормою, оцінки сну та запасу енергії зранку.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Важка вечеря перед сном помітно знижує відновлення наступного ранку."] },
-  sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — за 9 годин до сну, екран — за годину.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
-  hrv: { t: "HRV, варіабельність пульсу", what: "Наскільки змінюються проміжки між ударами серця. HRV вищий за твою норму зазвичай означає, що нервова система відпочила. Нижчий — втома, стрес або хвороба. Порівнюй лише із собою, не з іншими людьми.", tips: ["Регулярний сон — найсильніший спосіб підняти HRV.", "Повільне дихання (вдих 4 секунди, видих 6) по 5 хвилин на день.", "Спокійне кардіо 3–4 рази на тиждень з часом підвищує HRV."] },
-  rhr: { t: "Пульс у спокої", what: "Найнижчий пульс за добу, зазвичай уві сні. Нижчий — ознака доброї форми й відпочинку. Якщо він на 5 і більше ударів вищий за твою норму, тіло може бути втомленим, у стресі або на початку хвороби. У лютеїновій фазі циклу він трохи вищий, і це нормально.", tips: ["Пий достатньо води, особливо в дні тренувань.", "Пізня їжа піднімає нічний пульс.", "Кардіо в спокійному темпі (коли можеш розмовляти) поступово знижує пульс у спокої."] },
+  recovery: { t: "Відновлення", what: "Оцінка від 0 до 100: наскільки тіло відпочило й готове до навантаження. Апка рахує її з HRV і пульсу у спокої порівняно зі звичними для тебе, оцінки сну та запасу енергії зранку.", tips: ["Лягай і вставай приблизно в один час, навіть у вихідні.", "Після важкого тренування дай собі легкий день: прогулянка замість інтенсиву.", "Важка вечеря перед сном помітно знижує відновлення наступного ранку."] },
+  sleep: { t: "Оцінка сну", what: "Garmin оцінює сон від 0 до 100 за тривалістю, глибоким і REM-сном, пробудженнями та стресом уві сні. 80 і більше — добре, 60–79 — задовільно. Межі для кожної складової теж від Garmin. Фази сну браслет визначає приблизно, тому дивись на кілька ночей, а не на одну.", tips: ["Плануй 7,5–9 годин у ліжку, щоб набрати свою потребу у сні.", "Остання кава — за 9 годин до сну, екран — за годину.", "Прохолодна темна кімната (18–19 °C) допомагає глибокому сну."] },
+  hrv: { t: "HRV, варіабельність пульсу", what: "Наскільки змінюються проміжки між ударами серця. Коли HRV вищий, ніж зазвичай, нервова система відпочила. Нижчий буває через втому, стрес або хворобу. «Зазвичай» — це твоє середнє за останні тижні. Порівнюй лише із собою, не з іншими людьми.", tips: ["Регулярний сон — найсильніший спосіб підняти HRV.", "Повільне дихання (вдих 4 секунди, видих 6) по 5 хвилин на день.", "Спокійне кардіо 3–4 рази на тиждень з часом підвищує HRV."] },
+  rhr: { t: "Пульс у спокої", what: "Найнижчий пульс за добу, зазвичай уві сні. Нижчий — ознака доброї форми й відпочинку. Якщо він на 5 і більше ударів вищий, ніж зазвичай, тіло може бути втомленим, у стресі або на початку хвороби. У лютеїновій фазі циклу він трохи вищий, і це нормально.", tips: ["Пий достатньо води, особливо в дні тренувань.", "Пізня їжа піднімає нічний пульс.", "Кардіо в спокійному темпі (коли можеш розмовляти) поступово знижує пульс у спокої."] },
   stress: { t: "Стрес", what: "Garmin оцінює стрес від 0 до 100 за HRV протягом дня. 0–25 — відпочинок, 26–50 — низький, 51–75 — середній, 76–100 — високий. Під час тренування стрес не рахується.", tips: ["Кілька коротких пауз на день: 2 хвилини повільного дихання.", "Прогулянка надворі після обіду знижує стрес на решту дня.", "Кава натщесерце та недосип підсилюють стрес."] },
   energy: { t: "Енергія (Body Battery)", what: "Запас сил від 0 до 100. Він заряджається уві сні й під час відпочинку та витрачається на стрес і рух. Зранку добре мати 70 і більше.", tips: ["Сон — головна «зарядка»: короткий сон заряджає мало.", "Спокійні паузи вдень сповільнюють розряд.", "Якщо зранку менше 50, обери легший день."] },
   steps: { t: "Кроки", what: "Кількість кроків за день. Ціль Garmin змінюється сама: вона залежить від того, скільки ти ходила останніми днями.", tips: ["Ходи під час дзвінків.", "10 хвилин прогулянки після їжі вирівнюють рівень цукру в крові.", "Розбий ціль на 3–4 короткі прогулянки."] },
@@ -1759,14 +1760,14 @@ function curveSvg(pts, col, label) {
 function sleepMore() {
   const X = data.sleep.x;
   if (!X) return "";
-  const tone = { good: "good", warn: "warn", bad: "warn" };
+  const tone = { good: "good", warn: "warn", bad: "warn" }, told = (n) => (X.parts || []).some((p) => p.name === n && p.note);  // the list above already has the number
   return `<div class="glass card">
       <div class="row"><h2>Із чого складається оцінка</h2>${infoBtn("sleep")}</div>
-      <div class="list">${(X.parts || []).map((p) => `<div style="padding:11px 0"><span class="lk">${esc(p.name)}</span><span class="chip ${tone[p.tone] || ""}">${esc(p.q)}</span></div>`).join("")}</div>
+      <div class="list">${(X.parts || []).map((p) => `<div style="padding:11px 0;gap:12px"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="lk">${esc(p.name)}</span>${p.note ? `<span class="mut" style="font-size:13px;line-height:1.35">${txt(p.note)}</span>` : ""}</span><span class="chip ${tone[p.tone] || ""}" style="flex-shrink:0">${esc(p.q)}</span></div>`).join("")}</div>
     </div>
     <div class="grid2">
-      <div class="glass tile"><span class="tl">Неспокійні моменти</span><span class="num" style="font-size:38px">${n0(X.restless)}</span></div>
-      <button type="button" class="glass tile" data-info="stress"><span class="tl">Стрес уві сні</span><span class="num" style="font-size:38px">${n0(X.stress)}</span></button>
+      ${told("Неспокій") && told("Стрес уві сні") ? "" : `<div class="glass tile"><span class="tl">Неспокійні моменти</span><span class="num" style="font-size:38px">${n0(X.restless)}</span></div>
+      <button type="button" class="glass tile" data-info="stress"><span class="tl">Стрес уві сні</span><span class="num" style="font-size:38px">${n0(X.stress)}</span></button>`}
       <button type="button" class="glass tile" data-info="energy"><span class="tl">Заряд за ніч</span><span class="num" style="font-size:38px">${X.bb_gain != null ? "+" + n0(X.bb_gain) : "—"}</span><span class="mut" style="font-size:13px">Body Battery</span></button>
       <button type="button" class="glass tile" data-info="rhr"><span class="tl">Сер. пульс уві сні</span><span class="num" style="font-size:38px">${n0(X.avg_hr)}</span><span class="mut" style="font-size:13px">уд/хв</span></button>
     </div>
