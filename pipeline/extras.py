@@ -9,7 +9,7 @@ import re
 import time
 from datetime import date, timedelta
 
-from . import crypto
+from . import crypto, states
 from .model import MONTHS_SHORT, fnum, g, num
 
 HEALTH = (("HRV", "HRV", "мс", "hrv"), ("HR", "Пульс уві сні", "уд/хв", "rhr"),
@@ -108,7 +108,7 @@ def p_load(status, balance):
     bars = [{"name": n, "v": round(fnum(b.get(k)) or 0), "lo": round(fnum(b.get(k + "TargetMin")) or 0), "hi": round(fnum(b.get(k + "TargetMax")) or 0)}
             for n, k in (("Легке кардіо", "monthlyLoadAerobicLow"), ("Інтенсивне кардіо", "monthlyLoadAerobicHigh"), ("Анаеробне", "monthlyLoadAnaerobic"))
             if b.get(k) is not None]
-    acute = num(a.get("dailyTrainingLoadAcute"))
+    acute = fnum(a.get("dailyTrainingLoadAcute"))  # 0 is a real value: no training lately
     if acute is None and not bars:
         return None
     word = ACWR.get(str(a.get("acwrStatus") or "").upper())
@@ -204,11 +204,17 @@ def fetch_extras(api, state_dir, today=None) -> dict:
             memo["l"] = {iso(-n): call("get_lifestyle_logging_data", iso(-n)) for n in range(7 if out.get("habit_log") else 14)}
         return memo["l"]
 
+    def health():
+        if "h" not in memo:
+            memo["h"] = call("get_health_status_range", iso(-states.SPAN), t)
+        return memo["h"]
+
     sections = {
-        "health": lambda: p_health(call("get_health_status_range", iso(-13), t)),
+        "health": lambda: p_health(health()),
         "cycle": lambda: p_cycle(call("get_menstrual_calendar_data", iso(-31), iso(60))),
         "load": lambda: p_load(g(status(), "mostRecentTrainingStatus"), g(status(), "mostRecentTrainingLoadBalance")),
         "vo2": lambda: num(g(status(), "mostRecentVO2Max", "generic", "vo2MaxPreciseValue")),
+        "vo2_at": lambda: g(status(), "mostRecentVO2Max", "generic", "calendarDate"),
         "habits": lambda: p_habits(lifestyle()[t]),
         "habit_log": lambda: habit_log(out.get("habit_log"), lifestyle()),
         "water": lambda: p_water(call("get_hydration_data", t)),
@@ -216,6 +222,7 @@ def fetch_extras(api, state_dir, today=None) -> dict:
         "records": lambda: p_records(call("get_personal_record")),
         "badges": lambda: p_badges(call("get_earned_badges"), call("get_in_progress_badges")),
         "zones": lambda: p_zones(call("get_heart_rate_zones")),
+        **states.sections(call, out, iso, health),
     }
     for key, fn in sections.items():
         try:

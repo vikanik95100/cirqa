@@ -355,14 +355,19 @@ def quiet_before(day, prev):
 
 
 def quiet_text(day) -> str:
-    s = day["sleep"]
+    s, p = day["sleep"], day["sleep"].get("split")
+    if p:
+        return (f"Цієї ночі ти спала двічі: з {p['from']} до {p['to']} і з {s['start']} до {s['end']}. Garmin зберіг лише другу частину, "
+                f"{hm(s['total'])}, а разом вийшло приблизно {hm(p['min'] + s['total'])}.")
     return (f"Браслет записав лише {hm(s['total'])} сну, з {s['start']} до {s['end']}. Але вже приблизно з {s['quiet']} "
             "ти майже не рухалася, а заряд тіла ріс, тож насправді могла спати довше.")
 
 
 def odd_pulse(v, day, prior):
-    """A resting pulse far below both her usual one and the lowest pulse of the same night is a slip of the sensor."""
-    usual, low = [d["rhr"] for d in prior[-28:] if d.get("rhr")], day["sleep"].get("min_hr")
+    """A resting pulse far below both her usual one and the calm part of the same night is a slip of the sensor.
+    A slip lasts minutes, so the night is judged by its lowest tenth, not by its lowest moment."""
+    usual, curve = [d["rhr"] for d in prior[-28:] if d.get("rhr")], sorted((day.get("sleep_x") or {}).get("hr_curve") or [])
+    low = curve[len(curve) // 10] if len(curve) >= 20 else day["sleep"].get("min_hr")
     return bool(v and low and len(usual) >= 5 and v < 0.85 * median(usual) and v < low - 5)
 
 
@@ -372,7 +377,7 @@ def check(days):
         v = d.get("rhr") or d.get("rhr_odd")
         odd = odd_pulse(v, d, days[:i])
         d["rhr"], d["rhr_odd"] = (None, v) if odd else (v, None)
-        d["sleep"]["quiet"] = quiet_before(d, days[i - 1] if i and date.fromisoformat(d["date"]) - date.fromisoformat(days[i - 1]["date"]) == timedelta(days=1) else None)
+        d["sleep"]["quiet"] = (d["sleep"].get("split") or {}).get("from") or quiet_before(d, days[i - 1] if i and date.fromisoformat(d["date"]) - date.fromisoformat(days[i - 1]["date"]) == timedelta(days=1) else None)
 
 
 def recovery_parts(day, prior):
@@ -500,7 +505,7 @@ def sleep_insight(day, prior):
     if not day["sleep"].get("total"):
         return ""
     if day["sleep"].get("quiet"):
-        return quiet_text(day) + " Якщо це так, час сну можна виправити в Garmin Connect, хоча оцінка після цього може й не змінитися."
+        return quiet_text(day) + (" Час сну можна виправити в Garmin Connect." if day["sleep"].get("split") else " Якщо це так, час сну можна виправити в Garmin Connect, хоча оцінка після цього може й не змінитися.")
     before = [d["sleep"] for d in prior if d["sleep"].get("total") and not d["sleep"].get("quiet")]
     out, known = [], len(before) >= 3
     total, need = day["sleep"].get("total"), g(day, "sleep_x", "need")
@@ -727,7 +732,7 @@ def build_app(days: list[dict], now_iso: str, past: bool = False) -> dict:
         "sleep": {
             "x": today.get("sleep_x"),
             "need": hm(g(today, "sleep_x", "need")) if g(today, "sleep_x", "need") else None,
-            "score": s.get("score"), "label": "Можливо, не весь сон" if s.get("quiet") else sleep_label(s.get("score")),
+            "score": s.get("score"), "label": "Лише частина сну" if s.get("split") else "Можливо, не весь сон" if s.get("quiet") else sleep_label(s.get("score")),
             "total": hm(s.get("total")), "window": f"{s['start']} – {s['end']}" if s.get("start") else "",
             "stages": s["stages"], "rows": stage_rows,
             "hrv": today.get("hrv"), "min_hr": s.get("min_hr"), "resp": s.get("resp"),

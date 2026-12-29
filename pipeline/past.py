@@ -7,10 +7,11 @@ site/past.enc, which the app downloads only when an earlier day is opened.
 import copy
 from datetime import date
 
-from .advice import advice
+from .advice import Day, advice
 from .evening import review
 from .model import MONTHS_SHORT, build_app, strain, strain_word, worn
 from .plan import plan
+from .states import states
 
 SHOW = 30
 
@@ -26,7 +27,7 @@ def calendar(days: list[dict]) -> list[dict]:
              "k": d.get("steps"), "g": d.get("step_goal")} for d in days if worn(d)]
 
 
-def past_views(days: list[dict]) -> dict:
+def past_views(days: list[dict], body: dict | None = None) -> dict:
     out = {}
     start = max(0, len(days) - SHOW)
     for i in range(start, len(days) - 1):  # the last day is the live one
@@ -36,7 +37,8 @@ def past_views(days: list[dict]) -> dict:
         day = sub[-1]
         a = build_app(sub, "", past=True)
         t, m, w = a["today"], a["more"], a["trends"]["7"]
-        a["plan"] = plan(a, sub)
+        a["plan"], a["states"] = plan(a, sub), states(body, day["date"], sub)
+        m["int_week"] = Day(a, sub, True).intensity_week()  # as of that day: Garmin gives the whole week
         text = advice(a, sub, past=True) if day["sleep"].get("total") and t.get("recovery") is not None else None
         evening = review(a, sub, past=True)
         t["strain"] = strain(day)  # that day's own load, not the day before it
@@ -51,7 +53,7 @@ def past_views(days: list[dict]) -> dict:
         if not day["sleep"].get("total"):
             t["tip"] = {"lead": "За цю ніч браслет даних не записав.", "advice": "", "chips": []}
         out[day["date"]] = {
-            **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep")},
+            **{k: a[k] for k in ("date", "date_label", "night_label", "today", "extra", "more", "sleep", "states")},
             "week": {k: w[k] for k in ("labels", "steps", "steps_avg", "sleep_avg", "rhr_avg", "stress_avg")},
             "ai": text and {k: text[k] for k in ("headline", "summary", "focus")},
             "evening": evening,

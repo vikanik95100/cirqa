@@ -139,9 +139,19 @@ def periods(rows: list[str]) -> str:
 
 def missed(days: list[dict]) -> str:
     """Nights the band has probably recorded only in part, so that the model does not call them short."""
-    out = [f"- {_day(d['date'])}: записано {hm(d['sleep']['total'])}, але вже з {d['sleep']['quiet']} вона майже не рухалася, а заряд тіла ріс. "
+    whole_night = lambda d, p: (f"- {_day(d['date'])}: спала двічі, з {p['from']} до {p['to']} і з {d['sleep']['start']} до {d['sleep']['end']}, разом близько "
+                                f"{hm(p['min'] + d['sleep']['total'])}. Garmin зберіг лише другу частину, тож не називай цю ніч короткою.")
+    out = [whole_night(d, d["sleep"]["split"]) if d["sleep"].get("split") else f"- {_day(d['date'])}: записано {hm(d['sleep']['total'])}, але вже з {d['sleep']['quiet']} вона майже не рухалася, а заряд тіла ріс. "
            "Сну могло бути більше, тож не називай цю ніч короткою." for d in days if d["sleep"].get("quiet")]
     return "\n\nНочі, які браслет, мабуть, записав не повністю:\n" + "\n".join(out) if out else ""
+
+
+def analyses(app: dict) -> str:
+    """Garmin's own states of today, already explained."""
+    names = (("hrv_state", "Стан HRV"), ("align", "Вікно сну"), ("health", "Стан здоров’я"), ("train", "Тренувальний статус"), ("load", "Тренувальне навантаження"))
+    got = [(n, (app.get("states") or {}).get(k) or {}) for k, n in names]
+    out = [f"- {n}: {s['word'].lower()}. {s['now']}" for n, s in got if s.get("now")]
+    return "\n\nАналізи Garmin на сьогодні:\n" + "\n".join(out) if out else ""
 
 
 def habits(marks: dict | None) -> str:
@@ -176,7 +186,7 @@ def table(app: dict, days: list[dict]) -> str:
         c = d.get("cycle") or {}
         lines.append(" | ".join([f"{d['date']} {wd}" + (" (сьогодні)" if d["date"] == today else ""),
                                  *(cell(*col, d) for col in COLUMNS), acts, habits(log.get(d["date"])), str(c.get("day") or "—")]))
-    return "\n".join(head + lines) + "\n\n" + periods(lines) + missed(days[-DAYS:])
+    return "\n".join(head + lines) + "\n\n" + periods(lines) + missed(days[-DAYS:]) + analyses(app)
 
 
 def chat(app: dict, days: list[dict]) -> dict | None:

@@ -12,6 +12,7 @@ from statistics import mean
 
 from .model import DAY_ON, hm, plural, quiet_text, recovery_parts, whole, worn
 from .plan import asleep_at, clock
+from .states import day_name
 
 NIGHTS_FOR_NORM = 5
 # Garmin's table for women (The Cooper Institute): fair, good, excellent, superior
@@ -61,6 +62,8 @@ class Day:
         sx = self.day.get("sleep_x") or {}
         self.need = sx.get("need")
         self.quiet = self.day["sleep"].get("quiet")  # the band has probably missed a part of this night
+        self.split = self.day["sleep"].get("split")  # Garmin kept only the second part of the night
+        self.states = app.get("states") or {}
         self.steps_avg = app["trends"]["7"]["steps_avg"]  # the same number as on the Movement screen
         self.weak = [p for p in sx.get("parts") or [] if p.get("tone") in ("warn", "bad")]
         self.luteal = (self.x.get("cycle") or {}).get("phase") == "Лютеїнова фаза"
@@ -73,6 +76,8 @@ class Day:
         """Minutes since Monday as of this day: for days fetched later Garmin gives the whole week.
         Without today the number stays the same until midnight."""
         got, monday = self.m.get("int_week"), (self.date - timedelta(days=self.date.weekday())).isoformat()
+        if today and not self.past:
+            return got
         own = sum((d.get("int_mod") or 0) + 2 * (d.get("int_vig") or 0) for d in [*self.week, *([self.day] if today else [])] if d["date"] >= monday)
         return got if got is None else min(got, own)
 
@@ -121,7 +126,7 @@ def sleep(D):
     if not s or not D.slept:
         return None
     if D.quiet:
-        return "unknown", f"{quiet_text(D.day)} Оцінка {round(s)} зі 100 враховує лише записаний час.", ["Якщо ти заснула раніше, час сну можна виправити в Garmin Connect."]
+        return "unknown", f"{quiet_text(D.day)} Оцінка {round(s)} зі 100 враховує лише записаний час.", ["Час сну можна виправити в Garmin Connect." if D.split else "Якщо ти заснула раніше, час сну можна виправити в Garmin Connect."]
     now = f"Ти спала {hm(D.slept)}, оцінка {round(s)} зі 100."
     if D.need:
         gap = D.slept - D.need
@@ -262,6 +267,9 @@ def vo2(D):
     if i < 4:
         gap = scale[i] - v
         now += f" До рівня «{VO2_WORD[i + 1]}» ({dec(scale[i])}) " + ("залишилося зовсім трохи." if gap <= 1 else f"бракує {dec(gap)}.")
+    at = D.x.get("vo2_at")
+    if at and (D.date - date.fromisoformat(at)).days >= 14:
+        now += f" Ця оцінка від {day_name(at)}: Garmin оновить її після швидкої прогулянки або бігу надворі, записаних як тренування."
     return "good" if i >= 2 else "ok" if i else "attention", now, []
 
 
@@ -272,6 +280,9 @@ def fit_age(D):
     diff = age - v
     now = f"Твоя форма відповідає {dec(v)} року" if v % 1 else f"Твоя форма відповідає {round(v)} {plural(round(v), 'року', 'рокам', 'рокам')}"
     now += (f": це на {dec(diff)} {_years(diff)} менше за справжній вік." if diff >= 0.1 else f": це на {dec(-diff)} {_years(-diff)} більше за справжній вік." if diff <= -0.1 else ": рівно як справжній вік.")
+    ages = D.states.get("ages") or []
+    if len(ages) >= 10 and abs(ages[0] - v) >= 0.2:
+        now += f" За останні тижні він {'зменшився' if v < ages[0] else 'збільшився'} на {dec(abs(ages[0] - v))}: було {dec(ages[0])}."
     if goal and v - goal >= 0.5:
         now += f" Garmin вважає, що ти можеш дійти до {dec(goal)}."
     parts = [p for p in D.m.get("fit_parts") or [] if p.get("goal") and p["name"].startswith("Інтенсивні хв") and p["v"] < 0.8 * p["goal"]]
@@ -339,6 +350,8 @@ def readiness(D):
     low = min(parts, key=lambda p: p["pct"], default=None)
     if low and low["pct"] < 70:
         now += f" Найслабша складова: {low['name'][:1].lower() + low['name'][1:] if low['name'] != 'HRV' else 'HRV'}."
+    if D.states.get("ready"):
+        now += " " + D.states["ready"]["now"]
     return "good" if v >= 75 else "ok" if v >= 50 else "attention", now, []
 
 
@@ -348,7 +361,7 @@ METRICS = (recovery, sleep, hrv, rhr, stress, energy, steps, activity, intensity
 def _headline(D) -> str:
     r, prev = D.t["recovery"], D.yday.get("recovery")
     if D.quiet:
-        return "Можливо, записано не весь сон"
+        return "Garmin записав лише частину сну" if D.split else "Можливо, записано не весь сон"
     if D.short and r >= 34:
         return "Сили є, але сну замало" if r >= 67 else "Сну замало: бережи сили"
     if r >= 85:
@@ -393,7 +406,7 @@ def _focus(D) -> list[dict]:
     v, goal = D.intensity_week(today=False), D.m.get("int_goal")
     full = v is not None and goal and v >= goal
     if D.quiet:
-        add("Перевір час сну", f"Якщо ти заснула раніше, ніж о {D.day['sleep']['start']}, час можна виправити в Garmin Connect.")
+        add("Перевір час сну", f"Перша частина ночі, з {D.split['from']} до {D.split['to']}, не потрапила в запис. Час засинання можна виправити в Garmin Connect." if D.split else f"Якщо ти заснула раніше, ніж о {D.day['sleep']['start']}, час можна виправити в Garmin Connect.")
     trained = any(a.get("key") not in ("breathwork", "meditation") for a in D.yday.get("acts") or [])
     if r < 34:
         add("Відпочинь", "Сьогодні без важких тренувань. Якщо хочеться рухатися, вистачить спокійної прогулянки на 20 хвилин.")

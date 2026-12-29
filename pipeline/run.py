@@ -24,6 +24,7 @@ from .extras import fetch_extras, load_extras
 from .model import SCHEMA, build_app, normalize_day
 from .past import calendar, day_index, past_views
 from .plan import plan
+from .states import split_nights, states
 from .verdict import verdicts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -160,10 +161,12 @@ def main() -> None:
 
     save_history(hist, today)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
+    split_nights(days, body)
     verdicts(days)
     app = build_app(days, now)
-    app["body"] = body
+    app["body"], app["states"] = body, states(body, app["date"], days, datetime.now(KYIV))
     app["extra"]["vo2"] = app["extra"].get("vo2") or body.get("vo2")  # measured only on some days
+    app["extra"]["vo2_at"] = body.get("vo2_at")
     from .advice import advice
     from .chat import chat
     from .evening import evening
@@ -174,7 +177,7 @@ def main() -> None:
     app["weeks"] = weeks(app, days, STATE, datetime.now(KYIV))
     app["chat"] = chat(app, days)  # holds the Groq key: goes only into the encrypted data.enc
     app["days"], app["cal"] = day_index(days), calendar(days)
-    past = {"updated": now, "days": past_views(days)}
+    past = {"updated": now, "days": past_views(days, body)}
     SITE.mkdir(exist_ok=True)
     (SITE / "past.enc").write_text(crypto.seal(crypto.data_key(), json.dumps(past, ensure_ascii=False).encode()))
     payload = json.dumps(app, ensure_ascii=False).encode()

@@ -23,9 +23,14 @@ def clock(m) -> str:
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
+def minute(hhmm: str) -> int:
+    return int(hhmm[:2]) * 60 + int(hhmm[3:5])
+
+
 def asleep_at(day) -> int | None:
     """None also when the band has probably missed the beginning of the night."""
-    b = None if day["sleep"].get("quiet") else day["sleep"].get("bed_min")
+    s = day["sleep"]
+    b = minute(s["split"]["from"]) if s.get("split") else None if s.get("quiet") else s.get("bed_min")
     return None if b is None else b + 1440 if b < 720 else b
 
 
@@ -53,7 +58,7 @@ def plan(app: dict, days: list[dict]) -> dict | None:
         return None
     last, x = days[-1], days[-1].get("sleep_x") or {}
     base = next((b for b in ((d.get("sleep_x") or {}).get("need_base") for d in reversed(days)) if b), BASE_NEED)
-    slept = lambda d: d["sleep"]["total"] + ((d.get("sleep_x") or {}).get("nap") or 0)
+    slept = lambda d: d["sleep"]["total"] + ((d.get("sleep_x") or {}).get("nap") or 0) + ((d["sleep"].get("split") or {}).get("min") or 0)
     rec = app["today"].get("recovery")
     why = None
     if last["sleep"].get("total"):
